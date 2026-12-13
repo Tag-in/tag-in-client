@@ -1,18 +1,23 @@
 import type { Pipeline } from '../pipeline/index.ts';
-import type { RunStatus } from '../run-log/index.ts';
+import type { RunResult } from '../runner/index.ts';
 import { reduce } from './reducer.ts';
 import type { Job, QueueAction, QueueState } from './types.ts';
 
-export function createQueue(run: (job: Job) => Promise<RunStatus>) {
+export function createQueue(run: (job: Job) => Promise<RunResult>) {
   let state: QueueState = { jobs: [] };
   let draining: Promise<void> | undefined;
   let lastId = 0;
+  let stopped = false;
 
   function dispatch(action: QueueAction): void {
     state = reduce(state, action);
   }
 
   function nextWaiting(): Job | undefined {
+    if (stopped) {
+      return undefined;
+    }
+
     return state.jobs.find((job) => job.status === 'waiting');
   }
 
@@ -22,9 +27,9 @@ export function createQueue(run: (job: Job) => Promise<RunStatus>) {
     dispatch({ type: 'start', id });
 
     try {
-      const status = await run(job);
+      const { status, error } = await run(job);
 
-      dispatch({ type: 'finish', id, status });
+      dispatch({ type: 'finish', id, status, error });
     } catch (error) {
       dispatch({ type: 'finish', id, status: 'failed', error: (error as Error).message });
     }
@@ -47,6 +52,12 @@ export function createQueue(run: (job: Job) => Promise<RunStatus>) {
     },
 
     async idle(): Promise<void> {
+      await draining;
+    },
+
+    async stop(): Promise<void> {
+      stopped = true;
+
       await draining;
     },
 

@@ -1,8 +1,10 @@
 import { lstat } from 'node:fs/promises';
 import { pathKey } from '../path-check/index.ts';
 import { actionNodes, type Pipeline } from '../pipeline/index.ts';
-import { describeFile, type RunLog, type RunStatus } from '../run-log/index.ts';
+import { describeFile, type RunLog } from '../run-log/index.ts';
 import { executeNode } from './action.ts';
+import { RunLimitError } from './run-limit-error.ts';
+import type { RunResult } from './types.ts';
 
 const RUN_LIMIT = 1000;
 const RUN_WINDOW_MS = 10 * 60 * 1000;
@@ -11,7 +13,7 @@ function assertWithinLimit(pipelineId: string, log: RunLog): void {
   const since = new Date(Date.now() - RUN_WINDOW_MS);
 
   if (log.countRunsSince(pipelineId, since) >= RUN_LIMIT) {
-    throw new Error(`10분에 ${RUN_LIMIT}회를 넘어 실행하지 않습니다: ${pipelineId}`);
+    throw new RunLimitError(`10분에 ${RUN_LIMIT}회를 넘어 실행하지 않습니다: ${pipelineId}`);
   }
 }
 
@@ -37,7 +39,7 @@ export async function runPipeline(
   sourcePath: string,
   allowedDirs: readonly string[],
   log: RunLog,
-): Promise<RunStatus> {
+): Promise<RunResult> {
   const snapshot = structuredClone(pipeline);
 
   assertWithinLimit(snapshot.id, log);
@@ -64,14 +66,16 @@ export async function runPipeline(
       log.finishStep(stepId, { to, size, modifiedAt: mtimeMs });
       currentPath = to;
     } catch (error) {
-      log.failStep(stepId, (error as Error).message);
+      const reason = (error as Error).message;
+
+      log.failStep(stepId, reason);
       log.finishRun(runId, 'failed');
 
-      return 'failed';
+      return { status: 'failed', error: reason };
     }
   }
 
   log.finishRun(runId, 'succeeded');
 
-  return 'succeeded';
+  return { status: 'succeeded' };
 }
