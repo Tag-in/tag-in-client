@@ -4,6 +4,7 @@ import type { RunLog, RunStatus, SeenFile, StepResult, StepStart } from './types
 
 const INTERRUPTED = '비정상 종료';
 const COARSEST_TIMESTAMP_MS = 2000;
+const SQLITE_BUSY = 5;
 
 function now(): string {
   return new Date().toISOString();
@@ -39,10 +40,25 @@ function inTransaction<Result>(db: DatabaseSync, work: () => Result): Result {
   }
 }
 
+function lockExclusively(db: DatabaseSync, databasePath: string): void {
+  try {
+    db.exec('PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE; COMMIT;');
+  } catch (error) {
+    const { errcode } = error as { errcode?: number };
+
+    if (errcode === SQLITE_BUSY) {
+      throw new Error(`다른 프로세스가 로그를 사용 중입니다: ${databasePath}`);
+    }
+
+    throw error;
+  }
+}
+
 export function openRunLog(databasePath: string): RunLog {
   const db = new DatabaseSync(databasePath);
 
   try {
+    lockExclusively(db, databasePath);
     prepareSchema(db);
     failInterrupted(db);
   } catch (error) {
@@ -56,6 +72,9 @@ export function openRunLog(databasePath: string): RunLog {
   );
   const insertStep = db.prepare(
     "INSERT INTO steps (run_id, node_id, operation, from_path, status, started_at) VALUES (?, ?, ?, ?, 'running', ?)",
+  );
+  const planResult = db.prepare(
+    'UPDATE steps SET to_path = ?, result_size = ?, result_modified_at = ? WHERE id = ?',
   );
   const succeedStep = db.prepare(
     "UPDATE steps SET status = 'succeeded', to_path = ?, result_size = ?, result_modified_at = ?, finished_at = ? WHERE id = ?",
@@ -130,6 +149,10 @@ export function openRunLog(databasePath: string): RunLog {
       const { lastInsertRowid } = insertStep.run(runId, nodeId, operation, from, now());
 
       return Number(lastInsertRowid);
+    },
+
+    planStep(stepId: number, { to, size, modifiedAt }: StepResult): void {
+      planResult.run(to, size, modifiedAt, stepId);
     },
 
     finishStep(stepId: number, { to, size, modifiedAt }: StepResult): void {

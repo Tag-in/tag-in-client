@@ -17,8 +17,9 @@ function assertWithinLimit(pipelineId: string, log: RunLog): void {
   }
 }
 
-async function recordOutput(
+async function recordPlacement(
   pipelineId: string,
+  stepId: number,
   from: string,
   to: string,
   log: RunLog,
@@ -31,7 +32,10 @@ async function recordOutput(
 
   const key = await pathKey(to);
 
+  const { size, modifiedAt } = source;
+
   log.recordOutput(pipelineId, source, { ...source, key });
+  log.planStep(stepId, { to, size, modifiedAt });
 }
 
 export async function runPipeline(
@@ -59,7 +63,7 @@ export async function runPipeline(
     try {
       const from = currentPath;
       const { to } = await executeNode(node, from, allowedDirs, (path) =>
-        recordOutput(snapshot.id, from, path, log),
+        recordPlacement(snapshot.id, stepId, from, path, log),
       );
       const { size, mtimeMs } = await lstat(to);
 
