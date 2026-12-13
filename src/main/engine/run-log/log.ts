@@ -1,9 +1,10 @@
 import { DatabaseSync } from 'node:sqlite';
+import { prepareHistory } from './history.ts';
+import { COARSEST_TIMESTAMP_MS } from './same-content.ts';
 import { prepareSchema } from './schema.ts';
-import type { RunLog, RunStatus, SeenFile, StepResult, StepStart } from './types.ts';
+import type { RunLog, RunStatus, SeenFile, StepRecord, StepResult, StepStart } from './types.ts';
 
 const INTERRUPTED = '비정상 종료';
-const COARSEST_TIMESTAMP_MS = 2000;
 const SQLITE_BUSY = 5;
 
 function now(): string {
@@ -108,6 +109,8 @@ export function openRunLog(databasePath: string): RunLog {
     'SELECT COUNT(*) AS total FROM runs WHERE pipeline_id = ? AND started_at >= ?',
   );
 
+  const history = prepareHistory(db);
+
   function remember(pipelineId: string, { key, size, modifiedAt }: SeenFile): void {
     rememberFile.run(pipelineId, key, size, modifiedAt);
   }
@@ -194,6 +197,15 @@ export function openRunLog(databasePath: string): RunLog {
       const row = countRuns.get(pipelineId, since.toISOString());
 
       return Number(row?.total);
+    },
+
+    findRun: history.findRun,
+    listRuns: history.listRuns,
+    stepsOf: history.stepsOf,
+    markRunUndone: history.markRunUndone,
+
+    markStepUndone(step: StepRecord, restoredPath?: string): void {
+      inTransaction(db, () => history.relocate(step, restoredPath));
     },
 
     close(): void {

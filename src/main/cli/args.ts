@@ -6,6 +6,8 @@ const USAGE = [
   '사용법:',
   '  node src/main/cli/main.ts <pipeline.json> --allow <폴더> [--allow <폴더>...] --db <로그 파일>',
   '  node src/main/cli/main.ts preview <pipeline.json> --allow <폴더> [--allow <폴더>...] [파일...]',
+  '  node src/main/cli/main.ts history --db <로그 파일>',
+  '  node src/main/cli/main.ts undo <실행 번호> --allow <폴더> [--allow <폴더>...] --db <로그 파일>',
 ].join('\n');
 
 export function parseCliArgs(args: string[]): CliOptions {
@@ -17,11 +19,32 @@ export function parseCliArgs(args: string[]): CliOptions {
       db: { type: 'string' },
     },
   });
+  const { allow, db } = values;
+
+  if (positionals[0] === 'history') {
+    if (positionals.length > 1 || allow || !db) {
+      throw new Error(USAGE);
+    }
+
+    return { command: 'history', databasePath: resolve(db) };
+  }
+
+  if (positionals[0] === 'undo') {
+    const [, id, ...others] = positionals;
+    const runId = Number(id);
+
+    if (!Number.isSafeInteger(runId) || runId < 1 || others.length > 0 || !allow || !db) {
+      throw new Error(USAGE);
+    }
+
+    const allowedDirs = allow.map((folder) => resolve(folder));
+
+    return { command: 'undo', runId, allowedDirs, databasePath: resolve(db) };
+  }
+
   const isPreview = positionals[0] === 'preview';
   const operands = isPreview ? positionals.slice(1) : positionals;
   const [pipelinePath, ...files] = operands;
-  const { allow, db } = values;
-
   if (!pipelinePath || !allow) {
     throw new Error(USAGE);
   }

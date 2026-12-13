@@ -22,6 +22,7 @@
     "typescript-eslint": "^8.75.0"
   },
   "dependencies": {
-    "chokidar": "^5.0.0"
+    "chokidar": "^5.0.0",
+    "trash": "^10.1.1"
   }
 }

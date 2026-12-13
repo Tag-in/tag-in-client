@@ -19,6 +19,32 @@ export interface SeenFile {
   modifiedAt: number;
 }
 
+export type StoredStatus = RunStatus | 'running' | 'undone';
+
+export interface RunRecord {
+  id: number;
+  pipelineId: string;
+  status: StoredStatus;
+}
+
+export interface RunSummary extends RunRecord {
+  startedAt: string;
+  sourcePath: string;
+  currentPath: string;
+  isPartlyUndone: boolean;
+}
+
+export interface StepRecord {
+  id: number;
+  runId: number;
+  operation: string;
+  from: string;
+  to?: string;
+  size: number;
+  modifiedAt: number;
+  status: StoredStatus;
+}
+
 export interface RunLog {
   startRun(pipelineId: string, sourcePath: string, source?: SeenFile): number;
   hasSeen(pipelineId: string, file: SeenFile): boolean;
@@ -32,5 +58,10 @@ export interface RunLog {
   recordOutput(pipelineId: string, source: SeenFile, output: SeenFile): void;
   isOutput(pipelineId: string, file: SeenFile): boolean;
   countRunsSince(pipelineId: string, since: Date): number;
+  findRun(runId: number): RunRecord | undefined;
+  listRuns(limit: number): RunSummary[];
+  stepsOf(runId: number): StepRecord[];
+  markStepUndone(step: StepRecord, restoredPath?: string): void;
+  markRunUndone(runId: number): void;
   close(): void;
 }

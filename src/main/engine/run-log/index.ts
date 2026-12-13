@@ -1,3 +1,14 @@
 export { describeFile } from './describe-file.ts';
 export { openRunLog } from './log.ts';
-export type { RunLog, RunStatus, SeenFile, StepResult, StepStart } from './types.ts';
+export { isSameContent } from './same-content.ts';
+export type {
+  RunLog,
+  RunRecord,
+  RunStatus,
+  RunSummary,
+  SeenFile,
+  StepRecord,
+  StepResult,
+  StepStart,
+  StoredStatus,
+} from './types.ts';

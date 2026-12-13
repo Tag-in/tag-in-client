@@ -12,4 +12,16 @@ export interface PreviewOptions {
   sourcePaths: string[];
 }
 
-export type CliOptions = RunOptions | PreviewOptions;
+export interface HistoryOptions {
+  command: 'history';
+  databasePath: string;
+}
+
+export interface UndoOptions {
+  command: 'undo';
+  runId: number;
+  allowedDirs: string[];
+  databasePath: string;
+}
+
+export type CliOptions = RunOptions | PreviewOptions | HistoryOptions | UndoOptions;
