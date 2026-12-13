@@ -1,26 +1,57 @@
-// 파일을 바꾸는 fs API는 safe-fs 모듈에서만 쓴다 (docs/spec/file-safety.md). 읽기 API는 허용한다.
-// shortcut: 변수 이름으로 계산한 속성(fs[name])과 함수 인자로 넘긴 fs 객체는 추적하지 않는다. 우회가 실제로 생기면 타입 정보 기반 규칙으로 바꾼다.
-
 const FS_MODULES = new Set(['fs', 'node:fs', 'fs/promises', 'node:fs/promises']);
 
 const WRITE_BASE = [
-  'appendFile', 'chmod', 'chown', 'copyFile', 'cp', 'fchmod', 'fchown', 'fdatasync', 'fsync',
-  'ftruncate', 'futimes', 'lchmod', 'lchown', 'link', 'lutimes', 'mkdir', 'mkdtemp',
-  'mkdtempDisposable', 'open', 'rename', 'rm', 'rmdir', 'symlink', 'truncate', 'unlink',
-  'utimes', 'write', 'writeFile', 'writev',
+  'appendFile',
+  'chmod',
+  'chown',
+  'copyFile',
+  'cp',
+  'fchmod',
+  'fchown',
+  'fdatasync',
+  'fsync',
+  'ftruncate',
+  'futimes',
+  'lchmod',
+  'lchown',
+  'link',
+  'lutimes',
+  'mkdir',
+  'mkdtemp',
+  'mkdtempDisposable',
+  'open',
+  'rename',
+  'rm',
+  'rmdir',
+  'symlink',
+  'truncate',
+  'unlink',
+  'utimes',
+  'write',
+  'writeFile',
+  'writev',
 ];
-const WRITE_APIS = new Set([
-  ...WRITE_BASE,
-  ...WRITE_BASE.map((name) => `${name}Sync`),
-  'createWriteStream',
-]);
 
-const keyName = (node, computed) =>
-  !computed && node.type === 'Identifier' ? node.name
-    : node.type === 'Literal' && typeof node.value === 'string' ? node.value
-      : undefined;
+const WRITE_SYNC = WRITE_BASE.map((name) => `${name}Sync`);
 
-/** @type {import('eslint').Rule.RuleModule} */
+const WRITE_APIS = new Set([...WRITE_BASE, ...WRITE_SYNC, 'createWriteStream']);
+
+function keyName(node, computed) {
+  if (!computed && node.type === 'Identifier') {
+    return node.name;
+  }
+
+  if (node.type === 'Literal' && typeof node.value === 'string') {
+    return node.value;
+  }
+
+  return undefined;
+}
+
+function isFs(source) {
+  return Boolean(source) && FS_MODULES.has(source.value);
+}
+
 export default {
   meta: {
     type: 'problem',
@@ -32,74 +63,147 @@ export default {
       dynamic: 'fs 모듈은 정적 import로만 가져온다.',
     },
   },
+
   create(context) {
     const { sourceCode } = context;
-    const report = (node, name) => context.report({ node, messageId: 'write', data: { name } });
 
-    // fs 모듈 객체(또는 fs.promises)가 담긴 변수의 모든 사용처를 검사한다.
+    function reportWrite(node, name) {
+      context.report({ node, messageId: 'write', data: { name } });
+    }
+
+    function checkReferences(variable) {
+      for (const reference of variable.references) {
+        if (reference.isRead()) {
+          checkObjectUse(reference.identifier);
+        }
+      }
+    }
+
     function checkVariables(node) {
       for (const variable of sourceCode.getDeclaredVariables(node)) {
-        for (const ref of variable.references) {
-          if (ref.isRead()) checkObjectUse(ref.identifier);
-        }
+        checkReferences(variable);
+      }
+    }
+
+    function checkMember(member) {
+      const name = keyName(member.property, member.computed);
+
+      if (WRITE_APIS.has(name)) {
+        reportWrite(member, name);
+      } else if (name === 'promises') {
+        checkObjectUse(member);
+      }
+    }
+
+    function checkDeclarator(declarator) {
+      if (declarator.id.type === 'ObjectPattern') {
+        checkPattern(declarator.id, declarator);
+      } else {
+        checkVariables(declarator);
       }
     }
 
     function checkObjectUse(node) {
       const parent = node.parent;
+
       if (parent.type === 'MemberExpression' && parent.object === node) {
-        const name = keyName(parent.property, parent.computed);
-        if (WRITE_APIS.has(name)) report(parent, name);
-        else if (name === 'promises') checkObjectUse(parent);
+        checkMember(parent);
       } else if (parent.type === 'VariableDeclarator' && parent.init === node) {
-        if (parent.id.type === 'ObjectPattern') checkPattern(parent.id, parent);
-        else checkVariables(parent); // const f = fs;
+        checkDeclarator(parent);
+      }
+    }
+
+    function checkPromisesBinding(binding, declarator) {
+      if (binding.type === 'ObjectPattern') {
+        checkPattern(binding, declarator);
+
+        return;
+      }
+
+      if (binding.type !== 'Identifier') {
+        return;
+      }
+
+      const variables = sourceCode.getDeclaredVariables(declarator);
+      const variable = variables.find((candidate) => candidate.name === binding.name);
+
+      if (variable) {
+        checkReferences(variable);
       }
     }
 
     function checkPattern(pattern, declarator) {
-      for (const prop of pattern.properties) {
-        if (prop.type !== 'Property') continue;
-        const name = keyName(prop.key, prop.computed);
-        if (WRITE_APIS.has(name)) report(prop, name);
-        else if (name === 'promises') {
-          if (prop.value.type === 'ObjectPattern') checkPattern(prop.value, declarator);
-          else if (prop.value.type === 'Identifier') {
-            const variable = sourceCode.getDeclaredVariables(declarator).find((v) => v.name === prop.value.name);
-            for (const ref of variable?.references ?? []) if (ref.isRead()) checkObjectUse(ref.identifier);
-          }
+      for (const property of pattern.properties) {
+        if (property.type !== 'Property') {
+          continue;
+        }
+
+        const name = keyName(property.key, property.computed);
+
+        if (WRITE_APIS.has(name)) {
+          reportWrite(property, name);
+        } else if (name === 'promises') {
+          checkPromisesBinding(property.value, declarator);
         }
       }
     }
 
-    const isFs = (source) => source && FS_MODULES.has(source.value);
+    function checkSpecifier(specifier) {
+      if (specifier.type !== 'ImportSpecifier') {
+        checkVariables(specifier);
+
+        return;
+      }
+
+      if (specifier.importKind === 'type') {
+        return;
+      }
+
+      const name = keyName(specifier.imported, false);
+
+      if (WRITE_APIS.has(name)) {
+        reportWrite(specifier, name);
+      } else if (name === 'promises') {
+        checkVariables(specifier);
+      }
+    }
+
+    function checkReexport(node) {
+      if (isFs(node.source)) {
+        context.report({ node, messageId: 'reexport' });
+      }
+    }
+
+    function reportDynamic(node) {
+      context.report({ node, messageId: 'dynamic' });
+    }
 
     return {
       ImportDeclaration(node) {
-        if (!isFs(node.source) || node.importKind === 'type') return;
-        for (const spec of node.specifiers) {
-          if (spec.type === 'ImportSpecifier') {
-            if (spec.importKind === 'type') continue;
-            const name = keyName(spec.imported, false);
-            if (WRITE_APIS.has(name)) report(spec, name);
-            else if (name === 'promises') checkVariables(spec);
-          } else {
-            checkVariables(spec); // import * as fs / import fs
-          }
+        if (!isFs(node.source) || node.importKind === 'type') {
+          return;
+        }
+
+        for (const specifier of node.specifiers) {
+          checkSpecifier(specifier);
         }
       },
-      ExportAllDeclaration(node) {
-        if (isFs(node.source)) context.report({ node, messageId: 'reexport' });
-      },
-      ExportNamedDeclaration(node) {
-        if (isFs(node.source)) context.report({ node, messageId: 'reexport' });
-      },
+
+      ExportAllDeclaration: checkReexport,
+
+      ExportNamedDeclaration: checkReexport,
+
       ImportExpression(node) {
-        if (node.source.type === 'Literal' && isFs(node.source)) context.report({ node, messageId: 'dynamic' });
+        if (node.source.type === 'Literal' && isFs(node.source)) {
+          reportDynamic(node);
+        }
       },
+
       CallExpression(node) {
-        if (node.callee.type === 'Identifier' && node.callee.name === 'require' && isFs(node.arguments[0])) {
-          context.report({ node, messageId: 'dynamic' });
+        const isRequire = node.callee.type === 'Identifier' && node.callee.name === 'require';
+
+        if (isRequire && isFs(node.arguments[0])) {
+          reportDynamic(node);
         }
       },
     };
