@@ -1,10 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite';
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
-const CREATE_TABLES = `
-  BEGIN;
-
+const CREATE_RUN_TABLES = `
   CREATE TABLE runs (
     id INTEGER PRIMARY KEY,
     pipeline_id TEXT NOT NULL,
@@ -28,18 +26,39 @@ const CREATE_TABLES = `
     started_at TEXT NOT NULL,
     finished_at TEXT
   );
-
-  PRAGMA user_version = ${SCHEMA_VERSION};
-
-  COMMIT;
 `;
+
+const CREATE_SEEN_TABLES = `
+  CREATE TABLE files (
+    pipeline_id TEXT NOT NULL,
+    path_key TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    modified_at REAL NOT NULL,
+    PRIMARY KEY (pipeline_id, path_key)
+  );
+
+  CREATE TABLE watches (
+    pipeline_id TEXT PRIMARY KEY,
+    folder_key TEXT NOT NULL
+  );
+`;
+
+function upgrade(db: DatabaseSync, tables: string): void {
+  db.exec(`BEGIN; ${tables} PRAGMA user_version = ${SCHEMA_VERSION}; COMMIT;`);
+}
 
 export function prepareSchema(db: DatabaseSync): void {
   const row = db.prepare('PRAGMA user_version').get();
   const version = Number(row?.user_version);
 
   if (version === 0) {
-    db.exec(CREATE_TABLES);
+    upgrade(db, CREATE_RUN_TABLES + CREATE_SEEN_TABLES);
+
+    return;
+  }
+
+  if (version === 1) {
+    upgrade(db, CREATE_SEEN_TABLES);
 
     return;
   }

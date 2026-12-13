@@ -13,8 +13,17 @@ export interface StepResult {
   modifiedAt: number;
 }
 
+export interface SeenFile {
+  key: string;
+  size: number;
+  modifiedAt: number;
+}
+
 export interface RunLog {
-  startRun(pipelineId: string, sourcePath: string): number;
+  startRun(pipelineId: string, sourcePath: string, source?: SeenFile): number;
+  hasSeen(pipelineId: string, file: SeenFile): boolean;
+  watchedFolder(pipelineId: string): string | undefined;
+  saveBaseline(pipelineId: string, folderKey: string, files: readonly SeenFile[]): void;
   startStep(step: StepStart): number;
   finishStep(stepId: number, result: StepResult): void;
   failStep(stepId: number, error: string): void;

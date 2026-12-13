@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { prepareSchema } from './schema.ts';
-import type { RunLog, RunStatus, StepResult, StepStart } from './types.ts';
+import type { RunLog, RunStatus, SeenFile, StepResult, StepStart } from './types.ts';
 
 const INTERRUPTED = '비정상 종료';
 
@@ -20,6 +20,22 @@ function failInterrupted(db: DatabaseSync): void {
 
   failSteps.run(INTERRUPTED, finishedAt);
   failRuns.run(finishedAt);
+}
+
+function inTransaction<Result>(db: DatabaseSync, work: () => Result): Result {
+  db.exec('BEGIN');
+
+  try {
+    const result = work();
+
+    db.exec('COMMIT');
+
+    return result;
+  } catch (error) {
+    db.exec('ROLLBACK');
+
+    throw error;
+  }
 }
 
 export function openRunLog(databasePath: string): RunLog {
@@ -48,11 +64,52 @@ export function openRunLog(databasePath: string): RunLog {
   );
   const endRun = db.prepare('UPDATE runs SET status = ?, finished_at = ? WHERE id = ?');
 
-  return {
-    startRun(pipelineId: string, sourcePath: string): number {
-      const { lastInsertRowid } = insertRun.run(pipelineId, sourcePath, now());
+  const rememberFile = db.prepare(
+    'INSERT OR REPLACE INTO files (pipeline_id, path_key, size, modified_at) VALUES (?, ?, ?, ?)',
+  );
+  const findFile = db.prepare(
+    'SELECT 1 FROM files WHERE pipeline_id = ? AND path_key = ? AND size = ? AND modified_at = ?',
+  );
+  const findWatch = db.prepare('SELECT folder_key FROM watches WHERE pipeline_id = ?');
+  const rememberWatch = db.prepare(
+    'INSERT OR REPLACE INTO watches (pipeline_id, folder_key) VALUES (?, ?)',
+  );
 
-      return Number(lastInsertRowid);
+  function remember(pipelineId: string, { key, size, modifiedAt }: SeenFile): void {
+    rememberFile.run(pipelineId, key, size, modifiedAt);
+  }
+
+  return {
+    startRun(pipelineId: string, sourcePath: string, source?: SeenFile): number {
+      return inTransaction(db, () => {
+        if (source) {
+          remember(pipelineId, source);
+        }
+
+        const { lastInsertRowid } = insertRun.run(pipelineId, sourcePath, now());
+
+        return Number(lastInsertRowid);
+      });
+    },
+
+    hasSeen(pipelineId: string, { key, size, modifiedAt }: SeenFile): boolean {
+      return findFile.get(pipelineId, key, size, modifiedAt) !== undefined;
+    },
+
+    watchedFolder(pipelineId: string): string | undefined {
+      const row = findWatch.get(pipelineId);
+
+      return row?.folder_key as string | undefined;
+    },
+
+    saveBaseline(pipelineId: string, folderKey: string, files: readonly SeenFile[]): void {
+      inTransaction(db, () => {
+        for (const file of files) {
+          remember(pipelineId, file);
+        }
+
+        rememberWatch.run(pipelineId, folderKey);
+      });
     },
 
     startStep({ runId, nodeId, operation, from }: StepStart): number {

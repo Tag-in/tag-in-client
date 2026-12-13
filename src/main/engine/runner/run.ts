@@ -1,6 +1,6 @@
 import { lstat } from 'node:fs/promises';
 import { actionNodes, type Pipeline } from '../pipeline/index.ts';
-import type { RunLog, RunStatus } from '../run-log/index.ts';
+import { describeFile, type RunLog, type RunStatus } from '../run-log/index.ts';
 import { executeNode } from './action.ts';
 
 export async function runPipeline(
@@ -10,7 +10,8 @@ export async function runPipeline(
   log: RunLog,
 ): Promise<RunStatus> {
   const snapshot = structuredClone(pipeline);
-  const runId = log.startRun(snapshot.id, sourcePath);
+  const source = await describeFile(sourcePath).catch(() => undefined);
+  const runId = log.startRun(snapshot.id, sourcePath, source);
   let currentPath = sourcePath;
 
   for (const node of actionNodes(snapshot)) {
