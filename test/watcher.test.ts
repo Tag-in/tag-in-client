@@ -1,0 +1,187 @@
+import assert from 'node:assert/strict';
+import {
+  mkdirSync,
+  mkdtempSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { after, test, type TestContext } from 'node:test';
+import { watchFolder } from '../src/main/engine/watcher/index.ts';
+
+const base = mkdtempSync(join(tmpdir(), 'tag-in-watcher-'));
+
+after(() => rmSync(base, { recursive: true, force: true }));
+
+function folders() {
+  const root = mkdtempSync(join(base, 'case-'));
+  const input = join(root, 'in');
+  const outside = join(root, 'outside');
+
+  mkdirSync(input);
+  mkdirSync(outside);
+
+  return { root, input, outside };
+}
+
+async function start(context: TestContext, folder: string) {
+  const found: string[] = [];
+  const errors: Error[] = [];
+  const watcher = await watchFolder(
+    folder,
+    [folder],
+    (path) => found.push(path),
+    (error) => errors.push(error),
+  );
+
+  context.after(() => watcher.close());
+
+  return { found, errors };
+}
+
+async function until(condition: () => boolean): Promise<void> {
+  const deadline = Date.now() + 10_000;
+
+  while (!condition() && Date.now() < deadline) {
+    await delay(50);
+  }
+}
+
+async function settle(): Promise<void> {
+  await delay(500);
+}
+
+test('파일 수백 개를 한꺼번에 넣어도 누락과 중복이 없다', async (context) => {
+  const { input } = folders();
+  const { found, errors } = await start(context, input);
+  const paths = Array.from({ length: 300 }, (_, index) => join(input, `file-${index}.txt`));
+
+  for (const path of paths) {
+    writeFileSync(path, 'data');
+  }
+
+  await until(() => found.length >= paths.length);
+  await settle();
+
+  assert.deepEqual(found.toSorted(), paths.toSorted());
+  assert.deepEqual(errors, []);
+});
+
+test('기존 파일, 시스템 파일, 하위 폴더는 무시한다', async (context) => {
+  const { input } = folders();
+
+  writeFileSync(join(input, 'old.txt'), 'old');
+  mkdirSync(join(input, 'sub'));
+
+  const { found } = await start(context, input);
+  const ignored = ['.DS_Store', '._photo.jpg', '.localized', 'Desktop.ini', 'Thumbs.db'];
+
+  for (const name of ignored) {
+    writeFileSync(join(input, name), name);
+  }
+
+  writeFileSync(join(input, 'old.txt'), 'changed');
+  writeFileSync(join(input, 'sub', 'deep.txt'), 'deep');
+  mkdirSync(join(input, 'later'));
+  writeFileSync(join(input, 'later', 'deep.txt'), 'deep');
+  writeFileSync(join(input, 'new.txt'), 'new');
+
+  await until(() => found.length > 0);
+  await settle();
+
+  assert.deepEqual(found, [join(input, 'new.txt')]);
+});
+
+test('폴더 링크는 무시하고 따라가지 않는다', async (context) => {
+  const { input, outside } = folders();
+  const { found } = await start(context, input);
+
+  writeFileSync(join(outside, 'secret.txt'), 'secret');
+  symlinkSync(outside, join(input, 'link'), 'junction');
+
+  await settle();
+
+  assert.deepEqual(found, []);
+});
+
+test('파일 링크는 무시한다', { skip: process.platform === 'win32' }, async (context) => {
+  const { input, outside } = folders();
+  const { found } = await start(context, input);
+
+  writeFileSync(join(outside, 'secret.txt'), 'secret');
+  symlinkSync(join(outside, 'secret.txt'), join(input, 'link.txt'));
+
+  await settle();
+
+  assert.deepEqual(found, []);
+});
+
+test('이름이 바뀌거나 지웠다 다시 넣으면 새 파일로 감지한다', async (context) => {
+  const { input } = folders();
+  const partial = join(input, 'movie.part');
+  const movie = join(input, 'movie.mp4');
+  const { found } = await start(context, input);
+
+  writeFileSync(partial, 'data');
+  await until(() => found.includes(partial));
+
+  renameSync(partial, movie);
+  await until(() => found.includes(movie));
+  await settle();
+
+  unlinkSync(movie);
+  await settle();
+  writeFileSync(movie, 'again');
+  await until(() => found.length >= 3);
+  await settle();
+
+  assert.deepEqual(found, [partial, movie, movie]);
+});
+
+test('지우고 곧바로 다시 넣어도 감지한다', async (context) => {
+  const { input } = folders();
+  const file = join(input, 'a.txt');
+  const { found } = await start(context, input);
+
+  writeFileSync(file, 'first');
+  await until(() => found.length >= 1);
+  await settle();
+
+  unlinkSync(file);
+  await delay(50);
+  writeFileSync(file, 'second');
+  await until(() => found.length >= 2);
+
+  assert.deepEqual(found, [file, file]);
+});
+
+test('감시 폴더가 링크여도 설정한 경로로 알려 준다', async (context) => {
+  const { root, input } = folders();
+  const linked = join(root, 'linked');
+
+  symlinkSync(input, linked, 'junction');
+
+  const { found } = await start(context, linked);
+
+  writeFileSync(join(input, 'a.txt'), 'data');
+  await until(() => found.length > 0);
+
+  assert.deepEqual(found, [join(linked, 'a.txt')]);
+});
+
+test('허용 폴더 밖이거나 폴더가 아니면 거부한다', async () => {
+  const { input, outside } = folders();
+  const file = join(input, 'a.txt');
+  const ignore = () => {};
+
+  writeFileSync(file, 'data');
+
+  await assert.rejects(watchFolder(outside, [input], ignore, ignore), /허용 폴더 밖/);
+  await assert.rejects(watchFolder(file, [input], ignore, ignore), /감시할 폴더가 아닙니다/);
+  await assert.rejects(watchFolder(join(input, 'gone'), [input], ignore, ignore), /ENOENT/);
+});
