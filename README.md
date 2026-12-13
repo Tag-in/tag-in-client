@@ -17,6 +17,8 @@ npm run check     # 타입 검사, 린트, 형식 검사, 테스트를 모두 �
 
 파일을 바꾸는 `fs` API는 `src/main/engine/safe-fs.ts`(또는 `src/main/engine/safe-fs/`)에서만 쓸 수 있고, 다른 곳에서 쓰면 린트가 막는다. 규칙은 `eslint-rules/no-fs-write.js`에 있다.
 
+린트는 주석, 중괄호 생략, 쉼표 연산자, 중첩 삼항, 한 글자 이름, `src/main/engine/`의 Electron import도 막는다. 빈 줄로 단위를 나누는 규칙과 YAML 등 린트 대상이 아닌 파일의 주석은 [CLAUDE.md](CLAUDE.md)를 직접 지킨다.
+
 ## 설정의 이유
 
 - CI의 `pull_request` 실행은 포크 PR만 검사한다. 같은 저장소 브랜치의 PR은 `push` 실행이 이미 검사한다.
