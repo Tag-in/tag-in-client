@@ -1,0 +1,17 @@
+# 로컬 파일 처리기
+
+폴더에 들어온 파일을 노드 파이프라인으로 자동 처리하는 Windows·macOS용 로컬 앱. 개요는 [docs/overview.md](docs/overview.md).
+
+## 개발
+
+Node.js 24(`package.json`의 `engines`)가 필요하다. TypeScript는 Node의 타입 제거로 바로 실행하고, `tsc`는 타입 검사만 한다.
+
+```sh
+npm ci            # 의존성 설치
+npm test          # node:test로 *.test.ts 실행
+npm run typecheck # tsc 타입 검사
+npm run lint      # ESLint
+npm run check     # 위 세 가지를 모두 실행 (CI와 같음)
+```
+
+파일을 바꾸는 `fs` API는 `src/engine/safe-fs.ts`(또는 `src/engine/safe-fs/`)에서만 쓸 수 있고, 다른 곳에서 쓰면 린트가 막는다. 규칙은 `eslint-rules/no-fs-write.js`에 있다.

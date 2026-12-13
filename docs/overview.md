@@ -74,6 +74,8 @@ Electron 보안 설정(SC-8 ~ SC-10)은 창을 처음 만들 때부터 적용한
 
 자동 테스트는 1단계부터 Windows와 macOS에서 모두 실행한다. 한 OS에서만 통과한 기능은 완료로 보지 않는다. → [앱 기반](spec/app-shell.md)
 
+1단계의 기능 분할과 결정은 [1단계 계획](plan/stage-1.md)에 있다.
+
 ## v1.0 제외 범위
 
 서버 연동, 계정, 동기화, 서드파티 플러그인, 셸 스크립트, ffmpeg·yt-dlp 전용 노드, 외부 프로그램 자동 설치, OCR, 결제·라이선스, 자동 업데이트, Linux·모바일, Intel Mac, Windows arm64 전용 빌드.
