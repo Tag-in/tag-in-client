@@ -1,0 +1,54 @@
+import { isText, NODE_TYPES } from './node-types.ts';
+import type { NodeType, PipelineNode } from './types.ts';
+import { ensure, fields } from './validation.ts';
+
+function checkOptions(value: unknown, nodeType: NodeType, where: string): void {
+  const { required, optional = {} } = nodeType;
+  const allowedKeys = Object.keys({ ...required, ...optional });
+  const options = fields(value, allowedKeys, `${where} options`);
+
+  for (const [key, check] of Object.entries(required)) {
+    ensure(check(options[key]), `${where}: options.${key} 값이 없거나 잘못됐습니다`);
+  }
+
+  for (const [key, check] of Object.entries(optional)) {
+    ensure(!(key in options) || check(options[key]), `${where}: options.${key} 값이 잘못됐습니다`);
+  }
+}
+
+function checkPosition(value: unknown, where: string): void {
+  const position = fields(value, ['x', 'y'], `${where} position`);
+  const isNumeric = Number.isFinite(position.x) && Number.isFinite(position.y);
+
+  ensure(isNumeric, `${where}: position의 x, y는 숫자여야 합니다`);
+}
+
+function parseNode(value: unknown): PipelineNode {
+  const node = fields(value, ['id', 'type', 'options', 'position'], '노드');
+  const { id, type } = node;
+
+  ensure(typeof id === 'string' && isText(id), '노드: id가 없습니다');
+
+  const where = `노드 '${id}'`;
+  const isKnownType = typeof type === 'string' && Object.hasOwn(NODE_TYPES, type);
+
+  ensure(isKnownType, `${where}: 모르는 종류 '${type}'`);
+
+  checkOptions(node.options, NODE_TYPES[type as string], where);
+  checkPosition(node.position, where);
+
+  return node as unknown as PipelineNode;
+}
+
+export function collectNodes(values: unknown[]): Map<string, PipelineNode> {
+  const parsedNodes = values.map(parseNode);
+  const nodes = new Map<string, PipelineNode>();
+
+  for (const node of parsedNodes) {
+    ensure(!nodes.has(node.id), `노드 id '${node.id}'가 중복됩니다`);
+
+    nodes.set(node.id, node);
+  }
+
+  return nodes;
+}

@@ -1,2 +1,1 @@
-# Windows 체크아웃에서도 LF를 유지해 린트·테스트 결과가 OS마다 달라지지 않게 한다.
 * text=auto eol=lf
