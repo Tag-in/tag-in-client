@@ -55,6 +55,16 @@ const invalid: [string, (draft: Draft) => unknown, RegExp][] = [
     /options\.template/,
   ],
   [
+    '하위 폴더의 모르는 변수',
+    (draft) => Object.assign(draft.nodes[2].options, { subfolder: '${yaer}' }),
+    /options\.subfolder/,
+  ],
+  [
+    '하위 폴더의 counter',
+    (draft) => Object.assign(draft.nodes[2].options, { subfolder: '${counter}' }),
+    /options\.subfolder/,
+  ],
+  [
     '상대 경로 폴더',
     (draft) => Object.assign(draft.nodes[0].options, { folder: 'in' }),
     /options\.folder/,

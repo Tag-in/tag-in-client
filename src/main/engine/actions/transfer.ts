@@ -1,0 +1,49 @@
+import { basename, join } from 'node:path';
+import { copyFile, moveFile, prepareDirectory } from '../safe-fs/index.ts';
+import { fileValues, render } from '../template/index.ts';
+import { cleanName } from './clean-name.ts';
+import type { ActionResult, TransferOptions } from './types.ts';
+
+export async function planTransfer(source: string, options: TransferOptions): Promise<string> {
+  const { folder, subfolder = '' } = options;
+  const values = { ...(await fileValues(source)), counter: '' };
+
+  const segments = subfolder.split(/[\\/]/).filter((segment) => segment !== '.');
+  const rendered = segments.map((segment) => render(segment, values));
+  const names = rendered.filter((name) => name !== '');
+  const cleanedNames = names.map((name) => cleanName(name, ''));
+
+  return join(folder, ...cleanedNames, basename(source));
+}
+
+async function executeTransfer(
+  operation: 'move' | 'copy',
+  source: string,
+  options: TransferOptions,
+  allowedDirs: readonly string[],
+): Promise<ActionResult> {
+  const target = await planTransfer(source, options);
+
+  await prepareDirectory(source, target, options.folder, allowedDirs);
+
+  const transfer = operation === 'move' ? moveFile : copyFile;
+  const path = await transfer(source, target, allowedDirs);
+
+  return { operation, from: source, to: path };
+}
+
+export async function executeMove(
+  source: string,
+  options: TransferOptions,
+  allowedDirs: readonly string[],
+): Promise<ActionResult> {
+  return executeTransfer('move', source, options, allowedDirs);
+}
+
+export async function executeCopy(
+  source: string,
+  options: TransferOptions,
+  allowedDirs: readonly string[],
+): Promise<ActionResult> {
+  return executeTransfer('copy', source, options, allowedDirs);
+}
