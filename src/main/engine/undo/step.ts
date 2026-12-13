@@ -1,0 +1,95 @@
+import { pathKey } from '../path-check/index.ts';
+import { describeFile, isSameContent, type RunLog, type StepRecord } from '../run-log/index.ts';
+import { moveFile, trashFile, type Trash } from '../safe-fs/index.ts';
+import type { UndoResult } from './types.ts';
+
+export interface UndoContext {
+  pipelineId: string;
+  allowedDirs: readonly string[];
+  log: RunLog;
+  trash: Trash;
+  result: UndoResult;
+}
+
+async function matches(path: string, step: StepRecord): Promise<boolean> {
+  const file = await describeFile(path);
+
+  return file !== undefined && isSameContent(file, step);
+}
+
+async function restore(current: string, original: string, context: UndoContext): Promise<string> {
+  const { pipelineId, allowedDirs, log } = context;
+
+  return moveFile(current, original, allowedDirs, async (path) => {
+    const source = await describeFile(current);
+
+    if (!source) {
+      throw new Error(`결과 파일이 없습니다: ${current}`);
+    }
+
+    const key = await pathKey(path);
+
+    log.recordOutput(pipelineId, source, { ...source, key });
+  });
+}
+
+async function revert(step: StepRecord, current: string, context: UndoContext): Promise<void> {
+  const { allowedDirs, log, trash, result } = context;
+  const { operation, from } = step;
+
+  if (operation === 'copy') {
+    await trashFile(current, allowedDirs, trash);
+    log.markStepUndone(step);
+    result.undone.push({ operation, from: current });
+
+    return;
+  }
+
+  const restored = await restore(current, from, context);
+
+  log.markStepUndone(step, restored);
+  result.undone.push({ operation, from: current, to: restored });
+}
+
+export async function undoStep(step: StepRecord, context: UndoContext): Promise<void> {
+  const { log, result } = context;
+  const { operation, from, to, status } = step;
+
+  if (to === undefined) {
+    return;
+  }
+
+  if (await matches(to, step)) {
+    await revert(step, to, context);
+
+    return;
+  }
+
+  const isMove = operation !== 'copy';
+  const current = await describeFile(to);
+  const hasOriginal = await matches(from, step);
+
+  if (isMove && !current && hasOriginal) {
+    log.markStepUndone(step, from);
+
+    return;
+  }
+
+  if (status === 'failed') {
+    const isOriginalKept = !isMove || (await describeFile(from)) !== undefined;
+
+    if (!current) {
+      return;
+    }
+
+    if (isOriginalKept) {
+      result.notices.push(`실패한 단계가 남긴 파일일 수 있어 그대로 둡니다: ${to}`);
+
+      return;
+    }
+  }
+
+  const reason = current ? '결과 파일이 바뀌었습니다' : '결과 파일이 없습니다';
+
+  throw new Error(`${reason}: ${to}`);
+}

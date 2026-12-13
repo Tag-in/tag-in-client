@@ -229,3 +229,45 @@ test('Ctrl+C를 받으면 정리하고 정상 종료한다', { skip: process.pla
   assert.equal(code, 0);
   assert.match(cli.output, /마치고 종료합니다/);
 });
+
+test('history가 실행을 보여 주고 undo로 되돌리면 다시 처리하지 않는다', async () => {
+  const { root, input, output, database, args } = setup();
+  const source = join(input, 'a.txt');
+  const first = start(args);
+
+  await waitFor(first, '감시 시작');
+  writeFileSync(source, 'data');
+  await waitFor(first, `성공: ${source}`);
+  await stop(first);
+
+  const history = start(['history', '--db', database]);
+  const [historyCode] = await history.closed;
+
+  assert.equal(historyCode, 0);
+  assert.ok(history.output.includes('#1'));
+  assert.ok(history.output.includes(`→ ${join(output, 'a.txt')}`));
+
+  const undo = start(['undo', '1', '--allow', root, '--db', database]);
+  const [undoCode] = await undo.closed;
+
+  assert.equal(undoCode, 0, undo.output);
+  assert.ok(existsSync(source));
+
+  const second = start(args);
+
+  await waitFor(second, '감시 시작');
+  await delay(3000);
+  await stop(second);
+
+  assert.ok(!second.output.includes(`시작: ${source}`), second.output);
+  assert.ok(existsSync(source));
+});
+
+test('로그 파일이 없으면 history는 만들지 않고 실패한다', async () => {
+  const { database } = setup();
+  const cli = start(['history', '--db', database]);
+  const [code] = await cli.closed;
+
+  assert.equal(code, 1);
+  assert.ok(!existsSync(database));
+});

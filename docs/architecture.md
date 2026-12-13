@@ -76,6 +76,7 @@ src/
 | `engine/queue` | 대기열. reducer로 상태를 바꾸고 하나씩 실행한다 |
 | `engine/runner` | 액션 노드를 차례로 실행, 실행 횟수 상한 |
 | `engine/preview` | 파일을 바꾸지 않고 예상 결과 계산 |
+| `engine/undo` | 실행 하나를 단계의 역순으로 되돌리기 |
 | `engine/run-log` | SQLite 작업 로그 |
 
 파일 하나는 `watcher` → `trigger` → `queue` → `runner` → `actions` → `safe-fs` 순서로 지나가고, `trigger`와 `runner`가 `run-log`에 기록한다.
