@@ -5,7 +5,7 @@ import { createQueue, type Job } from '../engine/queue/index.ts';
 import { openRunLog, type RunLog } from '../engine/run-log/index.ts';
 import { RunLimitError, runPipeline, type RunResult } from '../engine/runner/index.ts';
 import { startTrigger } from '../engine/trigger/index.ts';
-import type { CliOptions } from './types.ts';
+import type { RunOptions } from './types.ts';
 
 async function assertDatabaseOutside(folder: string, databasePath: string): Promise<void> {
   const watched = await realpathNative(folder);
@@ -34,7 +34,7 @@ function reportError(error: Error): void {
   console.error(`오류: ${error.message}`);
 }
 
-export async function runCli(options: CliOptions): Promise<void> {
+export async function runCli(options: RunOptions): Promise<void> {
   const { pipelinePath, allowedDirs, databasePath } = options;
   const pipeline = await readPipeline(pipelinePath);
   const trigger = pipeline.nodes.find((node) => node.type === 'watch');

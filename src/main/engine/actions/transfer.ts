@@ -4,9 +4,13 @@ import { fileValues, render } from '../template/index.ts';
 import { cleanName } from './clean-name.ts';
 import type { ActionResult, TransferOptions } from './types.ts';
 
-export async function planTransfer(source: string, options: TransferOptions): Promise<string> {
+export async function planTransfer(
+  source: string,
+  options: TransferOptions,
+  statPath = source,
+): Promise<string> {
   const { folder, subfolder = '' } = options;
-  const values = { ...(await fileValues(source)), counter: '' };
+  const values = { ...(await fileValues(source, statPath)), counter: '' };
 
   const segments = subfolder.split(/[\\/]/).filter((segment) => segment !== '.');
   const rendered = segments.map((segment) => render(segment, values));

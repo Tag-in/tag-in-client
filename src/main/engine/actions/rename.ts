@@ -14,8 +14,12 @@ function withoutExtension(name: string, extension: string): string {
   return name.slice(0, -extension.length);
 }
 
-export async function planRename(source: string, template: string): Promise<Candidate> {
-  const values = await fileValues(source);
+export async function planRename(
+  source: string,
+  template: string,
+  statPath = source,
+): Promise<Candidate> {
+  const values = await fileValues(source, statPath);
   const directory = dirname(source);
   const extension = extname(source);
 

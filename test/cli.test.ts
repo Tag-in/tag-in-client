@@ -188,6 +188,35 @@ test('같은 로그로 두 번째 실행은 거부하고, 강제 종료 뒤에�
   await stop(third);
 });
 
+test('preview는 결과를 보여 주고 파일과 로그를 건드리지 않는다', async () => {
+  const { root, input, output, database, pipelinePath } = setup();
+  const source = join(input, 'a.txt');
+
+  writeFileSync(source, 'data');
+
+  const cli = start(['preview', pipelinePath, '--allow', root]);
+  const [code] = await cli.closed;
+
+  assert.equal(code, 0);
+  assert.ok(cli.output.includes(`move → ${join(output, 'a.txt')}`));
+  assert.ok(existsSync(source));
+  assert.ok(!existsSync(join(output, 'a.txt')));
+  assert.ok(!existsSync(database));
+});
+
+test('preview에서 실패가 예상되면 종료 코드 1이다', async () => {
+  const { root, input, pipelinePath } = setup('move', join(base, 'missing'));
+  const source = join(input, 'a.txt');
+
+  writeFileSync(source, 'data');
+
+  const cli = start(['preview', pipelinePath, '--allow', root, '--allow', base, source]);
+  const [code] = await cli.closed;
+
+  assert.equal(code, 1);
+  assert.match(cli.output, /실패 예상/);
+});
+
 test('Ctrl+C를 받으면 정리하고 정상 종료한다', { skip: process.platform === 'win32' }, async () => {
   const { args } = setup();
   const cli = start(args);

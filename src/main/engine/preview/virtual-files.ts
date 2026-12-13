@@ -1,0 +1,68 @@
+import { lstat } from 'node:fs/promises';
+import { pathKey } from '../path-check/index.ts';
+import { codeOf, type Candidate } from '../safe-fs/index.ts';
+
+async function existsOnDisk(path: string): Promise<boolean> {
+  try {
+    await lstat(path);
+
+    return true;
+  } catch (error) {
+    if (codeOf(error) === 'ENOENT') {
+      return false;
+    }
+
+    throw error;
+  }
+}
+
+export class VirtualFiles {
+  private readonly occupied = new Set<string>();
+
+  private readonly vacated = new Set<string>();
+
+  async isGone(path: string): Promise<boolean> {
+    const key = await pathKey(path);
+
+    return this.vacated.has(key);
+  }
+
+  async freePath(candidate: Candidate, movingFrom?: string): Promise<string> {
+    const movingKey = movingFrom === undefined ? undefined : await pathKey(movingFrom);
+
+    for (let number = 0; ; number++) {
+      const path = candidate(number);
+      const key = await pathKey(path);
+
+      if (key === movingKey || !(await this.isTaken(path, key))) {
+        return path;
+      }
+    }
+  }
+
+  async add(path: string): Promise<void> {
+    const key = await pathKey(path);
+
+    this.vacated.delete(key);
+    this.occupied.add(key);
+  }
+
+  async remove(path: string): Promise<void> {
+    const key = await pathKey(path);
+
+    this.occupied.delete(key);
+    this.vacated.add(key);
+  }
+
+  private async isTaken(path: string, key: string): Promise<boolean> {
+    if (this.occupied.has(key)) {
+      return true;
+    }
+
+    if (this.vacated.has(key)) {
+      return false;
+    }
+
+    return existsOnDisk(path);
+  }
+}

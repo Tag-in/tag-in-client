@@ -7,11 +7,14 @@ function twoDigits(number: number): string {
   return String(number).padStart(2, '0');
 }
 
-export async function fileValues(path: string): Promise<Omit<TemplateValues, 'counter'>> {
+export async function fileValues(
+  path: string,
+  statPath = path,
+): Promise<Omit<TemplateValues, 'counter'>> {
   const { name, ext } = parse(path);
   const extension = ext.slice(1);
 
-  const { mtime } = await lstat(path);
+  const { mtime } = await lstat(statPath);
 
   const year = String(mtime.getFullYear());
   const month = twoDigits(mtime.getMonth() + 1);
