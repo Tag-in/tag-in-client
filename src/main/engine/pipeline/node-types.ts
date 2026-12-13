@@ -21,7 +21,11 @@ const isFolder: Check = (value) => {
 };
 
 const isSubfolder: Check = (value) => {
-  return isPathWithoutParent(value) && !isAbsolute(value);
+  if (!isPathWithoutParent(value) || isAbsolute(value)) {
+    return false;
+  }
+
+  return isTemplate(value) && !value.includes('${counter}');
 };
 
 const transfer: NodeType = {
