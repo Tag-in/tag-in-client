@@ -11,7 +11,8 @@ npm ci            # 의존성 설치
 npm test          # node:test로 *.test.ts 실행
 npm run typecheck # tsc 타입 검사
 npm run lint      # ESLint
-npm run check     # 위 세 가지를 모두 실행 (CI와 같음)
+npm run format    # Prettier로 형식 적용
+npm run check     # 타입 검사, 린트, 형식 검사, 테스트를 모두 실행 (CI와 같음)
 ```
 
 파일을 바꾸는 `fs` API는 `src/main/engine/safe-fs.ts`(또는 `src/main/engine/safe-fs/`)에서만 쓸 수 있고, 다른 곳에서 쓰면 린트가 막는다. 규칙은 `eslint-rules/no-fs-write.js`에 있다.
