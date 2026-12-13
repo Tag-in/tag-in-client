@@ -25,6 +25,7 @@ export interface RunLog {
   watchedFolder(pipelineId: string): string | undefined;
   saveBaseline(pipelineId: string, folderKey: string, files: readonly SeenFile[]): void;
   startStep(step: StepStart): number;
+  planStep(stepId: number, result: StepResult): void;
   finishStep(stepId: number, result: StepResult): void;
   failStep(stepId: number, error: string): void;
   finishRun(runId: number, status: RunStatus): void;

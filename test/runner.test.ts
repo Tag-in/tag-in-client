@@ -126,6 +126,48 @@ test('실행 중에 끊긴 기록은 다시 열 때 실패로 바꾼다', () => 
   assert.equal(rows(database, 'steps')[0].error, '비정상 종료');
 });
 
+test('파일을 놓기 전에 결과 경로를 남겨, 끝을 기록하지 못해도 남는다', async () => {
+  const { input, output, source, database } = folders();
+  const pipeline = pipelineOf(input, node('m', 'move', { folder: output }));
+  const log = openRunLog(database);
+  let sourceWasThere = false;
+
+  const interrupted = {
+    ...log,
+    planStep(...args: Parameters<typeof log.planStep>) {
+      sourceWasThere = existsSync(source);
+      log.planStep(...args);
+    },
+    finishStep() {},
+    finishRun() {},
+  };
+
+  await runPipeline(pipeline, source, [input, output], interrupted);
+  log.close();
+  openRunLog(database).close();
+
+  const [step] = rows(database, 'steps');
+
+  assert.ok(sourceWasThere);
+  assert.equal(step.status, 'failed');
+  assert.equal(step.to_path, join(output, 'a.txt'));
+  assert.equal(step.result_size, 7);
+  assert.equal(typeof step.result_modified_at, 'number');
+});
+
+test('이미 열린 로그는 다시 열지 않고 기록을 그대로 둔다', () => {
+  const { source, database } = folders();
+  const first = openRunLog(database);
+
+  first.startRun('p', source);
+
+  assert.throws(() => openRunLog(database), /사용 중/);
+
+  first.close();
+
+  assert.equal(rows(database, 'runs')[0].status, 'running');
+});
+
 test('기록할 수 없으면 파일을 건드리지 않는다', async () => {
   const { input, source, database } = folders();
   const pipeline = pipelineOf(input, node('r', 'rename', { template: 'b' }));

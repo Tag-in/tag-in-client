@@ -167,6 +167,27 @@ test('실행 상한을 넘으면 파일을 두고 종료한다', async () => {
   assert.ok(existsSync(source));
 });
 
+test('같은 로그로 두 번째 실행은 거부하고, 강제 종료 뒤에는 다시 열린다', async () => {
+  const { args } = setup();
+  const first = start(args);
+
+  await waitFor(first, '감시 시작');
+
+  const second = start(args);
+  const [code] = await second.closed;
+
+  assert.equal(code, 1);
+  assert.match(second.output, /사용 중/);
+
+  first.child.kill('SIGKILL');
+  await first.closed;
+
+  const third = start(args);
+
+  await waitFor(third, '감시 시작');
+  await stop(third);
+});
+
 test('Ctrl+C를 받으면 정리하고 정상 종료한다', { skip: process.platform === 'win32' }, async () => {
   const { args } = setup();
   const cli = start(args);
