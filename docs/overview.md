@@ -4,7 +4,7 @@
 v1.0의 목표는 **작동하는 프로그램 하나**를 완성하는 것이다.
 
 > 원본: [로컬 파일 처리기 v1.0 기능 명세서](https://claude.ai/artifact/TzhFWD7Ao1H5stbtRqKH2A) (2026-11-27 작성, 2026-12-13 확인).
-> 요구사항은 원본을 따른다. `spec/` 문서의 "개발 방법"은 1차 제안이며 확정된 결정이 아니다.
+> 요구사항은 원본을 따른다. `spec/` 문서의 "개발 방법"은 1차 제안이며 확정된 결정이 아니다. 다만 1단계에서 구현한 부분은 실제 동작을 적는다.
 
 ## 기본 결정
 
@@ -63,13 +63,13 @@ v1.0의 목표는 **작동하는 프로그램 하나**를 완성하는 것이다
 
 ## 개발 순서
 
-| 단계 | 내용 | 주로 보는 문서 |
-| --- | --- | --- |
-| 1 | 폴더 감시, 경로 검사, 이동·이름 변경, 로그 (화면 없이 동작 검증) | trigger, file-safety, action-node |
-| 2 | 미리보기, 되돌리기, 대기열 | file-safety, pipeline |
-| 3 | 노드 편집기와 조건·액션 연결 | pipeline, condition-node, action-node |
-| 4 | 명령 노드 | command-node |
-| 5 | 트레이, 설치 파일, Windows·macOS 실기 테스트 | app-shell |
+| 단계 | 내용 | 주로 보는 문서 | 상태 |
+| --- | --- | --- | --- |
+| 1 | 폴더 감시, 경로 검사, 이동·이름 변경, 로그 (화면 없이 동작 검증) | trigger, file-safety, action-node | 완료 |
+| 2 | 미리보기, 되돌리기, 대기열 | file-safety, pipeline | 예정 |
+| 3 | 노드 편집기와 조건·액션 연결 | pipeline, condition-node, action-node | 예정 |
+| 4 | 명령 노드 | command-node | 예정 |
+| 5 | 트레이, 설치 파일, Windows·macOS 실기 테스트 | app-shell | 예정 |
 
 Electron 보안 설정(SC-8 ~ SC-10)은 창을 처음 만들 때부터 적용한다. 나중에 켜면 렌더러 코드를 고쳐야 한다.
 
