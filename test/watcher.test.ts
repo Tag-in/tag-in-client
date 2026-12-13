@@ -283,3 +283,20 @@ test('감시를 닫으면 기다리던 파일을 알리지 않는다', async (co
 
   assert.deepEqual(found, []);
 });
+
+test('감시가 알아챈 파일을 다시 알려 달라고 해도 한 번만 알린다', async (context) => {
+  const { input } = folders();
+  const file = join(input, 'a.txt');
+  const { found, watcher } = await start(context, input);
+
+  writeFileSync(file, 'data');
+  await delay(700);
+
+  const [listed] = await watcher.listFiles();
+
+  watcher.report(listed);
+  await until(() => found.length > 0);
+  await delay(3000);
+
+  assert.deepEqual(found, [file]);
+});
