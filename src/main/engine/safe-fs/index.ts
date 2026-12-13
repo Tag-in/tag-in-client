@@ -1,5 +1,7 @@
 export { copyFile } from './copy.ts';
 export { prepareDirectory } from './directory.ts';
 export { moveFile } from './move.ts';
+export { probeRead } from './probe.ts';
 export { numberedPath } from './reserve.ts';
+export { codeOf, isLockError } from './retry.ts';
 export type { Candidate } from './types.ts';
