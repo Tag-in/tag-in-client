@@ -1,6 +1,6 @@
 # 로컬 파일 처리기
 
-폴더에 들어온 파일을 노드 파이프라인으로 자동 처리하는 Windows·macOS용 로컬 앱. 개요는 [docs/overview.md](docs/overview.md).
+폴더에 들어온 파일을 노드 파이프라인으로 자동 처리하는 Windows·macOS용 로컬 앱. 개요는 [docs/overview.md](docs/overview.md), 구조는 [docs/architecture.md](docs/architecture.md).
 
 ## 개발
 
