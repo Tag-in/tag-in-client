@@ -7,7 +7,7 @@ import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, afterEach, mock, test } from 'node:test';
-import { copyFile, moveFile } from '../src/engine/safe-fs.ts';
+import { copyFile, moveFile } from '../src/main/engine/safe-fs.ts';
 
 const base = mkdtempSync(join(tmpdir(), 'tag-in-safe-'));
 after(() => rmSync(base, { recursive: true, force: true }));

@@ -8,7 +8,7 @@ export default defineConfig(
   {
     files: ['src/**/*.ts'],
     // 파일을 바꾸는 코드는 safe-fs에만 둔다. 테스트는 픽스처를 직접 만든다.
-    ignores: ['src/engine/safe-fs.ts', 'src/engine/safe-fs/**', 'src/**/*.test.ts'],
+    ignores: ['src/main/engine/safe-fs.ts', 'src/main/engine/safe-fs/**', 'src/**/*.test.ts'],
     plugins: { local: { rules: { 'no-fs-write': noFsWrite } } },
     rules: { 'local/no-fs-write': 'error' },
   },

@@ -31,7 +31,7 @@ const bad = [
 
 for (const code of bad) {
   test(`safe-fs 밖에서 거부: ${code}`, async () => {
-    assert.ok(await fsWriteErrors(code, 'src/engine/pipeline.ts') > 0);
+    assert.ok(await fsWriteErrors(code, 'src/main/engine/pipeline.ts') > 0);
   });
 }
 
@@ -43,10 +43,10 @@ test('읽기 API는 허용', async () => {
     "fs.existsSync('a'); fs.promises.readdir('a'); realpath.native('a', () => {});",
     'await readFile(\'a\'); await stat(\'a\');',
   ].join('\n');
-  assert.equal(await fsWriteErrors(code, 'src/engine/pipeline.ts'), 0);
+  assert.equal(await fsWriteErrors(code, 'src/main/engine/pipeline.ts'), 0);
 });
 
-for (const file of ['src/engine/safe-fs.ts', 'src/engine/safe-fs/move.ts', 'src/engine/move.test.ts']) {
+for (const file of ['src/main/engine/safe-fs.ts', 'src/main/engine/safe-fs/move.ts', 'src/main/engine/move.test.ts']) {
   test(`${file}에서는 허용`, async () => {
     assert.equal(await fsWriteErrors(bad.join('\n'), file), 0);
   });

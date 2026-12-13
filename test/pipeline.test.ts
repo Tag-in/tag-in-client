@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
-import { parsePipeline, readPipeline } from '../src/engine/pipeline.ts';
+import { parsePipeline, readPipeline } from '../src/main/engine/pipeline.ts';
 
 const node = (id: string, type: string, options: object) => ({ id, type, options, position: { x: 0, y: 0 } });
 const edge = (from: string, to: string, fromPort = 'out') => ({ from, fromPort, to });

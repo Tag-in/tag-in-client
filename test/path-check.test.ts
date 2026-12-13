@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
 import { after, test } from 'node:test';
-import { assertAllowed, pathKey } from '../src/engine/path-check.ts';
+import { assertAllowed, pathKey } from '../src/main/engine/path-check.ts';
 
 const base = mkdtempSync(join(tmpdir(), 'tag-in-path-'));
 after(() => rmSync(base, { recursive: true, force: true }));
