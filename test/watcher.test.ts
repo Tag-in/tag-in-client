@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import {
+  appendFileSync,
   mkdirSync,
   mkdtempSync,
   renameSync,
   rmSync,
+  statSync,
   symlinkSync,
   unlinkSync,
   writeFileSync,
@@ -41,7 +43,7 @@ async function start(context: TestContext, folder: string) {
 
   context.after(() => watcher.close());
 
-  return { found, errors };
+  return { found, errors, watcher };
 }
 
 async function until(condition: () => boolean): Promise<void> {
@@ -100,30 +102,36 @@ test('기존 파일, 시스템 파일, 하위 폴더는 무시한다', async (co
 test('폴더 링크는 무시하고 따라가지 않는다', async (context) => {
   const { input, outside } = folders();
   const { found } = await start(context, input);
+  const marker = join(input, 'marker.txt');
 
   writeFileSync(join(outside, 'secret.txt'), 'secret');
   symlinkSync(outside, join(input, 'link'), 'junction');
+  writeFileSync(marker, 'marker');
 
+  await until(() => found.length > 0);
   await settle();
 
-  assert.deepEqual(found, []);
+  assert.deepEqual(found, [marker]);
 });
 
 test('파일 링크는 무시한다', { skip: process.platform === 'win32' }, async (context) => {
   const { input, outside } = folders();
   const { found } = await start(context, input);
+  const marker = join(input, 'marker.txt');
 
   writeFileSync(join(outside, 'secret.txt'), 'secret');
   symlinkSync(join(outside, 'secret.txt'), join(input, 'link.txt'));
+  writeFileSync(marker, 'marker');
 
+  await until(() => found.length > 0);
   await settle();
 
-  assert.deepEqual(found, []);
+  assert.deepEqual(found, [marker]);
 });
 
 test('이름이 바뀌거나 지웠다 다시 넣으면 새 파일로 감지한다', async (context) => {
   const { input } = folders();
-  const partial = join(input, 'movie.part');
+  const partial = join(input, 'movie.bin');
   const movie = join(input, 'movie.mp4');
   const { found } = await start(context, input);
 
@@ -184,4 +192,94 @@ test('허용 폴더 밖이거나 폴더가 아니면 거부한다', async () => 
   await assert.rejects(watchFolder(outside, [input], ignore, ignore), /허용 폴더 밖/);
   await assert.rejects(watchFolder(file, [input], ignore, ignore), /감시할 폴더가 아닙니다/);
   await assert.rejects(watchFolder(join(input, 'gone'), [input], ignore, ignore), /ENOENT/);
+});
+
+test('임시 확장자는 무시하고, 이름이 바뀌면 한 번 알린다', async (context) => {
+  const { input } = folders();
+  const movie = join(input, 'movie.mp4');
+  const { found } = await start(context, input);
+  const partials = ['movie.mp4.CRDOWNLOAD', 'a.part', 'b.download', 'c.tmp'];
+
+  for (const name of partials) {
+    writeFileSync(join(input, name), 'data');
+  }
+
+  await delay(3000);
+  assert.deepEqual(found, []);
+
+  renameSync(join(input, 'movie.mp4.CRDOWNLOAD'), movie);
+  await until(() => found.length > 0);
+  await settle();
+
+  assert.deepEqual(found, [movie]);
+});
+
+test('나눠 쓰는 파일은 다 쓴 뒤에 알린다', async (context) => {
+  const { input } = folders();
+  const file = join(input, 'big.bin');
+  const sizes: number[] = [];
+  const watcher = await watchFolder(
+    input,
+    [input],
+    (path) => sizes.push(statSync(path).size),
+    () => {},
+  );
+
+  context.after(() => watcher.close());
+
+  for (let count = 0; count < 5; count += 1) {
+    appendFileSync(file, 'chunk');
+    await delay(700);
+  }
+
+  assert.deepEqual(sizes, []);
+
+  await until(() => sizes.length > 0);
+
+  assert.deepEqual(sizes, [25]);
+});
+
+test('0바이트 파일은 내용이 생길 때까지 기다린다', async (context) => {
+  const { input } = folders();
+  const movie = join(input, 'movie.mp4');
+  const partial = join(input, 'movie.mp4.part');
+  const { found } = await start(context, input);
+
+  writeFileSync(movie, '');
+  writeFileSync(partial, 'data');
+
+  await delay(3000);
+  assert.deepEqual(found, []);
+
+  renameSync(partial, movie);
+  await until(() => found.length > 0);
+  await settle();
+
+  assert.deepEqual(found, [movie]);
+});
+
+test('기다리는 중에 지운 파일은 알리지 않는다', async (context) => {
+  const { input } = folders();
+  const file = join(input, 'a.txt');
+  const { found, errors } = await start(context, input);
+
+  writeFileSync(file, 'data');
+  await delay(700);
+  unlinkSync(file);
+  await delay(3000);
+
+  assert.deepEqual(found, []);
+  assert.deepEqual(errors, []);
+});
+
+test('감시를 닫으면 기다리던 파일을 알리지 않는다', async (context) => {
+  const { input } = folders();
+  const { found, watcher } = await start(context, input);
+
+  writeFileSync(join(input, 'a.txt'), 'data');
+  await delay(700);
+  await watcher.close();
+  await delay(3000);
+
+  assert.deepEqual(found, []);
 });

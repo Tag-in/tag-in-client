@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import {
+  appendFileSync,
   chmodSync,
   mkdirSync,
   mkdtempSync,
@@ -60,7 +61,7 @@ function fail(code: string): Error {
 }
 
 function stub(
-  name: 'rename' | 'unlink',
+  name: 'copyFile' | 'rename' | 'unlink',
   implementation: (path: string, ...rest: string[]) => Promise<void>,
 ): void {
   mock.method(fsp, name, implementation);
@@ -199,6 +200,27 @@ test('다른 볼륨(EXDEV)은 복사 후 원본을 지운다', async () => {
 
   assert.equal(read(moved), 'x');
   assert.deepEqual(list(input), []);
+});
+
+test('다른 볼륨으로 옮기는 동안 원본이 바뀌면 원본만 남긴다', async () => {
+  const { root, input, output } = folders();
+
+  const source = file(join(input, 'a.txt'), 'x');
+  const realCopy = fsp.copyFile;
+
+  stub('rename', async () => {
+    throw fail('EXDEV');
+  });
+
+  stub('copyFile', async (path, target) => {
+    await realCopy(path, target);
+    appendFileSync(path, 'more');
+  });
+
+  await assert.rejects(moveFile(source, join(output, 'a.txt'), [root]), /원본이 바뀌었습니다/);
+
+  assert.equal(read(source), 'xmore');
+  assert.deepEqual(list(output), []);
 });
 
 test('다른 볼륨에서 원본을 못 지우면 원본만 남긴다', async () => {

@@ -46,7 +46,17 @@ export async function check(
 }
 
 export async function moveAcrossVolumes(source: string, reserved: string): Promise<void> {
+  const before = await lstat(source);
+
   await copyInto(source, reserved);
+
+  const current = await lstat(source);
+
+  if (current.size !== before.size || current.mtimeMs !== before.mtimeMs) {
+    await discard(reserved);
+
+    throw new Error(`이동하는 동안 원본이 바뀌었습니다: ${source}`);
+  }
 
   try {
     await retry(() => unlink(source));

@@ -10,12 +10,16 @@ export function codeOf(error: unknown): string {
   return code ?? '';
 }
 
+export function isLockError(error: unknown): boolean {
+  return LOCK_CODES.includes(codeOf(error));
+}
+
 export async function retry<T>(operation: () => Promise<T>): Promise<T> {
   for (const delay of RETRY_DELAYS_MS) {
     try {
       return await operation();
     } catch (error) {
-      if (!LOCK_CODES.includes(codeOf(error))) {
+      if (!isLockError(error)) {
         throw error;
       }
 
