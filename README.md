@@ -14,4 +14,10 @@ npm run lint      # ESLint
 npm run check     # 위 세 가지를 모두 실행 (CI와 같음)
 ```
 
-파일을 바꾸는 `fs` API는 `src/engine/safe-fs.ts`(또는 `src/engine/safe-fs/`)에서만 쓸 수 있고, 다른 곳에서 쓰면 린트가 막는다. 규칙은 `eslint-rules/no-fs-write.js`에 있다.
+파일을 바꾸는 `fs` API는 `src/main/engine/safe-fs.ts`(또는 `src/main/engine/safe-fs/`)에서만 쓸 수 있고, 다른 곳에서 쓰면 린트가 막는다. 규칙은 `eslint-rules/no-fs-write.js`에 있다.
+
+## 설정의 이유
+
+- CI의 `pull_request` 실행은 포크 PR만 검사한다. 같은 저장소 브랜치의 PR은 `push` 실행이 이미 검사한다.
+- CI는 `windows-latest`(Windows x64)와 `macos-latest`(macOS arm64)에서 돈다.
+- `.gitattributes`는 Windows 체크아웃에서도 LF를 유지한다. 줄바꿈 때문에 린트·테스트 결과가 OS마다 달라지지 않게 하기 위해서다.

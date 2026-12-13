@@ -54,5 +54,3 @@ src/
 | `main/engine` | `main/engine`, `shared` (Electron 금지) |
 
 `preload`, `renderer`, `shared`는 해당 코드가 처음 생길 때 만든다.
-
-현재 코드는 `src/engine/`에 있다. [1단계 계획](plan/stage-1.md)의 리팩터링 항목에서 `src/main/engine/`으로 옮긴다.
