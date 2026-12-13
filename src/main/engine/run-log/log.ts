@@ -25,8 +25,14 @@ function failInterrupted(db: DatabaseSync): void {
 export function openRunLog(databasePath: string): RunLog {
   const db = new DatabaseSync(databasePath);
 
-  prepareSchema(db);
-  failInterrupted(db);
+  try {
+    prepareSchema(db);
+    failInterrupted(db);
+  } catch (error) {
+    db.close();
+
+    throw error;
+  }
 
   const insertRun = db.prepare(
     "INSERT INTO runs (pipeline_id, source_path, status, started_at) VALUES (?, ?, 'running', ?)",
