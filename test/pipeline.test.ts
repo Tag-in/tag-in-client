@@ -45,6 +45,16 @@ const invalid: [string, (draft: Draft) => unknown, RegExp][] = [
   ],
   ['빠진 옵션', (draft) => (draft.nodes[1].options = {}), /options\.template/],
   [
+    '모르는 변수',
+    (draft) => Object.assign(draft.nodes[1].options, { template: '${nmae}' }),
+    /options\.template/,
+  ],
+  [
+    '닫지 않은 변수',
+    (draft) => Object.assign(draft.nodes[1].options, { template: '${name' }),
+    /options\.template/,
+  ],
+  [
     '상대 경로 폴더',
     (draft) => Object.assign(draft.nodes[0].options, { folder: 'in' }),
     /options\.folder/,
