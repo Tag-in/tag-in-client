@@ -60,3 +60,21 @@ src/
 - 도메인은 파일 하나가 아니라 폴더로 둔다. 예: `engine/path-check/`
 - 타입 정의는 `types.ts`에 두고, 함수는 작은 범주별 파일로 나눈다. 타입이 없으면 `types.ts`를 만들지 않는다.
 - 폴더 밖에서는 `index.ts`만 import한다. `index.ts`는 내보내기만 한다.
+
+## 지금 있는 코드
+
+| 폴더 | 담당 |
+| --- | --- |
+| `main/cli` | 터미널 실행. 인자를 읽고 아래 도메인을 연결한다 |
+| `engine/pipeline` | 파이프라인 JSON 읽기와 검증 |
+| `engine/path-check` | 허용 폴더 검사, 경로 비교 키 |
+| `engine/safe-fs` | 파일을 바꾸는 유일한 곳. 덮어쓰기 방지, 잠금 재시도 |
+| `engine/template` | `${name}` 같은 변수 치환 |
+| `engine/actions` | 이름 변경, 이동, 복사 |
+| `engine/watcher` | 폴더 감시, 완료 감지, 임시·시스템 파일 제외 |
+| `engine/trigger` | 감시 시작, 놓친 파일 처리, 결과 파일 거르기 |
+| `engine/queue` | 대기열. reducer로 상태를 바꾸고 하나씩 실행한다 |
+| `engine/runner` | 액션 노드를 차례로 실행, 실행 횟수 상한 |
+| `engine/run-log` | SQLite 작업 로그 |
+
+파일 하나는 `watcher` → `trigger` → `queue` → `runner` → `actions` → `safe-fs` 순서로 지나가고, `trigger`와 `runner`가 `run-log`에 기록한다.

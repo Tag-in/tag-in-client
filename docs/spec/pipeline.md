@@ -16,6 +16,8 @@
 
 ## 개발 방법
 
+1단계에는 데이터 형식, 실행 순서, 메모리 대기열, 실패한 단계에서 중단하기까지 구현했다. 편집기, 파이프라인 저장, 노드 사이의 값 전달, 대기열 저장, 취소, 수동 재시도, 내보내기·가져오기는 아직 없다.
+
 **데이터 형식**
 - 파이프라인 하나를 JSON 파일 하나로 저장한다. 1단계(화면 없는 검증)부터 같은 형식을 쓴다.
 
@@ -36,6 +38,42 @@ interface Pipeline {
 | `watch` | `folder` | 트리거. 파이프라인에 하나만 둔다 |
 | `rename` | `template` | 확장자는 유지 |
 | `move`, `copy` | `folder`, `subfolder`(선택) | `folder`는 절대 경로, `subfolder`는 상대 경로 |
+
+- 출력 포트 이름은 모든 노드가 `out`이다. `position`은 편집기용이지만 지금도 반드시 적는다.
+
+파일 이름 앞에 수정일을 붙여 종류별 폴더로 옮기는 예시다. 폴더는 미리 만들어 두고, 실행할 때 두 폴더를 `--allow`로 지정한다. Windows에서는 `"C:\\Users\\me\\inbox"`처럼 `\`를 두 번 적는다.
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "sort-inbox",
+  "name": "받은 파일 정리",
+  "nodes": [
+    {
+      "id": "watch",
+      "type": "watch",
+      "options": { "folder": "/Users/me/inbox" },
+      "position": { "x": 0, "y": 0 }
+    },
+    {
+      "id": "rename",
+      "type": "rename",
+      "options": { "template": "${date}_${name}" },
+      "position": { "x": 200, "y": 0 }
+    },
+    {
+      "id": "move",
+      "type": "move",
+      "options": { "folder": "/Users/me/sorted", "subfolder": "${kind}" },
+      "position": { "x": 400, "y": 0 }
+    }
+  ],
+  "edges": [
+    { "from": "watch", "fromPort": "out", "to": "rename" },
+    { "from": "rename", "fromPort": "out", "to": "move" }
+  ]
+}
+```
 
 - 모르는 필드·노드 종류·`schemaVersion`은 거부한다. 트리거에서 닿지 않는 노드, 순환, 출력 하나에 선 둘도 거부한다.
 - `schemaVersion`을 가장 먼저 확인한다. 새 버전 파일이 '모르는 필드'로 보이지 않게 하기 위해서다.
