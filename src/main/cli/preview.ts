@@ -1,0 +1,35 @@
+import { readPipeline } from '../engine/pipeline/index.ts';
+import { listSources, previewPipeline, type FilePreview } from '../engine/preview/index.ts';
+import type { PreviewOptions } from './types.ts';
+
+function print({ source, steps, error }: FilePreview): void {
+  console.log(source);
+
+  for (const { operation, to } of steps) {
+    console.log(`  ${operation} → ${to}`);
+  }
+
+  if (error !== undefined) {
+    console.log(`  실패 예상: ${error}`);
+  }
+}
+
+export async function previewCli(options: PreviewOptions): Promise<void> {
+  const { pipelinePath, allowedDirs, sourcePaths } = options;
+  const pipeline = await readPipeline(pipelinePath);
+  const sources = sourcePaths.length > 0 ? sourcePaths : await listSources(pipeline, allowedDirs);
+
+  if (sources.length === 0) {
+    console.log('미리볼 파일이 없습니다.');
+
+    return;
+  }
+
+  const previews = await previewPipeline(pipeline, sources, allowedDirs);
+
+  previews.forEach(print);
+
+  if (previews.some((preview) => preview.error !== undefined)) {
+    process.exitCode = 1;
+  }
+}

@@ -1,19 +1,14 @@
 import { once } from 'node:events';
-import { readdir, stat } from 'node:fs/promises';
+import { stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { watch } from 'chokidar';
 import { assertAllowed, realpathNative } from '../path-check/index.ts';
 import { waitUntilComplete } from './completion.ts';
-import { isSystemFile } from './system-file.ts';
-import { isTemporaryFile } from './temporary-file.ts';
+import { isCandidate, listCandidates } from './list.ts';
 import type { FolderWatcher } from './types.ts';
 
 const ARM_DELAY_MS = 500;
-
-function isCandidate(name: string): boolean {
-  return !isSystemFile(name) && !isTemporaryFile(name);
-}
 
 export async function watchFolder(
   folder: string,
@@ -75,11 +70,8 @@ export async function watchFolder(
   await delay(ARM_DELAY_MS);
 
   return {
-    async listFiles(): Promise<string[]> {
-      const entries = await readdir(location, { withFileTypes: true });
-      const files = entries.filter((entry) => entry.isFile() && isCandidate(entry.name));
-
-      return files.map((entry) => join(location, entry.name));
+    listFiles(): Promise<string[]> {
+      return listCandidates(location);
     },
 
     report(path: string): void {
