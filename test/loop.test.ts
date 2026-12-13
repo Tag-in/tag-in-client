@@ -136,7 +136,9 @@ test('10분에 1,000회를 넘으면 파일을 두고 실행하지 않는다', a
     log.startRun('p', source);
   }
 
-  assert.equal(await runPipeline(pipeline, source, [root], log), 'succeeded');
+  const allowed = await runPipeline(pipeline, source, [root], log);
+
+  assert.equal(allowed.status, 'succeeded');
 
   writeFileSync(source, 'data');
 

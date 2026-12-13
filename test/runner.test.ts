@@ -59,7 +59,7 @@ test('복사본이 다음 단계로 넘어가고 각 단계가 기록된다', as
   );
   const log = openRunLog(database);
 
-  const status = await runPipeline(pipeline, source, [input, output], log);
+  const { status } = await runPipeline(pipeline, source, [input, output], log);
 
   log.close();
 
@@ -96,13 +96,14 @@ test('실패한 단계에서 멈추고 원인을 기록한다', async () => {
   );
   const log = openRunLog(database);
 
-  const status = await runPipeline(pipeline, source, [input, output], log);
+  const { status, error } = await runPipeline(pipeline, source, [input, output], log);
 
   log.close();
 
   const steps = rows(database, 'steps');
 
   assert.equal(status, 'failed');
+  assert.match(String(error), /ENOENT/);
   assert.ok(existsSync(join(input, 'b.txt')));
   assert.equal(rows(database, 'runs')[0].status, 'failed');
   assert.equal(steps.length, 2);

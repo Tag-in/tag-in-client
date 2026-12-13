@@ -28,7 +28,7 @@ test('들어온 순서대로 하나씩 실행하고, 실패해도 다음을 처�
       throw new Error('boom');
     }
 
-    return 'succeeded';
+    return { status: 'succeeded' };
   });
 
   queue.enqueue(pipeline, 'a');
@@ -45,6 +45,26 @@ test('들어온 순서대로 하나씩 실행하고, 실패해도 다음을 처�
       ['failed', 'boom'],
       ['succeeded', undefined],
       ['succeeded', undefined],
+    ],
+  );
+});
+
+test('멈추면 실행 중인 항목만 끝내고 대기 항목은 남긴다', async () => {
+  const queue = createQueue(async () => {
+    await nextTick();
+
+    return { status: 'failed', error: 'reason' };
+  });
+
+  queue.enqueue(pipeline, 'a');
+  queue.enqueue(pipeline, 'b');
+  await queue.stop();
+
+  assert.deepEqual(
+    queue.getState().jobs.map((job) => [job.status, job.error]),
+    [
+      ['failed', 'reason'],
+      ['waiting', undefined],
     ],
   );
 });
