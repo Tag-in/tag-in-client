@@ -3,6 +3,7 @@ import { prepareSchema } from './schema.ts';
 import type { RunLog, RunStatus, SeenFile, StepResult, StepStart } from './types.ts';
 
 const INTERRUPTED = '비정상 종료';
+const COARSEST_TIMESTAMP_MS = 2000;
 
 function now(): string {
   return new Date().toISOString();
@@ -75,6 +76,19 @@ export function openRunLog(databasePath: string): RunLog {
     'INSERT OR REPLACE INTO watches (pipeline_id, folder_key) VALUES (?, ?)',
   );
 
+  const inheritOutput = db.prepare(
+    'INSERT OR REPLACE INTO outputs (pipeline_id, path_key, size, modified_at) SELECT pipeline_id, ?, ?, ? FROM outputs WHERE path_key = ? AND size = ? AND ABS(modified_at - ?) <= ?',
+  );
+  const rememberOutput = db.prepare(
+    'INSERT OR REPLACE INTO outputs (pipeline_id, path_key, size, modified_at) VALUES (?, ?, ?, ?)',
+  );
+  const findOutput = db.prepare(
+    'SELECT 1 FROM outputs WHERE pipeline_id = ? AND path_key = ? AND size = ? AND ABS(modified_at - ?) <= ?',
+  );
+  const countRuns = db.prepare(
+    'SELECT COUNT(*) AS total FROM runs WHERE pipeline_id = ? AND started_at >= ?',
+  );
+
   function remember(pipelineId: string, { key, size, modifiedAt }: SeenFile): void {
     rememberFile.run(pipelineId, key, size, modifiedAt);
   }
@@ -128,6 +142,35 @@ export function openRunLog(databasePath: string): RunLog {
 
     finishRun(runId: number, status: RunStatus): void {
       endRun.run(status, now(), runId);
+    },
+
+    recordOutput(pipelineId: string, source: SeenFile, output: SeenFile): void {
+      const { key, size, modifiedAt } = output;
+
+      inTransaction(db, () => {
+        inheritOutput.run(
+          key,
+          size,
+          modifiedAt,
+          source.key,
+          source.size,
+          source.modifiedAt,
+          COARSEST_TIMESTAMP_MS,
+        );
+        rememberOutput.run(pipelineId, key, size, modifiedAt);
+      });
+    },
+
+    isOutput(pipelineId: string, { key, size, modifiedAt }: SeenFile): boolean {
+      const row = findOutput.get(pipelineId, key, size, modifiedAt, COARSEST_TIMESTAMP_MS);
+
+      return row !== undefined;
+    },
+
+    countRunsSince(pipelineId: string, since: Date): number {
+      const row = countRuns.get(pipelineId, since.toISOString());
+
+      return Number(row?.total);
     },
 
     close(): void {

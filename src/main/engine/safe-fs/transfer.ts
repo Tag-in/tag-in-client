@@ -1,6 +1,7 @@
 import { copyFile as copyContents, lstat, unlink, utimes } from 'node:fs/promises';
 import { assertAllowed } from '../path-check/index.ts';
 import { retry } from './retry.ts';
+import type { OnPlace } from './types.ts';
 
 export async function discard(path: string): Promise<void> {
   await retry(() => unlink(path)).catch(() => undefined);
@@ -13,6 +14,16 @@ async function exists(path: string): Promise<boolean> {
     return true;
   } catch {
     return false;
+  }
+}
+
+export async function announce(reserved: string, onPlace?: OnPlace): Promise<void> {
+  try {
+    await onPlace?.(reserved);
+  } catch (error) {
+    await discard(reserved);
+
+    throw error;
   }
 }
 

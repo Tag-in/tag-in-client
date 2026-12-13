@@ -51,7 +51,19 @@ export async function startTrigger(
   }
 
   const folder = trigger.options.folder as string;
-  const watcher = await watchFolder(folder, allowedDirs, onFile, onError);
+  async function reportUnlessOutput(path: string): Promise<void> {
+    const file = await describeFile(path);
+
+    if (file && !log.isOutput(pipeline.id, file)) {
+      onFile(path);
+    }
+  }
+
+  function receive(path: string): void {
+    reportUnlessOutput(path).catch(onError);
+  }
+
+  const watcher = await watchFolder(folder, allowedDirs, receive, onError);
 
   try {
     await catchUp(watcher, pipeline.id, folder, log);

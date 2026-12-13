@@ -20,6 +20,10 @@ import { join } from 'node:path';
 import { after, afterEach, mock, test } from 'node:test';
 import { copyFile, moveFile } from '../src/main/engine/safe-fs/index.ts';
 
+async function refuse(): Promise<void> {
+  throw new Error('기록 실패');
+}
+
 const base = mkdtempSync(join(tmpdir(), 'tag-in-safe-'));
 
 after(() => rmSync(base, { recursive: true, force: true }));
@@ -327,4 +331,17 @@ test('Windows: 잠금이 풀리면 옮기고, 안 풀리면 원본이 남는다'
 
   assert.equal(read(held), 'y');
   assert.deepEqual(list(output), ['brief.txt']);
+});
+
+test('놓기 전 기록에 실패하면 원본을 두고 확보한 이름을 지운다', async () => {
+  const { root, input, output } = folders();
+  const source = file(join(input, 'a.txt'), 'data');
+  const target = join(output, 'a.txt');
+
+  await assert.rejects(moveFile(source, target, [root], refuse), /기록 실패/);
+  await assert.rejects(copyFile(source, target, [root], refuse), /기록 실패/);
+  await assert.rejects(moveFile(source, source, [root], refuse), /기록 실패/);
+
+  assert.equal(readFileSync(source, 'utf8'), 'data');
+  assert.deepEqual(readdirSync(output), []);
 });
