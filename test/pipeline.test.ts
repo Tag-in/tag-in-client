@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
-import { parsePipeline, readPipeline } from '../src/main/engine/pipeline.ts';
+import { parsePipeline, readPipeline } from '../src/main/engine/pipeline/index.ts';
 
 function node(id: string, type: string, options: object) {
   return { id, type, options, position: { x: 0, y: 0 } };

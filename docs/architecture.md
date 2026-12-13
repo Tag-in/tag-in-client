@@ -54,3 +54,9 @@ src/
 | `main/engine` | `main/engine`, `shared` (Electron 금지) |
 
 `preload`, `renderer`, `shared`는 해당 코드가 처음 생길 때 만든다.
+
+## 도메인 폴더
+
+- 도메인은 파일 하나가 아니라 폴더로 둔다. 예: `engine/path-check/`
+- 타입 정의는 `types.ts`에 두고, 함수는 작은 범주별 파일로 나눈다. 타입이 없으면 `types.ts`를 만들지 않는다.
+- 폴더 밖에서는 `index.ts`만 import한다. `index.ts`는 내보내기만 한다.

@@ -36,7 +36,7 @@ const bad = [
 
 for (const code of bad) {
   test(`safe-fs 밖에서 거부: ${code}`, async () => {
-    const errors = await fsWriteErrors(code, 'src/main/engine/pipeline.ts');
+    const errors = await fsWriteErrors(code, 'src/main/engine/pipeline/parse.ts');
 
     assert.ok(errors > 0);
   });
@@ -51,16 +51,12 @@ test('읽기 API는 허용', async () => {
     "await readFile('a'); await stat('a');",
   ].join('\n');
 
-  const errors = await fsWriteErrors(code, 'src/main/engine/pipeline.ts');
+  const errors = await fsWriteErrors(code, 'src/main/engine/pipeline/parse.ts');
 
   assert.equal(errors, 0);
 });
 
-const allowedFiles = [
-  'src/main/engine/safe-fs.ts',
-  'src/main/engine/safe-fs/move.ts',
-  'src/main/engine/move.test.ts',
-];
+const allowedFiles = ['src/main/engine/safe-fs/move.ts', 'src/main/engine/move.test.ts'];
 
 for (const file of allowedFiles) {
   test(`${file}에서는 허용`, async () => {

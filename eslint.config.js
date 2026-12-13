@@ -29,7 +29,7 @@ export default defineConfig(
 
   {
     files: ['src/**/*.ts'],
-    ignores: ['src/main/engine/safe-fs.ts', 'src/main/engine/safe-fs/**', 'src/**/*.test.ts'],
+    ignores: ['src/main/engine/safe-fs/**', 'src/**/*.test.ts'],
     rules: { 'local/no-fs-write': 'error' },
   },
 
