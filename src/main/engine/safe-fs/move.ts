@@ -1,13 +1,14 @@
 import { rename } from 'node:fs/promises';
 import { numberedPath, reserve } from './reserve.ts';
 import { codeOf, retry } from './retry.ts';
-import { check, discard, moveAcrossVolumes } from './transfer.ts';
-import type { Candidate } from './types.ts';
+import { announce, check, discard, moveAcrossVolumes } from './transfer.ts';
+import type { Candidate, OnPlace } from './types.ts';
 
 export async function moveFile(
   source: string,
   target: string | Candidate,
   allowedDirs: readonly string[],
+  onPlace?: OnPlace,
 ): Promise<string> {
   const candidate: Candidate =
     typeof target === 'string' ? (number) => numberedPath(target, number) : target;
@@ -17,10 +18,13 @@ export async function moveFile(
   const { path, isSource } = await reserve(candidate, source);
 
   if (isSource) {
+    await onPlace?.(path);
     await retry(() => rename(source, path));
 
     return path;
   }
+
+  await announce(path, onPlace);
 
   try {
     await retry(() => rename(source, path));

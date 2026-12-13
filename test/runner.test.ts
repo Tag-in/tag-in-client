@@ -141,7 +141,7 @@ test('다른 형식 버전의 로그는 열지 않는다', () => {
   const { database } = folders();
   const db = new DatabaseSync(database);
 
-  db.exec('PRAGMA user_version = 3');
+  db.exec('PRAGMA user_version = 4');
   db.close();
 
   assert.throws(() => openRunLog(database), /형식 버전/);

@@ -1,5 +1,5 @@
 import { dirname, extname, join } from 'node:path';
-import { moveFile, numberedPath, type Candidate } from '../safe-fs/index.ts';
+import { moveFile, numberedPath, type Candidate, type OnPlace } from '../safe-fs/index.ts';
 import { fileValues, render } from '../template/index.ts';
 import { cleanName } from './clean-name.ts';
 import type { ActionResult } from './types.ts';
@@ -39,10 +39,11 @@ export async function executeRename(
   source: string,
   template: string,
   allowedDirs: readonly string[],
+  onPlace?: OnPlace,
 ): Promise<ActionResult> {
   const candidate = await planRename(source, template);
 
-  const path = await moveFile(source, candidate, allowedDirs);
+  const path = await moveFile(source, candidate, allowedDirs, onPlace);
 
   return { operation: 'rename', from: source, to: path };
 }

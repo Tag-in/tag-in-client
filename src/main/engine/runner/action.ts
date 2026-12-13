@@ -6,24 +6,26 @@ import {
   type TransferOptions,
 } from '../actions/index.ts';
 import type { PipelineNode } from '../pipeline/index.ts';
+import type { OnPlace } from '../safe-fs/index.ts';
 
 export async function executeNode(
   node: PipelineNode,
   source: string,
   allowedDirs: readonly string[],
+  onPlace: OnPlace,
 ): Promise<ActionResult> {
   const { type, options } = node;
 
   if (type === 'rename') {
-    return executeRename(source, options.template as string, allowedDirs);
+    return executeRename(source, options.template as string, allowedDirs, onPlace);
   }
 
   if (type === 'move') {
-    return executeMove(source, options as unknown as TransferOptions, allowedDirs);
+    return executeMove(source, options as unknown as TransferOptions, allowedDirs, onPlace);
   }
 
   if (type === 'copy') {
-    return executeCopy(source, options as unknown as TransferOptions, allowedDirs);
+    return executeCopy(source, options as unknown as TransferOptions, allowedDirs, onPlace);
   }
 
   throw new Error(`실행할 수 없는 노드 종류: ${type}`);

@@ -28,5 +28,8 @@ export interface RunLog {
   finishStep(stepId: number, result: StepResult): void;
   failStep(stepId: number, error: string): void;
   finishRun(runId: number, status: RunStatus): void;
+  recordOutput(pipelineId: string, source: SeenFile, output: SeenFile): void;
+  isOutput(pipelineId: string, file: SeenFile): boolean;
+  countRunsSince(pipelineId: string, since: Date): number;
   close(): void;
 }

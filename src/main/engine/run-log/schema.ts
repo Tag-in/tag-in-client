@@ -1,7 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
 
-const SCHEMA_VERSION = 2;
-
 const CREATE_RUN_TABLES = `
   CREATE TABLE runs (
     id INTEGER PRIMARY KEY,
@@ -43,27 +41,31 @@ const CREATE_SEEN_TABLES = `
   );
 `;
 
-function upgrade(db: DatabaseSync, tables: string): void {
-  db.exec(`BEGIN; ${tables} PRAGMA user_version = ${SCHEMA_VERSION}; COMMIT;`);
-}
+const CREATE_OUTPUT_TABLES = `
+  CREATE TABLE outputs (
+    pipeline_id TEXT NOT NULL,
+    path_key TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    modified_at REAL NOT NULL,
+    PRIMARY KEY (pipeline_id, path_key)
+  );
+`;
+
+const MIGRATIONS = [CREATE_RUN_TABLES, CREATE_SEEN_TABLES, CREATE_OUTPUT_TABLES];
+
+const SCHEMA_VERSION = MIGRATIONS.length;
 
 export function prepareSchema(db: DatabaseSync): void {
   const row = db.prepare('PRAGMA user_version').get();
   const version = Number(row?.user_version);
 
-  if (version === 0) {
-    upgrade(db, CREATE_RUN_TABLES + CREATE_SEEN_TABLES);
-
-    return;
-  }
-
-  if (version === 1) {
-    upgrade(db, CREATE_SEEN_TABLES);
-
-    return;
-  }
-
-  if (version !== SCHEMA_VERSION) {
+  if (version > SCHEMA_VERSION) {
     throw new Error(`지원하지 않는 로그 형식 버전: ${version}`);
+  }
+
+  if (version < SCHEMA_VERSION) {
+    const tables = MIGRATIONS.slice(version).join('');
+
+    db.exec(`BEGIN; ${tables} PRAGMA user_version = ${SCHEMA_VERSION}; COMMIT;`);
   }
 }
