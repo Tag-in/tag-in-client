@@ -1,15 +1,42 @@
 import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
+import noComments from './eslint-rules/no-comments.js';
 import noFsWrite from './eslint-rules/no-fs-write.js';
+
+const local = {
+  rules: {
+    'no-comments': noComments,
+    'no-fs-write': noFsWrite,
+  },
+};
 
 export default defineConfig(
   { ignores: ['dist/', 'out/'] },
+
   tseslint.configs.recommended,
+
+  {
+    linterOptions: { noInlineConfig: true },
+    plugins: { local },
+    rules: {
+      curly: ['error', 'all'],
+      'id-length': ['error', { min: 2, properties: 'never', exceptions: ['_'] }],
+      'local/no-comments': 'error',
+      'no-nested-ternary': 'error',
+      'no-sequences': ['error', { allowInParentheses: false }],
+    },
+  },
+
   {
     files: ['src/**/*.ts'],
-    // 파일을 바꾸는 코드는 safe-fs에만 둔다. 테스트는 픽스처를 직접 만든다.
     ignores: ['src/main/engine/safe-fs.ts', 'src/main/engine/safe-fs/**', 'src/**/*.test.ts'],
-    plugins: { local: { rules: { 'no-fs-write': noFsWrite } } },
     rules: { 'local/no-fs-write': 'error' },
+  },
+
+  {
+    files: ['src/main/engine/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { paths: ['electron'], patterns: ['electron/*'] }],
+    },
   },
 );
