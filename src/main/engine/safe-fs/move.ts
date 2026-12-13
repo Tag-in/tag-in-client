@@ -1,16 +1,20 @@
 import { rename } from 'node:fs/promises';
-import { reserve } from './reserve.ts';
+import { numberedPath, reserve } from './reserve.ts';
 import { codeOf, retry } from './retry.ts';
 import { check, discard, moveAcrossVolumes } from './transfer.ts';
+import type { Candidate } from './types.ts';
 
 export async function moveFile(
   source: string,
-  target: string,
+  target: string | Candidate,
   allowedDirs: readonly string[],
 ): Promise<string> {
-  await check(source, target, allowedDirs);
+  const candidate: Candidate =
+    typeof target === 'string' ? (number) => numberedPath(target, number) : target;
 
-  const { path, isSource } = await reserve(target, source);
+  await check(source, candidate(0), allowedDirs);
+
+  const { path, isSource } = await reserve(candidate, source);
 
   if (isSource) {
     await retry(() => rename(source, path));

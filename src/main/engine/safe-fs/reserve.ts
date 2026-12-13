@@ -2,7 +2,7 @@ import { lstat, open } from 'node:fs/promises';
 import { join, parse } from 'node:path';
 import { pathKey } from '../path-check/index.ts';
 import { codeOf, retry } from './retry.ts';
-import type { Reservation } from './types.ts';
+import type { Candidate, Reservation } from './types.ts';
 
 const TAKEN_CODES = ['EEXIST', 'EISDIR'];
 
@@ -22,7 +22,7 @@ async function isSameFile(first: string, second: string): Promise<boolean> {
   return firstStats.dev === secondStats.dev && firstStats.ino === secondStats.ino;
 }
 
-function numberedPath(target: string, number: number): string {
+export function numberedPath(target: string, number: number): string {
   if (number === 0) {
     return target;
   }
@@ -38,9 +38,9 @@ async function createEmpty(path: string): Promise<void> {
   await handle.close();
 }
 
-export async function reserve(target: string, movingFrom?: string): Promise<Reservation> {
+export async function reserve(candidate: Candidate, movingFrom?: string): Promise<Reservation> {
   for (let number = 0; ; number++) {
-    const path = numberedPath(target, number);
+    const path = candidate(number);
 
     try {
       await createEmpty(path);

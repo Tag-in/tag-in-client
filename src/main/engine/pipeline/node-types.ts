@@ -1,4 +1,5 @@
 import { isAbsolute } from 'node:path';
+import { isTemplate } from '../template/index.ts';
 import type { Check, NodeType } from './types.ts';
 
 export const isText: Check = (value) => {
@@ -31,7 +32,7 @@ const transfer: NodeType = {
 
 export const NODE_TYPES: Record<string, NodeType> = {
   watch: { trigger: true, outputs: ['out'], required: { folder: isFolder } },
-  rename: { outputs: ['out'], required: { template: isText } },
+  rename: { outputs: ['out'], required: { template: isTemplate } },
   move: transfer,
   copy: transfer,
 };

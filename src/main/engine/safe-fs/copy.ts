@@ -1,4 +1,4 @@
-import { reserve } from './reserve.ts';
+import { numberedPath, reserve } from './reserve.ts';
 import { check, copyInto } from './transfer.ts';
 
 export async function copyFile(
@@ -8,7 +8,7 @@ export async function copyFile(
 ): Promise<string> {
   await check(source, target, allowedDirs);
 
-  const { path } = await reserve(target);
+  const { path } = await reserve((number) => numberedPath(target, number));
 
   await copyInto(source, path);
 
