@@ -10,6 +10,20 @@ const local = {
   },
 };
 
+const NODE = '^node:';
+
+const ELECTRON = '^electron($|/)';
+
+function layers(names) {
+  return `^\\.{1,2}/(.*/)?(${names})(/|$)`;
+}
+
+function forbidImports(files, regexes) {
+  const patterns = regexes.map((regex) => ({ regex }));
+
+  return { files: [files], rules: { 'no-restricted-imports': ['error', { patterns }] } };
+}
+
 export default defineConfig(
   { ignores: ['dist/', 'out/'] },
 
@@ -28,15 +42,19 @@ export default defineConfig(
   },
 
   {
-    files: ['src/**/*.ts'],
+    files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/main/engine/safe-fs/**', 'src/**/*.test.ts'],
     rules: { 'local/no-fs-write': 'error' },
   },
 
   {
-    files: ['src/main/engine/**/*.ts'],
-    rules: {
-      'no-restricted-imports': ['error', { paths: ['electron'], patterns: ['electron/*'] }],
-    },
+    files: ['**/*.cjs'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
+
+  forbidImports('src/shared/**/*.ts', [NODE, ELECTRON, layers('main|preload|renderer')]),
+  forbidImports('src/preload/**/*.ts', [NODE, layers('main|renderer')]),
+  forbidImports('src/renderer/**/*.{ts,tsx}', [NODE, ELECTRON, layers('main|preload')]),
+  forbidImports('src/main/**/*.ts', [layers('preload|renderer')]),
+  forbidImports('src/main/engine/**/*.ts', [ELECTRON, layers('preload|renderer|app|cli')]),
 );

@@ -53,7 +53,7 @@ src/
 | `main` | `main`, `shared` |
 | `main/engine` | `main/engine`, `shared` (Electron 금지) |
 
-`preload`, `renderer`, `shared`는 해당 코드가 처음 생길 때 만든다.
+`engine` 밖의 import 방향은 린트(`eslint.config.js`)가 막는다.
 
 ## 도메인 폴더
 
@@ -65,6 +65,10 @@ src/
 
 | 폴더 | 담당 |
 | --- | --- |
+| `main/app` | Electron 진입점. 창, `app://` 화면 제공과 CSP, IPC 등록 함수 |
+| `shared/ipc` | IPC 채널 이름과 타입 |
+| `preload` | `window.tagIn`에 기능별 함수 노출 |
+| `renderer` | React 화면. shadcn/ui 구성 요소는 `components/ui/` |
 | `main/cli` | 터미널 실행. 인자를 읽고 아래 도메인을 연결한다 |
 | `engine/pipeline` | 파이프라인 JSON 읽기와 검증 |
 | `engine/path-check` | 허용 폴더 검사, 경로 비교 키 |

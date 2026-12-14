@@ -1,0 +1,95 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: light dark;
+  --radius: 0.75rem;
+
+  --background: #fbf9fd;
+  --foreground: #191221;
+  --card: #ffffff;
+  --card-foreground: #191221;
+  --popover: #ffffff;
+  --popover-foreground: #191221;
+  --primary: #8d19db;
+  --primary-foreground: #ffffff;
+  --secondary: #f3eafe;
+  --secondary-foreground: #281f34;
+  --muted: #f3f0f8;
+  --muted-foreground: #675f71;
+  --accent: #cffafe;
+  --accent-foreground: #164e63;
+  --destructive: #cc2827;
+  --destructive-foreground: #ffffff;
+  --success: #047857;
+  --warning: #92400e;
+  --info: #0e7490;
+  --border: #e3dfea;
+  --input: #8a8295;
+  --ring: #8d19db;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #050508;
+    --foreground: #f4f4f5;
+    --card: #0d0d12;
+    --card-foreground: #f4f4f5;
+    --popover: #0d0d12;
+    --popover-foreground: #f4f4f5;
+    --primary: #a855f7;
+    --primary-foreground: #050508;
+    --secondary: #1e1b4b;
+    --secondary-foreground: #e0e7ff;
+    --muted: #18181b;
+    --muted-foreground: #a1a1aa;
+    --accent: #06b6d4;
+    --accent-foreground: #083344;
+    --destructive: #ef4444;
+    --destructive-foreground: #050508;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --info: #06b6d4;
+    --border: #27272a;
+    --input: #71717a;
+    --ring: #a855f7;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-lg: var(--radius);
+
+  --font-sans: 'Geist', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
+}
+
+@layer base {
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-size: 14px;
+  }
+}

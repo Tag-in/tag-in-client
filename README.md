@@ -4,11 +4,13 @@
 
 ## 현재 상태
 
-[1단계](docs/plan/stage-1.md)와 [2단계](docs/plan/stage-2.md)를 마쳤다. 화면 없이 터미널에서 실행하며, 지원하는 노드는 감시(`watch`), 이름 변경(`rename`), 이동(`move`), 복사(`copy`)다. 2단계에서 미리보기, 되돌리기, 저장되는 대기열, 실패한 실행의 재시도를 만들었다. 조건 노드, 노드 편집기, 명령 노드는 아직 없다.
+[1단계](docs/plan/stage-1.md)와 [2단계](docs/plan/stage-2.md)를 마쳤다. 화면 없이 터미널에서 실행하며, 지원하는 노드는 감시(`watch`), 이름 변경(`rename`), 이동(`move`), 복사(`copy`)다. 2단계에서 미리보기, 되돌리기, 저장되는 대기열, 실패한 실행의 재시도를 만들었다. 3단계에서 Electron 앱 뼈대를 만들었고, 앱 화면에는 아직 파이프라인 기능이 없다. 조건 노드, 노드 편집기, 명령 노드는 아직 없다.
 
 ## 실행
 
-파이프라인 JSON([형식과 예시](docs/spec/pipeline.md))을 지정해 터미널에서 실행한다.
+`npm start`는 화면을 빌드하고 앱을 띄운다. 처음 실행할 때 Electron 실행 파일을 내려받는다.
+
+파일 처리는 아직 터미널에서 한다. 파이프라인 JSON([형식과 예시](docs/spec/pipeline.md))을 지정해 터미널에서 실행한다.
 
 ```sh
 node src/main/cli/main.ts pipeline.json --allow ~/inbox --allow ~/sorted --db ~/tag-in.db
@@ -66,15 +68,16 @@ node src/main/cli/main.ts retry 12 pipeline.json --allow ~/inbox --allow ~/sorte
 
 ## 개발
 
-Node.js 24(`package.json`의 `engines`)가 필요하다. TypeScript는 Node의 타입 제거로 바로 실행하고, `tsc`는 타입 검사만 한다.
+Node.js 24(`package.json`의 `engines`)가 필요하다. TypeScript는 Node의 타입 제거로 바로 실행하고(Electron 메인 포함), `tsc`는 타입 검사만 한다. preload와 화면만 Vite로 `dist/`에 빌드한다.
 
 ```sh
 npm ci            # 의존성 설치
 npm test          # node:test로 *.test.ts 실행
+npm run smoke     # 빌드 후 실제 Electron으로 창, IPC 거부, node:sqlite 확인
 npm run typecheck # tsc 타입 검사
 npm run lint      # ESLint
 npm run format    # Prettier로 형식 적용
-npm run check     # 타입 검사, 린트, 형식 검사, 테스트를 모두 실행 (CI와 같음)
+npm run check     # 타입 검사, 린트, 형식 검사, 테스트, smoke를 모두 실행 (CI와 같음)
 ```
 
 파일을 바꾸는 `fs` API는 `src/main/engine/safe-fs/`에서만 쓸 수 있고, 다른 곳에서 쓰면 린트가 막는다. 규칙은 `eslint-rules/no-fs-write.js`에 있다.
@@ -83,6 +86,10 @@ npm run check     # 타입 검사, 린트, 형식 검사, 테스트를 모두 �
 
 ## 설정의 이유
 
+- 화면은 `file://` 대신 `app://tag-in/`으로 불러온다. CSP `'self'`와 IPC 발신자 확인의 기준 주소가 분명해진다.
+- preload는 `sandbox: true`에서 CommonJS여야 하므로 Vite로 묶는다. `smoke/raw-preload.cjs`는 잘못된 인자를 보내 보는 검사 전용이다.
+- smoke는 `test/` 밖에 둔다. `node --test`가 `test/` 안의 모든 파일을 테스트로 실행하기 때문이다.
+- 화면 빌드의 `MODULE_LEVEL_DIRECTIVE` 경고(`radix-ui`의 `"use client"`)는 서버 렌더링용 지시어라 숨긴다.
 - CI의 `pull_request` 실행은 포크 PR만 검사한다. 같은 저장소 브랜치의 PR은 `push` 실행이 이미 검사한다.
 - CI는 `windows-latest`(Windows x64)와 `macos-latest`(macOS arm64)에서 돈다.
 - `.gitattributes`는 Windows 체크아웃에서도 LF를 유지한다. 줄바꿈 때문에 린트·테스트 결과가 OS마다 달라지지 않게 하기 위해서다.
