@@ -75,6 +75,7 @@ export interface RunLog {
   isOutput(pipelineId: string, file: SeenFile): boolean;
   countRunsSince(pipelineId: string, since: Date): number;
   findRun(runId: number): RunRecord | undefined;
+  findSummary(runId: number): RunSummary | undefined;
   listRuns(limit: number, filter?: RunFilter): RunSummary[];
   stepsOf(runId: number): StepRecord[];
   markStepUndone(step: StepRecord, restoredPath?: string): void;

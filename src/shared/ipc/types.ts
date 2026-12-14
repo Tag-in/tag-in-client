@@ -112,4 +112,5 @@ export interface TagInApi {
   cancelQueued(jobId: number): Promise<void>;
   retryRun(runId: number): Promise<void>;
   undoRuns(runIds: number[]): Promise<UndoOutcome[] | undefined>;
+  revealRun(runId: number): Promise<void>;
 }

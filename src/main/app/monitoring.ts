@@ -3,6 +3,7 @@ import { app, powerMonitor, shell } from 'electron';
 import type { Activity, QueuedJob } from '../../shared/ipc/index.ts';
 import type { Library } from '../engine/library/index.ts';
 import { createMonitor, type Monitor } from '../engine/monitor/index.ts';
+import { locateResult } from '../engine/result-file/index.ts';
 import { openRunLog, type RunLog } from '../engine/run-log/index.ts';
 import { ensureDirectory } from '../engine/safe-fs/index.ts';
 
@@ -16,6 +17,7 @@ export interface Monitoring {
   disable(pipelineId: string): Promise<void>;
   queued(): QueuedJob[];
   runs(): Monitor;
+  resultPath(runId: number): Promise<string>;
 }
 
 function quitAfter(monitor: Monitor, log: RunLog): void {
@@ -40,6 +42,10 @@ function quitAfter(monitor: Monitor, log: RunLog): void {
 }
 
 function unavailable(error: string): Monitoring {
+  function refuse(): never {
+    throw new Error(`작업 로그를 열지 못했습니다: ${error}`);
+  }
+
   return {
     error,
     activity: () => undefined,
@@ -47,9 +53,8 @@ function unavailable(error: string): Monitoring {
     sync: async () => undefined,
     disable: async () => undefined,
     queued: () => [],
-    runs: () => {
-      throw new Error(`작업 로그를 열지 못했습니다: ${error}`);
-    },
+    runs: refuse,
+    resultPath: async () => refuse(),
   };
 }
 
@@ -127,5 +132,7 @@ export async function openMonitoring(dataDir: string): Promise<Monitoring> {
     queued: () => monitor.queued(),
 
     runs: () => monitor,
+
+    resultPath: (runId) => locateResult(runId, log),
   };
 }
