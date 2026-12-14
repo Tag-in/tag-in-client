@@ -1,3 +1,4 @@
+import type { DashboardCard, SavedCard } from '../dashboard/index.ts';
 import type { Pipeline } from '../pipeline/index.ts';
 
 export interface PreviewStep {
@@ -37,7 +38,12 @@ export interface Preferences {
   theme: ThemeMode;
   startView: StartView;
   rememberWindowSize: boolean;
+  dashboard: DashboardCard[];
 }
+
+export type PreferencesChange = Partial<
+  Omit<Preferences, 'dashboard'> & { dashboard: SavedCard[] }
+>;
 
 export interface LoginItem {
   available: boolean;
@@ -175,7 +181,7 @@ export interface TagInApi {
   retryRun(runId: number): Promise<void>;
   undoRuns(runIds: number[]): Promise<UndoOutcome[] | undefined>;
   revealRun(runId: number): Promise<void>;
-  changePreferences(change: Partial<Preferences>): Promise<void>;
+  changePreferences(change: PreferencesChange): Promise<void>;
   loginItem(): Promise<LoginItem>;
   setLoginItem(enabled: boolean): Promise<LoginItem>;
 }

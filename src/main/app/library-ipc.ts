@@ -23,7 +23,7 @@ import {
   THEME_MODES,
   type Snapshot,
 } from '../../shared/ipc/index.ts';
-import { openLibrary, type Library } from '../engine/library/index.ts';
+import { DASHBOARD, openLibrary, type Library } from '../engine/library/index.ts';
 import { assertAllowed, realpathNative } from '../engine/path-check/index.ts';
 import { parsePipeline } from '../engine/pipeline/index.ts';
 import { listSources, previewPipeline } from '../engine/preview/index.ts';
@@ -56,6 +56,7 @@ const PREFERENCES = z
     theme: z.enum(THEME_MODES),
     startView: z.enum(START_VIEWS),
     rememberWindowSize: z.boolean(),
+    dashboard: DASHBOARD,
   })
   .partial();
 
