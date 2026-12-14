@@ -1,5 +1,7 @@
 # 제삼자 고지
 
+설치한 앱의 `licenses` 폴더에 이 문서와 함께 화면에 묶은 라이브러리(`renderer.md`, 빌드할 때 생성)와 글꼴(Pretendard, Geist)의 라이선스를 넣는다. Electron과 Chromium의 고지는 `electron-builder`가 설치본에 넣고, 메인 프로세스의 의존성은 `node_modules`의 라이선스 파일이 함께 묶인다.
+
 ## Studio Admin
 
 `src/renderer/components/ui`의 컴포넌트, `src/renderer/styles.css`의 색 토큰, 화면 셸과 카드의 구조는 [next-shadcn-admin-dashboard](https://github.com/arhamkhnz/next-shadcn-admin-dashboard)에서 가져와 고쳤다.

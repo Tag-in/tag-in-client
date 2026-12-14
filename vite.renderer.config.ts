@@ -12,6 +12,7 @@ export default defineConfig({
     outDir: join(import.meta.dirname, 'dist/renderer'),
     emptyOutDir: true,
     assetsInlineLimit: 0,
+    license: true,
     rolldownOptions: {
       onwarn(warning, warn) {
         if (warning.code !== 'MODULE_LEVEL_DIRECTIVE') {
