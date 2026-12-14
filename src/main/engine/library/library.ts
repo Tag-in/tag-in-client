@@ -1,0 +1,168 @@
+import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
+import { parsePipeline, type Pipeline } from '../pipeline/index.ts';
+import { assertDirectory, writeAtomic } from '../safe-fs/index.ts';
+import { loadState } from './load.ts';
+import { reduce } from './reducer.ts';
+import { buildSnapshot, summarize } from './snapshot.ts';
+import type { Entry, Library, LibraryAction, LibraryOptions, Settings } from './types.ts';
+
+function toText(value: unknown): string {
+  return `${JSON.stringify(value, null, 2)}\n`;
+}
+
+export async function openLibrary(options: LibraryOptions): Promise<Library> {
+  const { dataDir, trash, onChange } = options;
+  const settingsPath = join(dataDir, 'settings.json');
+  const pipelineFolder = join(dataDir, 'pipelines');
+
+  let state = await loadState(settingsPath, pipelineFolder);
+  let version = 0;
+  let tail: Promise<unknown> = Promise.resolve();
+
+  function serial<Result>(task: () => Promise<Result>): Promise<Result> {
+    const result = tail.then(task);
+
+    tail = result.catch(() => undefined);
+
+    return result;
+  }
+
+  function dispatch(action: LibraryAction): void {
+    state = reduce(state, action);
+  }
+
+  function nextSnapshot() {
+    version += 1;
+
+    return buildSnapshot(state, version);
+  }
+
+  function command(task: () => Promise<void>): Promise<void> {
+    return serial(async () => {
+      await task();
+
+      const snapshot = await nextSnapshot();
+
+      onChange?.(snapshot);
+    });
+  }
+
+  function find(id: string): Entry {
+    const entry = state.entries.find((candidate) => candidate.pipeline.id === id);
+
+    if (entry === undefined) {
+      throw new Error('없는 파이프라인입니다');
+    }
+
+    return entry;
+  }
+
+  function assertSettingsReadable(): void {
+    if (state.settingsError !== undefined) {
+      throw new Error(`설정 파일을 읽지 못해 바꿀 수 없습니다: ${state.settingsError}`);
+    }
+  }
+
+  async function saveSettings(change: Partial<Settings>): Promise<void> {
+    assertSettingsReadable();
+
+    const settings = { ...state.settings, ...change };
+
+    await writeAtomic(settingsPath, toText(settings));
+
+    dispatch({ type: 'settingsSaved', settings });
+  }
+
+  async function savePipeline(pipeline: Pipeline): Promise<void> {
+    const file = join(pipelineFolder, `${pipeline.id}.json`);
+
+    parsePipeline(pipeline);
+
+    await writeAtomic(file, toText(pipeline));
+
+    dispatch({ type: 'pipelineAdded', entry: { file, pipeline } });
+  }
+
+  return {
+    snapshot: () => serial(nextSnapshot),
+
+    create: (name, folder) =>
+      command(async () => {
+        await assertDirectory(folder);
+
+        const trigger = { id: 'watch', type: 'watch', options: { folder } };
+        const node = { ...trigger, position: { x: 0, y: 0 } };
+
+        await savePipeline({
+          schemaVersion: 1,
+          id: randomUUID(),
+          name,
+          nodes: [node],
+          edges: [],
+        });
+      }),
+
+    duplicate: (id) =>
+      command(async () => {
+        const { pipeline } = find(id);
+
+        await savePipeline({ ...pipeline, id: randomUUID(), name: `${pipeline.name} 복사본` });
+      }),
+
+    remove: (id) =>
+      command(async () => {
+        const { file } = find(id);
+        const { enabledPipelines } = state.settings;
+
+        if (enabledPipelines.includes(id)) {
+          const remaining = enabledPipelines.filter((enabled) => enabled !== id);
+
+          await saveSettings({ enabledPipelines: remaining });
+        }
+
+        await trash(file);
+
+        dispatch({ type: 'pipelineRemoved', id });
+      }),
+
+    setEnabled: (id, enabled) =>
+      command(async () => {
+        const entry = find(id);
+        const others = state.settings.enabledPipelines.filter((other) => other !== id);
+
+        if (!enabled) {
+          await saveSettings({ enabledPipelines: others });
+
+          return;
+        }
+
+        const { missingFolders } = await summarize(entry, state);
+
+        if (missingFolders.length > 0) {
+          throw new Error(`폴더가 없거나 허용 폴더가 아닙니다: ${missingFolders.join(', ')}`);
+        }
+
+        await saveSettings({ enabledPipelines: [...others, id] });
+      }),
+
+    addFolder: (folder) =>
+      command(async () => {
+        await assertDirectory(folder);
+
+        const { allowedFolders } = state.settings;
+
+        if (!allowedFolders.includes(folder)) {
+          await saveSettings({ allowedFolders: [...allowedFolders, folder] });
+        }
+      }),
+
+    removeFolder: (folder) =>
+      command(async () => {
+        const { allowedFolders } = state.settings;
+        const remaining = allowedFolders.filter((allowed) => allowed !== folder);
+
+        await saveSettings({ allowedFolders: remaining });
+      }),
+  };
+}

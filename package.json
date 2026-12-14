@@ -18,6 +18,8 @@
     "format:check": "prettier --check ."
   },
   "devDependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.3",
@@ -26,6 +28,7 @@
     "clsx": "^2.1.1",
     "electron": "^45.7.0",
     "eslint": "^10.17.0",
+    "lucide-react": "^1.91.0",
     "prettier": "^3.10.2",
     "radix-ui": "^1.8.4",
     "react": "^19.3.1",

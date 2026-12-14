@@ -65,12 +65,13 @@ src/
 
 | 폴더 | 담당 |
 | --- | --- |
-| `main/app` | Electron 진입점. 창, `app://` 화면 제공과 CSP, IPC 등록 함수 |
+| `main/app` | Electron 진입점. 창, `app://` 화면 제공과 CSP, IPC 등록 함수, 폴더 선택·삭제 확인 대화상자 |
 | `shared/ipc` | IPC 채널 이름과 타입 |
 | `preload` | `window.tagIn`에 기능별 함수 노출 |
 | `renderer` | React 화면. shadcn/ui 구성 요소는 `components/ui/` |
 | `main/cli` | 터미널 실행. 인자를 읽고 아래 도메인을 연결한다 |
 | `engine/pipeline` | 파이프라인 JSON 읽기와 검증 |
+| `engine/library` | 파이프라인 목록과 앱 설정. 읽기, 저장, reducer, 스냅샷 |
 | `engine/path-check` | 허용 폴더 검사, 경로 비교 키 |
 | `engine/safe-fs` | 파일을 바꾸는 유일한 곳. 덮어쓰기 방지, 잠금 재시도 |
 | `engine/template` | `${name}` 같은 변수 치환 |

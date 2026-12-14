@@ -1,0 +1,131 @@
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, readdir, readFile, rm, unlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test, type TestContext } from 'node:test';
+import { openLibrary } from '../src/main/engine/library/index.ts';
+
+async function prepare(context: TestContext) {
+  const root = await mkdtemp(join(tmpdir(), 'library-'));
+  const dataDir = join(root, 'data');
+  const inbox = join(root, 'inbox');
+  const trashed: string[] = [];
+
+  await mkdir(inbox);
+  context.after(() => rm(root, { recursive: true, force: true }));
+
+  const open = () =>
+    openLibrary({
+      dataDir,
+      trash: async (path) => {
+        trashed.push(path);
+        await unlink(path);
+      },
+    });
+
+  return { root, dataDir, inbox, trashed, open };
+}
+
+test('목록, 켜짐 상태, 허용 폴더가 다시 열어도 남는다', async (context) => {
+  const { inbox, open } = await prepare(context);
+  const library = await open();
+
+  await library.create('정리', inbox);
+  await library.addFolder(inbox);
+
+  const [created] = (await library.snapshot()).pipelines;
+
+  await library.setEnabled(created.id, true);
+
+  const reopened = await open();
+  const snapshot = await reopened.snapshot();
+
+  assert.deepEqual(snapshot.allowedFolders, [inbox]);
+  assert.deepEqual(snapshot.pipelines, [
+    { id: created.id, name: '정리', watchFolder: inbox, enabled: true, missingFolders: [] },
+  ]);
+});
+
+test('허용 폴더 밖의 폴더를 쓰면 켜지지 않는다', async (context) => {
+  const { inbox, open } = await prepare(context);
+  const library = await open();
+
+  await library.create('정리', inbox);
+
+  const [created] = (await library.snapshot()).pipelines;
+
+  assert.deepEqual(created.missingFolders, [inbox]);
+  await assert.rejects(library.setEnabled(created.id, true), /허용 폴더/);
+  assert.equal((await library.snapshot()).pipelines[0].enabled, false);
+});
+
+test('복제본은 꺼져 있고 삭제하면 휴지통 함수를 거친다', async (context) => {
+  const { inbox, trashed, open } = await prepare(context);
+  const library = await open();
+
+  await library.create('정리', inbox);
+  await library.addFolder(inbox);
+
+  const [original] = (await library.snapshot()).pipelines;
+
+  await library.setEnabled(original.id, true);
+  await library.duplicate(original.id);
+
+  const [, copy] = (await library.snapshot()).pipelines;
+
+  assert.equal(copy.name, '정리 복사본');
+  assert.equal(copy.enabled, false);
+
+  await library.remove(original.id);
+
+  const snapshot = await (await open()).snapshot();
+
+  assert.equal(trashed.length, 1);
+  assert.deepEqual(
+    snapshot.pipelines.map((pipeline) => pipeline.id),
+    [copy.id],
+  );
+});
+
+test('저장하다 남은 임시 파일은 무시하고 기존 파일을 읽는다', async (context) => {
+  const { dataDir, inbox, open } = await prepare(context);
+  const library = await open();
+
+  await library.create('정리', inbox);
+  await library.addFolder(inbox);
+  await writeFile(join(dataDir, 'settings.json.tmp'), '{"schema');
+  await writeFile(join(dataDir, 'pipelines', 'half.json.tmp'), '{"schema');
+
+  const snapshot = await (await open()).snapshot();
+
+  assert.equal(snapshot.pipelines.length, 1);
+  assert.deepEqual(snapshot.brokenFiles, []);
+  assert.equal(snapshot.settingsError, undefined);
+});
+
+test('깨진 파이프라인 파일은 알리고 그대로 둔다', async (context) => {
+  const { dataDir, open } = await prepare(context);
+  const folder = join(dataDir, 'pipelines');
+  const broken = join(folder, 'broken.json');
+
+  await mkdir(folder, { recursive: true });
+  await writeFile(broken, '{');
+
+  const snapshot = await (await open()).snapshot();
+
+  assert.equal(snapshot.brokenFiles[0].file, broken);
+  assert.deepEqual(await readdir(folder), ['broken.json']);
+});
+
+test('설정 파일이 깨졌으면 덮어쓰지 않는다', async (context) => {
+  const { dataDir, inbox, open } = await prepare(context);
+  const settings = join(dataDir, 'settings.json');
+
+  await mkdir(dataDir, { recursive: true });
+  await writeFile(settings, '{');
+
+  const library = await open();
+
+  await assert.rejects(library.addFolder(inbox), /설정 파일/);
+  assert.equal(await readFile(settings, 'utf8'), '{');
+});

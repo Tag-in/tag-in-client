@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { app, type BrowserWindow } from 'electron';
 import { prepareApp } from '../src/main/app/prepare.ts';
 import { registerAppScheme } from '../src/main/app/protocol.ts';
 import { createWindow } from '../src/main/app/window.ts';
-import { APP_INFO_CHANNEL } from '../src/shared/ipc/index.ts';
+import { APP_INFO_CHANNEL, type AppInfo } from '../src/shared/ipc/index.ts';
 
 const TIMEOUT_MS = 60_000;
 
@@ -21,17 +23,20 @@ async function checkScreen(): Promise<void> {
   const nodeGlobals = await evaluate(window, '[typeof require, typeof process]');
   assert.deepEqual(nodeGlobals, ['undefined', 'undefined']);
 
-  const screen = await evaluate(
+  const info = await evaluate(window, 'window.tagIn.appInfo()');
+  assert.match((info as AppInfo).sqliteVersion, /^3\./);
+
+  const empty = await evaluate(
     window,
     `new Promise((resolve) => {
       const read = () => {
-        const version = document.querySelector('[data-testid="sqlite-version"]');
-        version ? resolve(version.textContent) : requestAnimationFrame(read);
+        const state = document.querySelector('[data-testid="empty-pipelines"]');
+        state ? resolve(true) : requestAnimationFrame(read);
       };
       read();
     })`,
   );
-  assert.match(String(screen), /^3\./);
+  assert.equal(empty, true);
 
   const evaluation = await evaluate(
     window,
@@ -67,11 +72,14 @@ async function checkRejections(): Promise<void> {
 async function run(): Promise<void> {
   await app.whenReady();
 
-  prepareApp();
+  await prepareApp();
   await checkScreen();
   await checkRejections();
 }
 
+const userData = mkdtempSync(join(tmpdir(), 'tag-in-smoke-'));
+
+app.setPath('userData', userData);
 registerAppScheme();
 
 setTimeout(() => {
