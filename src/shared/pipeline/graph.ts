@@ -63,7 +63,7 @@ function connect(nodes: Map<string, PipelineNode>, edges: PipelineEdge[]): Map<s
   return next;
 }
 
-function reachedFrom(start: string, edges: readonly PipelineEdge[]): Set<string> {
+export function reachedFrom(start: string, edges: readonly PipelineEdge[]): Set<string> {
   const reached = new Set([start]);
 
   for (const id of reached) {

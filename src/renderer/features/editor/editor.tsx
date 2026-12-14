@@ -1,19 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactFlowInstance } from '@xyflow/react';
-import { ArrowLeft, PanelRight, Play, Plus, Redo2, Save, TriangleAlert, Undo2 } from 'lucide-react';
+import { ArrowLeft, Network, Play, Plus, Redo2, Save, TriangleAlert, Undo2 } from 'lucide-react';
 import type { PipelineSummary, PreviewResult, ProgramSummary } from '../../../shared/ipc/index.ts';
-import { NODE_TYPES, parsePipeline, type Pipeline } from '../../../shared/pipeline/index.ts';
+import type { Pipeline } from '../../../shared/pipeline/index.ts';
+import { AddNodeDialog } from './add-node-dialog.tsx';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { errorMessage } from '@/lib/error';
 import { Canvas } from './canvas.tsx';
-import { addNode } from './draft.ts';
+import { addNode, duplicateNode } from './draft.ts';
 import type { StepNode } from './flow-node.tsx';
 import { endGroup, record, redo, startHistory, undo, type History } from './history.ts';
-import { NODE_ICONS } from './node-style.ts';
+import { nodeNames } from './names.ts';
+import { arrange } from './layout.ts';
+import { NodeInspector } from './node-inspector.tsx';
 import { OptionPanel } from './option-panel.tsx';
-import { PreviewPanel } from './preview-panel.tsx';
+import { PreviewDialog } from './preview-dialog.tsx';
+import { ProblemList } from './problem-list.tsx';
+import { problemsOf } from './problems.ts';
 import { commandOf, shortcutLabels } from './shortcuts.ts';
 
 const NARROW_WIDTH = 900;
@@ -35,47 +39,45 @@ interface Props {
   onDirty: (isDirty: boolean) => void;
 }
 
-function problemOf(pipeline: Pipeline): string | undefined {
-  if (pipeline.name.trim() === '') {
-    return '파이프라인 이름을 입력해 주세요';
-  }
-
-  try {
-    parsePipeline(pipeline);
-
-    return undefined;
-  } catch (error) {
-    return errorMessage(error);
-  }
-}
-
-function missingProgramOf(
-  pipeline: Pipeline,
-  programs: readonly ProgramSummary[],
-): string | undefined {
-  const registered = new Set(programs.map((program) => program.id));
-  const node = pipeline.nodes.find(({ type, options }) => {
-    const isChosen = type === 'command' && typeof options.program === 'string';
-
-    return isChosen && !registered.has(options.program as string);
-  });
-
-  return node && `${node.id}: 등록 해제된 프로그램입니다. 다시 골라 주세요`;
-}
-
 export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) {
   const [saved, setSaved] = useState<Pipeline>();
   const [history, setHistory] = useState<History>();
   const [selected, setSelected] = useState<string>();
   const [refusal, setRefusal] = useState<string>();
   const [preview, setPreview] = useState<PreviewResult>();
-  const [isPanelOpen, setPanelOpen] = useState(window.innerWidth >= NARROW_WIDTH);
+  const [isNarrow, setNarrow] = useState(window.innerWidth < NARROW_WIDTH);
+  const [shownId, setShownId] = useState<string>();
+  const [dismissedId, setDismissedId] = useState<string>();
+  const [isAdding, setAdding] = useState(false);
+  const [motionKey, setMotionKey] = useState(0);
+  const addedId = useRef<string>(undefined);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const previewButton = useRef<HTMLButtonElement>(null);
+  const canvasBox = useRef<HTMLDivElement>(null);
   const flow = useRef<ReactFlowInstance<StepNode>>(null);
 
   const draft = history?.present;
-  const problem = draft && problemOf(draft);
-  const missingProgram = draft && missingProgramOf(draft, programs);
+  const problems = draft ? problemsOf(draft, programs) : [];
+  const hasProblems = problems.length > 0;
+  const names = draft ? nodeNames(draft) : new Map<string, string>();
   const isDirty = JSON.stringify(draft) !== JSON.stringify(saved);
+  const node = draft?.nodes.find((candidate) => candidate.id === selected);
+  const nodeId = node?.id;
+  const isInspecting = nodeId !== undefined && !(isNarrow && dismissedId === nodeId);
+
+  if (nodeId !== undefined && nodeId !== shownId) {
+    setShownId(nodeId);
+  }
+
+  useEffect(() => {
+    if (nodeId === undefined || isNarrow) {
+      return;
+    }
+
+    const timer = setTimeout(() => reveal(nodeId), 220);
+
+    return () => clearTimeout(timer);
+  }, [nodeId, isNarrow]);
 
   useEffect(() => {
     run(async () => {
@@ -88,7 +90,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
 
   useEffect(() => {
     const narrow = window.matchMedia(`(width < ${NARROW_WIDTH}px)`);
-    const follow = (event: MediaQueryListEvent) => setPanelOpen(!event.matches);
+    const follow = (event: MediaQueryListEvent) => setNarrow(event.matches);
 
     narrow.addEventListener('change', follow);
 
@@ -123,9 +125,11 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
 
       event.preventDefault();
 
-      if (command !== 'save') {
-        travel(command === 'undo' ? undo : redo);
-      } else if (isDirty && problem === undefined) {
+      if (command === 'duplicate') {
+        duplicate(nodeId);
+      } else if (command !== 'save') {
+        step(command === 'undo' ? undo : redo);
+      } else if (isDirty && !hasProblems) {
         save();
       }
     }
@@ -146,6 +150,15 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
     );
   }
 
+  function glide(): void {
+    setMotionKey((current) => current + 1);
+  }
+
+  function step(move: (current: History) => History): void {
+    glide();
+    travel(move);
+  }
+
   function travel(step: (current: History) => History): void {
     setRefusal(undefined);
     setPreview(undefined);
@@ -159,6 +172,73 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
     travel((current) => record(current, update(current.present), group));
   }
 
+  function reveal(id: string): void {
+    const instance = flow.current;
+    const target = instance?.getNode(id);
+    const box = canvasBox.current;
+
+    if (!instance || !target || !box) {
+      return;
+    }
+
+    const { x: left, y: top, zoom } = instance.getViewport();
+    const width = target.measured?.width ?? 0;
+    const overflow = (target.position.x + width) * zoom + left + 24 - box.clientWidth;
+
+    if (overflow > 0) {
+      instance.setViewport({ x: left - overflow, y: top, zoom }, { duration: 200 });
+    }
+  }
+
+  function focusNode(id?: string): void {
+    const element = canvasBox.current?.querySelector<HTMLElement>(
+      `.react-flow__node[data-id="${id}"]`,
+    );
+
+    element?.focus();
+  }
+
+  function show(id: string): void {
+    setSelected(id);
+    setDismissedId(undefined);
+    requestAnimationFrame(() => {
+      reveal(id);
+      focusNode(id);
+    });
+  }
+
+  function deselect(): void {
+    if (isNarrow) {
+      setDismissedId(nodeId);
+    } else {
+      setSelected(undefined);
+    }
+  }
+
+  function remove(id: string): void {
+    run(async () => {
+      await flow.current?.deleteElements({ nodes: [{ id }] });
+      addButton.current?.focus();
+    });
+  }
+
+  function focusAdded(event: Event): void {
+    const id = addedId.current;
+    addedId.current = undefined;
+
+    event.preventDefault();
+
+    if (id === undefined) {
+      addButton.current?.focus();
+
+      return;
+    }
+
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>('[data-node-heading]')?.focus();
+    });
+  }
+
   function closeGroup(): void {
     setHistory((current) => current && endGroup(current));
   }
@@ -166,9 +246,46 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
   function add(type: string): void {
     const added = addNode(draft!, type, selected);
 
+    glide();
     change(() => added.pipeline);
+    setRefusal(added.notice);
     setSelected(added.id);
-    requestAnimationFrame(() => flow.current?.fitView({ maxZoom: 1 }));
+    setDismissedId(undefined);
+    setAdding(false);
+    addedId.current = added.id;
+    setTimeout(() => flow.current?.fitView({ maxZoom: 1, duration: 200 }), 220);
+  }
+
+  function duplicate(id?: string): void {
+    const copy = id === undefined ? undefined : duplicateNode(draft!, id);
+
+    if (copy === undefined) {
+      return;
+    }
+
+    change(() => copy.pipeline);
+    setSelected(copy.id);
+    setDismissedId(undefined);
+    setTimeout(() => reveal(copy.id), 220);
+  }
+
+  function arrangeNodes(): void {
+    glide();
+    change(arrange);
+    setTimeout(() => flow.current?.fitView({ maxZoom: 1, duration: 200 }), 260);
+  }
+
+  async function previewFile(): Promise<void> {
+    const result = await window.tagIn.previewPipelineFile(draft!);
+
+    if (result !== undefined) {
+      setPreview(result);
+    }
+  }
+
+  function focusPreviewButton(event: Event): void {
+    event.preventDefault();
+    previewButton.current?.focus();
   }
 
   function save(): void {
@@ -209,7 +326,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
             aria-label="실행 취소"
             size="icon"
             disabled={history!.past.length === 0}
-            onClick={() => travel(undo)}
+            onClick={() => step(undo)}
             title={`실행 취소 (${SHORTCUTS.undo})`}
             variant="ghost"
           >
@@ -219,31 +336,23 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
             aria-label="다시 실행"
             size="icon"
             disabled={history!.future.length === 0}
-            onClick={() => travel(redo)}
+            onClick={() => step(redo)}
             title={`다시 실행 (${SHORTCUTS.redo})`}
             variant="ghost"
           >
             <Redo2 aria-hidden className="size-4" />
           </Button>
           <Button
-            aria-label="옵션 패널"
-            aria-pressed={isPanelOpen}
-            size="icon"
-            onClick={() => setPanelOpen(!isPanelOpen)}
-            variant="ghost"
-          >
-            <PanelRight aria-hidden className="size-4" />
-          </Button>
-          <Button
-            disabled={problem !== undefined}
+            disabled={hasProblems}
             onClick={() => run(async () => setPreview(await window.tagIn.previewPipeline(draft)))}
+            ref={previewButton}
             variant="outline"
           >
             <Play aria-hidden className="size-4" />
             미리보기
           </Button>
           <Button
-            disabled={!isDirty || problem !== undefined}
+            disabled={!isDirty || hasProblems}
             onClick={save}
             title={`저장 (${SHORTCUTS.save})`}
           >
@@ -254,18 +363,13 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
       </PageHeader>
 
       <div aria-live="polite">
-        {[refusal, problem, missingProgram].map(
-          (message) =>
-            message !== undefined && (
-              <p
-                key={message}
-                className="flex items-center gap-2 border-b border-border px-4 py-1 text-warning"
-              >
-                <TriangleAlert aria-hidden className="size-4 shrink-0" />
-                {message}
-              </p>
-            ),
+        {refusal !== undefined && (
+          <p className="flex items-center gap-2 border-b border-border px-4 py-1 text-warning">
+            <TriangleAlert aria-hidden className="size-4 shrink-0" />
+            {refusal}
+          </p>
         )}
+        {hasProblems && <ProblemList names={names} onShow={show} problems={problems} />}
         {!isDirty && summary !== undefined && summary.missingFolders.length > 0 && (
           <p className="border-b border-border px-4 py-1 text-warning">
             허용 폴더가 아닌 폴더가 있습니다. 설정에서 추가해야 켤 수 있습니다.
@@ -279,58 +383,82 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
       </div>
 
       <div className="flex min-h-0 flex-1">
-        <nav aria-label="노드 추가" className="w-32 shrink-0 border-r border-border p-2">
-          <p className="px-1 pb-1 text-xs text-muted-foreground">노드 추가</p>
-          {Object.entries(NODE_TYPES)
-            .filter(([, nodeType]) => !nodeType.trigger)
-            .map(([type, { label }]) => {
-              const Icon = NODE_ICONS[type];
-
-              return (
-                <Button
-                  key={type}
-                  className="w-full justify-start"
-                  onClick={() => add(type)}
-                  variant="ghost"
-                >
-                  <Icon aria-hidden className="size-4" />
-                  {label}
-                  <Plus aria-hidden className="ml-auto size-3 text-muted-foreground" />
-                </Button>
-              );
-            })}
-        </nav>
-
-        <div className="min-w-0 flex-1">
+        <div
+          ref={canvasBox}
+          className="relative min-w-0 flex-1"
+          onKeyDownCapture={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              setDismissedId(undefined);
+            }
+          }}
+        >
+          <div
+            aria-label="캔버스 도구"
+            className="absolute top-3 left-3 z-10 flex gap-1 rounded-xl bg-card p-1 shadow-sm ring-1 ring-foreground/10"
+            role="toolbar"
+          >
+            <Button onClick={() => setAdding(true)} ref={addButton} size="sm" variant="ghost">
+              <Plus aria-hidden />
+              노드 추가
+            </Button>
+            <Button onClick={arrangeNodes} size="sm" variant="ghost">
+              <Network aria-hidden className="-rotate-90" />
+              자동 정렬
+            </Button>
+          </div>
           <Canvas
             onChange={change}
             onGroupEnd={closeGroup}
+            onOpen={() => setDismissedId(undefined)}
             onReady={(instance) => {
               flow.current = instance;
             }}
             onRefuse={setRefusal}
             onSelect={setSelected}
             pipeline={draft}
+            problems={problems}
+            motionKey={motionKey}
             selected={selected}
           />
         </div>
 
-        {isPanelOpen && (
-          <aside aria-label="옵션" className="w-64 shrink-0 overflow-y-auto border-l border-border">
-            <OptionPanel
-              onChange={change}
-              pipeline={draft}
-              programs={programs}
-              run={run}
-              selected={selected}
-            />
-          </aside>
-        )}
+        <NodeInspector
+          isNarrow={isNarrow}
+          isOpen={isInspecting}
+          onClose={deselect}
+          onReturnFocus={() => focusNode(shownId)}
+        >
+          <OptionPanel
+            nodeId={shownId}
+            onChange={change}
+            onClose={() => {
+              deselect();
+              focusNode(shownId);
+            }}
+            onRemove={remove}
+            onDuplicate={duplicate}
+            duplicateShortcut={SHORTCUTS.duplicate}
+            pipeline={draft}
+            programs={programs}
+            run={run}
+          />
+        </NodeInspector>
       </div>
 
-      {preview !== undefined && (
-        <PreviewPanel onClose={() => setPreview(undefined)} result={preview} />
-      )}
+      <AddNodeDialog
+        after={nodeId && names.get(nodeId)}
+        isOpen={isAdding}
+        onClose={() => setAdding(false)}
+        onCloseAutoFocus={focusAdded}
+        onPick={add}
+      />
+
+      <PreviewDialog
+        onClose={() => setPreview(undefined)}
+        onCloseAutoFocus={focusPreviewButton}
+        onPickFile={previewFile}
+        result={preview}
+      />
     </section>
   );
 }

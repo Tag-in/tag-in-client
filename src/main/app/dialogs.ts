@@ -13,6 +13,19 @@ export async function chooseFolder(title: string): Promise<string | undefined> {
   return canceled ? undefined : filePaths[0];
 }
 
+export async function chooseSample(folder: string): Promise<string | undefined> {
+  const options: OpenDialogOptions = {
+    title: '미리 볼 파일 선택',
+    defaultPath: folder,
+    properties: ['openFile'],
+  };
+  const parent = BrowserWindow.getFocusedWindow();
+  const opened = parent ? dialog.showOpenDialog(parent, options) : dialog.showOpenDialog(options);
+  const { canceled, filePaths } = await opened;
+
+  return canceled ? undefined : filePaths[0];
+}
+
 export async function chooseProgram(): Promise<string | undefined> {
   const isWindows = process.platform === 'win32';
   const options: OpenDialogOptions = {

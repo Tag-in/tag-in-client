@@ -161,6 +161,7 @@ export interface TagInApi {
   readPipeline(id: string): Promise<Pipeline>;
   savePipeline(pipeline: Pipeline): Promise<void>;
   previewPipeline(pipeline: Pipeline): Promise<PreviewResult>;
+  previewPipelineFile(pipeline: Pipeline): Promise<PreviewResult | undefined>;
   chooseNodeFolder(): Promise<string | undefined>;
   removePipeline(id: string): Promise<void>;
   setPipelineEnabled(id: string, enabled: boolean): Promise<void>;

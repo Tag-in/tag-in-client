@@ -16,6 +16,8 @@ export const PIPELINE_SAVE_CHANNEL = 'pipelines:save';
 
 export const PIPELINE_PREVIEW_CHANNEL = 'pipelines:preview';
 
+export const PIPELINE_PREVIEW_FILE_CHANNEL = 'pipelines:preview-file';
+
 export const NODE_FOLDER_CHOOSE_CHANNEL = 'folders:choose';
 
 export const PIPELINE_ENABLE_CHANNEL = 'pipelines:set-enabled';

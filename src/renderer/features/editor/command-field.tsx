@@ -1,12 +1,11 @@
-import { COMMAND_VARIABLES, parseArguments } from '../../../shared/command/index.ts';
+import { parseArguments } from '../../../shared/command/index.ts';
 import type { ProgramSummary } from '../../../shared/ipc/index.ts';
 import { ArgumentList } from '@/components/argument-list';
 import { PathText } from '@/components/path-text';
-import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { errorMessage } from '@/lib/error';
-
-const COMMAND_HINT = COMMAND_VARIABLES.map((variable) => `\${${variable}}`).join(' ');
+import { VariableField } from './variable-field.tsx';
+import { VARIABLES } from './variables.ts';
 
 interface ProgramFieldProps {
   label: string;
@@ -68,20 +67,16 @@ export function ArgumentsField({ label, value, onChange }: ArgumentsFieldProps) 
   const { values, problem } = parse(text);
 
   return (
-    <div className="flex flex-col gap-1">
-      <label className="flex flex-col gap-1">
-        {label}
-        <Input
-          aria-invalid={problem !== undefined}
-          className="font-mono"
-          onChange={(event) => onChange(event.target.value)}
-          placeholder="-i ${input} ${output}"
-          value={text}
-        />
-      </label>
-      <span className="font-mono text-xs text-muted-foreground">{COMMAND_HINT}</span>
+    <VariableField
+      invalid={problem !== undefined}
+      label={label}
+      onChange={onChange}
+      placeholder="-i ${input} ${output}"
+      value={text}
+      variables={VARIABLES.arguments}
+    >
       {problem !== undefined && <p className="text-xs text-destructive">{problem}</p>}
       {values.length > 0 && <ArgumentList values={values} />}
-    </div>
+    </VariableField>
   );
 }

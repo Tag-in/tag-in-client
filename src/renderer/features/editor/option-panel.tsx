@@ -1,36 +1,60 @@
-import { Trash2 } from 'lucide-react';
+import { CopyPlus, Trash2, X } from 'lucide-react';
 import type { ProgramSummary } from '../../../shared/ipc/index.ts';
 import { NODE_TYPES, type Pipeline } from '../../../shared/pipeline/index.ts';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
-import { connect, disconnect, reconnectProblem, removeNode, setOption } from './draft.ts';
-import { PORT_LABELS } from './node-style.ts';
+import { connect, disconnect, reconnectProblem, setOption } from './draft.ts';
+import { nodeNames } from './names.ts';
+import { NODE_ICONS, PORT_LABELS } from './node-style.ts';
 import { OptionField } from './option-field.tsx';
 
 interface Props {
   pipeline: Pipeline;
   programs: readonly ProgramSummary[];
-  selected?: string;
+  nodeId?: string;
+  onClose: () => void;
+  onRemove: (id: string) => void;
+  onDuplicate: (id: string) => void;
+  duplicateShortcut: string;
   onChange: (update: (current: Pipeline) => Pipeline) => void;
   run: (command: () => Promise<void>) => void;
 }
 
-export function OptionPanel({ pipeline, programs, selected, onChange, run }: Props) {
-  const node = pipeline.nodes.find((candidate) => candidate.id === selected);
+export function OptionPanel(props: Props) {
+  const { pipeline, programs, nodeId, onClose, onRemove, onChange, run } = props;
+  const { onDuplicate, duplicateShortcut } = props;
+  const node = pipeline.nodes.find((candidate) => candidate.id === nodeId);
 
   if (node === undefined) {
-    return <p className="p-3 text-muted-foreground">노드를 선택하면 옵션이 보입니다.</p>;
+    return null;
   }
 
   const { id } = node;
-  const { label, trigger, outputs, options } = NODE_TYPES[node.type];
+  const { trigger, outputs, options } = NODE_TYPES[node.type];
   const targets = pipeline.nodes.filter((other) => !NODE_TYPES[other.type].trigger);
+  const names = nodeNames(pipeline);
+
+  const Icon = NODE_ICONS[node.type];
 
   return (
-    <div key={id} className="flex flex-col gap-4 p-3">
-      <h2 className="font-semibold">
-        {label} <span className="font-mono text-xs text-muted-foreground">{id}</span>
-      </h2>
+    <div
+      key={id}
+      className="flex animate-in flex-col gap-5 p-4 fade-in-0 motion-reduce:animate-none"
+    >
+      <div className="flex items-center gap-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+          <Icon aria-hidden className="size-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="font-semibold outline-none" data-node-heading tabIndex={-1}>
+            {names.get(id)}
+          </h2>
+          <p className="truncate font-mono text-xs text-muted-foreground">{id}</p>
+        </div>
+        <Button aria-label="옵션 닫기" onClick={onClose} size="icon-sm" variant="ghost">
+          <X aria-hidden />
+        </Button>
+      </div>
 
       {Object.entries(options).map(([key, field]) => (
         <OptionField
@@ -62,7 +86,7 @@ export function OptionPanel({ pipeline, programs, selected, onChange, run }: Pro
                 { value: '', label: '연결 없음' },
                 ...targets.map((target) => {
                   const problem = reconnectProblem(pipeline, id, port, target.id);
-                  const name = `${NODE_TYPES[target.type].label} (${target.id})`;
+                  const name = names.get(target.id)!;
                   const label = problem === undefined ? name : `${name}: ${problem}`;
 
                   return { value: target.id, label, disabled: problem !== undefined };
@@ -75,10 +99,21 @@ export function OptionPanel({ pipeline, programs, selected, onChange, run }: Pro
       })}
 
       {!trigger && (
-        <Button onClick={() => onChange((current) => removeNode(current, id))} variant="outline">
-          <Trash2 aria-hidden className="size-4" />
-          노드 삭제
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            className="flex-1"
+            onClick={() => onDuplicate(id)}
+            title={`복제 (${duplicateShortcut})`}
+            variant="outline"
+          >
+            <CopyPlus aria-hidden className="size-4" />
+            복제
+          </Button>
+          <Button className="flex-1" onClick={() => onRemove(id)} variant="outline">
+            <Trash2 aria-hidden className="size-4" />
+            노드 삭제
+          </Button>
+        </div>
       )}
     </div>
   );
