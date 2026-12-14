@@ -111,8 +111,17 @@ export async function openMonitoring(dataDir: string): Promise<Monitoring> {
     dataDir,
     trash: (path) => shell.trashItem(path),
     onChange: scheduleRefresh,
-    onLimit: (pipelineId) => {
+    onBlocked: (pipelineId) => {
       turnOff(pipelineId).catch((error: unknown) => console.error(error));
+    },
+    commands: {
+      async authorize(options) {
+        if (library === undefined) {
+          throw new Error('앱이 아직 준비되지 않았습니다');
+        }
+
+        return library.authorize(options);
+      },
     },
   });
 

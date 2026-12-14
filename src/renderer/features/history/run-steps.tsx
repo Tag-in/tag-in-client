@@ -10,6 +10,19 @@ interface Props {
   run: (command: () => Promise<void>) => void;
 }
 
+function Output({ label, text }: { label: string; text: string }) {
+  return (
+    <details>
+      <summary className="cursor-pointer rounded-sm text-xs text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        {label}
+      </summary>
+      <pre className="mt-1 max-h-48 overflow-auto rounded-md bg-muted p-2 font-mono text-xs break-all whitespace-pre-wrap">
+        {text}
+      </pre>
+    </details>
+  );
+}
+
 export function RunSteps({ runId, version, run }: Props) {
   const [steps, setSteps] = useState<StepItem[]>();
 
@@ -27,7 +40,7 @@ export function RunSteps({ runId, version, run }: Props) {
 
   return (
     <ol className="flex flex-col gap-2">
-      {steps.map(({ id, operation, from, to, status, error }) => (
+      {steps.map(({ id, operation, from, to, status, error, stdout, stderr }) => (
         <li key={id} className="flex flex-col gap-1">
           <div className="flex items-center gap-2">
             <span>{operationLabel(operation)}</span>
@@ -43,6 +56,8 @@ export function RunSteps({ runId, version, run }: Props) {
             </div>
           )}
           {error !== undefined && <p className="break-all text-destructive">{error}</p>}
+          {stdout !== undefined && <Output label="표준 출력" text={stdout} />}
+          {stderr !== undefined && <Output label="오류 출력" text={stderr} />}
         </li>
       ))}
     </ol>

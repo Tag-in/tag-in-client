@@ -14,6 +14,7 @@ import {
 import type { RunStats, Snapshot, StatusCounts } from '../../../shared/ipc/index.ts';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { isBlocked } from '../pipeline-status.ts';
 
 const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
 
@@ -77,7 +78,7 @@ function metricsOf({ snapshot, stats, days }: Props): Metric[] {
   const running = snapshot.queue.filter((job) => job.status === 'running').length;
   const waiting = snapshot.queue.length - running;
   const enabled = snapshot.pipelines.filter((pipeline) => pipeline.enabled).length;
-  const needsSetup = snapshot.pipelines.filter((pipeline) => pipeline.missingFolders.length > 0);
+  const blocked = snapshot.pipelines.filter(isBlocked);
 
   const runChange = current && previous && changeOf(totalOf(current), totalOf(previous), '건');
 
@@ -126,8 +127,8 @@ function metricsOf({ snapshot, stats, days }: Props): Metric[] {
     },
     {
       label: '설정 필요',
-      value: String(needsSetup.length),
-      note: '폴더를 확인해야 하는 파이프라인',
+      value: String(blocked.length),
+      note: '폴더나 승인을 확인할 항목',
       Icon: TriangleAlert,
     },
     {

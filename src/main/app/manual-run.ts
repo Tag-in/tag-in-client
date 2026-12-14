@@ -1,6 +1,7 @@
 import { basename } from 'node:path';
 import type { Library } from '../engine/library/index.ts';
 import { collectFiles, type SkippedPath } from '../engine/manual/index.ts';
+import { authorizeCommands } from '../engine/runner/index.ts';
 import { confirmAddFolders } from './dialogs.ts';
 import type { Monitoring } from './monitoring.ts';
 
@@ -26,6 +27,8 @@ async function assertRunnable(library: Library, pipelineId: string): Promise<voi
   if (summary.missingFolders.length > 0) {
     throw new Error(`폴더가 없거나 허용 폴더가 아닙니다: ${summary.missingFolders.join(', ')}`);
   }
+
+  await authorizeCommands(await library.read(pipelineId), library);
 }
 
 export async function runManually(

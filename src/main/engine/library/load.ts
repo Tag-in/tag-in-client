@@ -2,7 +2,6 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { readPipeline } from '../pipeline/index.ts';
-import type { Program } from '../program/index.ts';
 import { codeOf } from '../safe-fs/index.ts';
 import type { LibraryState, Settings } from './types.ts';
 
@@ -19,6 +18,7 @@ const PROGRAMS = z.strictObject({
   programs: z.array(
     z.strictObject({ id: z.string(), name: z.string(), path: z.string(), sha256: z.string() }),
   ),
+  approvals: z.array(z.string()).optional(),
 });
 
 async function loadJson<Value>(path: string, schema: z.ZodType<Value>, empty: Value) {
@@ -36,10 +36,11 @@ async function loadJson<Value>(path: string, schema: z.ZodType<Value>, empty: Va
   }
 }
 
-async function loadPrograms(path: string): Promise<Program[]> {
+async function loadPrograms(path: string) {
   const stored = await loadJson(path, PROGRAMS, { schemaVersion: 1, programs: [] });
+  const { programs, approvals = [] } = stored;
 
-  return stored.programs;
+  return { programs, approvals };
 }
 
 async function listPipelineFiles(folder: string): Promise<string[]> {
@@ -67,6 +68,7 @@ export async function loadState(
     brokenFiles: [],
     settings: EMPTY_SETTINGS,
     programs: [],
+    approvals: [],
   };
 
   try {
@@ -76,7 +78,7 @@ export async function loadState(
   }
 
   try {
-    state.programs = await loadPrograms(programsPath);
+    Object.assign(state, await loadPrograms(programsPath));
   } catch (error) {
     state.programsError = `${programsPath}: ${(error as Error).message}`;
   }

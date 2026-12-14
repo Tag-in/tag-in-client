@@ -52,6 +52,8 @@ export interface StepRecord {
   modifiedAt: number;
   status: StoredStatus;
   error?: string;
+  stdout?: string;
+  stderr?: string;
 }
 
 export interface QueuedItem {
@@ -74,6 +76,7 @@ export interface RunLog {
   finishStep(stepId: number, result: StepResult): void;
   passStep(stepId: number, operation: string): void;
   failStep(stepId: number, error: string): void;
+  saveCommandOutput(stepId: number, output: { stdout: string; stderr: string }): void;
   finishRun(runId: number, status: RunStatus): void;
   recordOutput(pipelineId: string, source: SeenFile, output: SeenFile): void;
   isOutput(pipelineId: string, file: SeenFile): boolean;

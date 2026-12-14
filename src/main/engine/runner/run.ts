@@ -5,11 +5,13 @@ import {
   type Port,
   type Rule,
 } from '../condition/index.ts';
+import { refuseCommand, type CommandHost, type CommandOptions } from '../actions/index.ts';
 import { assertAllowed, pathKey } from '../path-check/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
 import { describeFile, type RunLog } from '../run-log/index.ts';
 import type { Trash } from '../safe-fs/index.ts';
 import { executeNode } from './action.ts';
+import { runCommandStep } from './command-step.ts';
 import { RunLimitError } from './run-limit-error.ts';
 import { refuseTrash, runTrashStep } from './trash-step.ts';
 import type { RunResult } from './types.ts';
@@ -22,6 +24,14 @@ function assertWithinLimit(pipelineId: string, log: RunLog): void {
 
   if (log.countRunsSince(pipelineId, since) >= RUN_LIMIT) {
     throw new RunLimitError(`10분에 ${RUN_LIMIT}회를 넘어 실행하지 않습니다: ${pipelineId}`);
+  }
+}
+
+export async function authorizeCommands(pipeline: Pipeline, commands: CommandHost): Promise<void> {
+  const nodes = pipeline.nodes.filter((node) => node.type === 'command');
+
+  for (const node of nodes) {
+    await commands.authorize(node.options as unknown as CommandOptions);
   }
 }
 
@@ -67,16 +77,18 @@ export async function runPipeline(
   allowedDirs: readonly string[],
   log: RunLog,
   trash: Trash = refuseTrash,
+  commands: CommandHost = refuseCommand,
 ): Promise<RunResult> {
   const snapshot = structuredClone(pipeline);
 
   assertWithinLimit(snapshot.id, log);
+  await authorizeCommands(snapshot, commands);
 
   const source = await describeFile(sourcePath).catch(() => undefined);
   const runId = log.startRun(snapshot.id, sourcePath, source);
   const start = firstNode(snapshot);
 
-  return runSteps(snapshot, start, runId, sourcePath, allowedDirs, log, trash);
+  return runSteps(snapshot, start, runId, sourcePath, allowedDirs, log, trash, commands);
 }
 
 export async function runSteps(
@@ -87,6 +99,7 @@ export async function runSteps(
   allowedDirs: readonly string[],
   log: RunLog,
   trash: Trash,
+  commands: CommandHost,
 ): Promise<RunResult> {
   let node = start;
   let currentPath = startPath;
@@ -113,6 +126,21 @@ export async function runSteps(
 
       if (node.type === 'trash') {
         await runTrashStep(pipeline.id, stepId, from, allowedDirs, log, trash);
+        node = nextNode(pipeline, node);
+
+        continue;
+      }
+
+      if (node.type === 'command') {
+        currentPath = await runCommandStep({
+          pipelineId: pipeline.id,
+          stepId,
+          from,
+          options: node.options as unknown as CommandOptions,
+          allowedDirs,
+          log,
+          commands,
+        });
         node = nextNode(pipeline, node);
 
         continue;

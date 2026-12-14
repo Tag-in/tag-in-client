@@ -31,7 +31,7 @@ import { NODE_ICONS } from './editor/node-style.ts';
 import { useFileDrop } from './file-drop.ts';
 import { StatusBadge } from './history/status-badge.tsx';
 import { STATUSES } from './history/status.ts';
-import { PIPELINE_STATES, pipelineState } from './pipeline-status.ts';
+import { isBlocked, PIPELINE_STATES, pipelineState } from './pipeline-status.ts';
 
 interface Props {
   pipeline: PipelineSummary;
@@ -72,8 +72,8 @@ function NodeFlow({ nodeTypes }: { nodeTypes: string[] }) {
 }
 
 function CardMenu({ pipeline, run, onEdit }: Omit<Props, 'onShowHistory'>) {
-  const { id, name, watchFolder, missingFolders } = pipeline;
-  const needsSetup = missingFolders.length > 0;
+  const { id, name, watchFolder } = pipeline;
+  const blocked = isBlocked(pipeline);
 
   return (
     <DropdownMenu modal={false}>
@@ -88,14 +88,14 @@ function CardMenu({ pipeline, run, onEdit }: Omit<Props, 'onShowHistory'>) {
           편집
         </DropdownMenuItem>
         <DropdownMenuItem
-          disabled={needsSetup}
+          disabled={blocked}
           onSelect={() => run(() => window.tagIn.chooseAndRun(id, 'file'))}
         >
           <FileIcon aria-hidden />
           파일 실행…
         </DropdownMenuItem>
         <DropdownMenuItem
-          disabled={needsSetup}
+          disabled={blocked}
           onSelect={() => run(() => window.tagIn.chooseAndRun(id, 'folder'))}
         >
           <Folder aria-hidden />
@@ -122,9 +122,10 @@ function CardMenu({ pipeline, run, onEdit }: Omit<Props, 'onShowHistory'>) {
 }
 
 export function PipelineCard({ pipeline, run, onEdit, onShowHistory }: Props) {
-  const { id, name, watchFolder, enabled, missingFolders, nodeTypes, activity } = pipeline;
+  const { id, name, watchFolder, enabled, missingFolders, commandState, nodeTypes, activity } =
+    pipeline;
   const { isDropTarget, handlers } = useFileDrop(pipeline, run);
-  const needsSetup = missingFolders.length > 0;
+  const hasMissingFolder = missingFolders.length > 0;
   const otherMissing = missingFolders.filter((folder) => folder !== watchFolder);
   const lastRun = activity?.lastRun;
 
@@ -157,7 +158,7 @@ export function PipelineCard({ pipeline, run, onEdit, onShowHistory }: Props) {
           <Switch
             aria-label={`${name} 켜기`}
             checked={enabled}
-            disabled={needsSetup && !enabled}
+            disabled={isBlocked(pipeline) && !enabled}
             onCheckedChange={(checked) => run(() => window.tagIn.setPipelineEnabled(id, checked))}
           />
         </div>
@@ -167,12 +168,30 @@ export function PipelineCard({ pipeline, run, onEdit, onShowHistory }: Props) {
           {otherMissing.map((folder) => (
             <PathText key={folder} path={folder} />
           ))}
-          {needsSetup && (
+          {hasMissingFolder && (
             <p className="text-xs text-warning">
               폴더가 없거나 허용 폴더가 아닙니다. 설정에서 확인해 주세요.
             </p>
           )}
+          {commandState === 'program' && (
+            <p className="text-xs text-warning">
+              명령 노드의 프로그램이 등록되어 있지 않습니다. 편집에서 골라 주세요.
+            </p>
+          )}
         </div>
+
+        {commandState === 'approval' && (
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs text-warning">명령을 승인해야 실행할 수 있습니다.</p>
+            <Button
+              onClick={() => run(() => window.tagIn.approvePipeline(id))}
+              size="sm"
+              variant="outline"
+            >
+              명령 승인…
+            </Button>
+          </div>
+        )}
 
         <NodeFlow nodeTypes={nodeTypes} />
 

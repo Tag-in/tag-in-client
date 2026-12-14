@@ -1,7 +1,9 @@
 import { basename, dirname } from 'node:path';
 import type { Activity, QueuedJob, UndoOutcome } from '../../../shared/ipc/index.ts';
+import { refuseCommand } from '../actions/index.ts';
 import { pathKey } from '../path-check/index.ts';
 import type { Pipeline } from '../pipeline/index.ts';
+import { ApprovalError } from '../program/index.ts';
 import { createQueue, logStore, resumeQueued, type Job } from '../queue/index.ts';
 import { describeFile } from '../run-log/index.ts';
 import {
@@ -18,7 +20,9 @@ import { reduce } from './reducer.ts';
 import type { Monitor, MonitorOptions, ProblemAction, Problems, Session } from './types.ts';
 
 export function createMonitor(options: MonitorOptions): Monitor {
-  const { log, dataDir, onChange, onLimit, trash: discard } = options;
+  const { log, dataDir, onChange, onBlocked, trash: discard } = options;
+  const quitting = new AbortController();
+  const commands = { ...(options.commands ?? refuseCommand), signal: quitting.signal };
   const sessions = new Map<string, Session>();
   const queue = createQueue(runJob, logStore(log), onChange);
 
@@ -96,14 +100,16 @@ export function createMonitor(options: MonitorOptions): Monitor {
 
   async function runJob(job: Job): Promise<RunResult> {
     try {
-      return await exclusive(() => runPipeline(job.pipeline, job.path, allowedDirs, log, discard));
+      return await exclusive(() =>
+        runPipeline(job.pipeline, job.path, allowedDirs, log, discard, commands),
+      );
     } catch (error) {
-      if (error instanceof RunLimitError) {
+      if (error instanceof RunLimitError || error instanceof ApprovalError) {
         const { id } = job.pipeline;
 
         pause(id).catch((reason: Error) => report(id, reason));
         report(id, error);
-        onLimit?.(id);
+        onBlocked?.(id);
       }
 
       throw error;
@@ -213,6 +219,9 @@ export function createMonitor(options: MonitorOptions): Monitor {
     stop: () =>
       serial(async () => {
         const drained = queue.stop();
+
+        quitting.abort();
+
         const ids = [...sessions.keys()];
 
         await Promise.all(ids.map(pause));
@@ -270,7 +279,7 @@ export function createMonitor(options: MonitorOptions): Monitor {
         const pipeline = await pipelineOf(run.pipelineId);
 
         try {
-          const result = await retryRun(runId, pipeline, folders, log, discard);
+          const result = await retryRun(runId, pipeline, folders, log, discard, commands);
 
           if (result.status === 'succeeded') {
             forgetFailure(runId);

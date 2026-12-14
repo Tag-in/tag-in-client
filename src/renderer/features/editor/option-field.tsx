@@ -1,7 +1,7 @@
 import { FolderOpen } from 'lucide-react';
 import type { Rule } from '../../../shared/condition/index.ts';
 import type { ProgramSummary } from '../../../shared/ipc/index.ts';
-import type { OptionField as Field } from '../../../shared/pipeline/index.ts';
+import { TIMEOUT_MINUTES, type OptionField as Field } from '../../../shared/pipeline/index.ts';
 import { PathText } from '@/components/path-text';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -73,6 +73,30 @@ export function OptionField({ field, programs, value, onChange, run }: Props) {
 
   if (input === 'arguments') {
     return <ArgumentsField label={label} onChange={onChange} value={value} />;
+  }
+
+  if (input === 'minutes') {
+    return (
+      <label className="flex flex-col gap-1">
+        {label}
+        <Input
+          max={TIMEOUT_MINUTES.limit}
+          min={1}
+          onChange={(event) => {
+            const { value: text } = event.target;
+
+            onChange(text === '' ? undefined : Number(text));
+          }}
+          placeholder={String(TIMEOUT_MINUTES.fallback)}
+          step={1}
+          type="number"
+          value={typeof value === 'number' ? value : ''}
+        />
+        <span className="text-xs text-muted-foreground">
+          비우면 {TIMEOUT_MINUTES.fallback}분, 최대 {TIMEOUT_MINUTES.limit}분
+        </span>
+      </label>
+    );
   }
 
   return (

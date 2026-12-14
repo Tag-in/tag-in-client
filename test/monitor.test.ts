@@ -41,7 +41,7 @@ function setup(context: TestContext) {
     log,
     dataDir: data,
     trash: async () => {},
-    onLimit: (id) => limited.push(id),
+    onBlocked: (id) => limited.push(id),
   });
 
   context.after(async () => {

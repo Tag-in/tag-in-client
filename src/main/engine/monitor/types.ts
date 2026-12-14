@@ -7,6 +7,7 @@ import type {
   StepItem,
   UndoOutcome,
 } from '../../../shared/ipc/index.ts';
+import type { CommandHost } from '../actions/index.ts';
 import type { Pipeline } from '../pipeline/index.ts';
 import type { RunLog } from '../run-log/index.ts';
 import type { RunResult } from '../runner/index.ts';
@@ -29,7 +30,8 @@ export interface MonitorOptions {
   dataDir: string;
   trash: Trash;
   onChange?: () => void;
-  onLimit?: (pipelineId: string) => void;
+  onBlocked?: (pipelineId: string) => void;
+  commands?: Pick<CommandHost, 'authorize'>;
 }
 
 export interface Monitor {

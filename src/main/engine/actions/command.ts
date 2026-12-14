@@ -10,6 +10,7 @@ export async function planCommand(
   source: string,
   options: CommandOptions,
   statPath = source,
+  temporaryFolder = TEMPORARY_FOLDER,
 ): Promise<CommandPlan> {
   const parsed = parseArguments(options.arguments);
   const values = await fileValues(source, statPath);
@@ -22,7 +23,7 @@ export async function planCommand(
     target = join(folder, cleanName(stem, `.${extension}`));
   }
 
-  const output = target === undefined ? '' : join(TEMPORARY_FOLDER, basename(target));
+  const output = target === undefined ? '' : join(temporaryFolder, basename(target));
   const filled = substitute(parsed, { ...values, input: source, output, outputDir: folder });
 
   return { target, arguments: filled };

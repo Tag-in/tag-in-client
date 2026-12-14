@@ -49,6 +49,20 @@ export async function check(
   await assertAllowed(source, allowedDirs);
   await assertAllowed(target, allowedDirs);
 
+  await assertFile(source);
+}
+
+export async function checkOutside(
+  source: string,
+  target: string,
+  allowedDirs: readonly string[],
+): Promise<void> {
+  await assertAllowed(target, allowedDirs);
+
+  await assertFile(source);
+}
+
+async function assertFile(source: string): Promise<void> {
   const sourceStats = await lstat(source);
 
   if (!sourceStats.isFile()) {

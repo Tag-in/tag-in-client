@@ -51,6 +51,12 @@ const isExtension: Check = (value) => {
   return typeof value === 'string' && /^[A-Za-z0-9]{1,16}$/.test(value);
 };
 
+export const TIMEOUT_MINUTES = { fallback: 30, limit: 1440 };
+
+const isMinutes: Check = (value) => {
+  return Number.isInteger(value) && Number(value) >= 1 && Number(value) <= TIMEOUT_MINUTES.limit;
+};
+
 function commandProblem(options: Record<string, unknown>): string | undefined {
   const parsed = parseArguments(options.arguments as string);
   const hasFolder = options.folder !== undefined;
@@ -79,6 +85,7 @@ export const OPTION_CHECKS: Record<InputKind, Check> = {
   arguments: isArguments,
   outputName: isOutputName,
   extension: isExtension,
+  minutes: isMinutes,
 };
 
 const transfer: Record<string, OptionField> = {
@@ -117,6 +124,7 @@ export const NODE_TYPES: Record<string, NodeType> = {
       folder: { label: '출력 폴더', input: 'folder', optional: true },
       name: { label: '출력 이름', input: 'outputName', optional: true },
       extension: { label: '확장자', input: 'extension', optional: true },
+      timeout: { label: '시간 제한(분)', input: 'minutes', optional: true },
     },
     problem: commandProblem,
   },
