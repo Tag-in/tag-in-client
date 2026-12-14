@@ -49,6 +49,23 @@ export async function confirmWatchFolder(folder: string): Promise<boolean> {
   return response === 1;
 }
 
+export async function confirmFolderRemoval(
+  folder: string,
+  pipelineNames: readonly string[],
+): Promise<boolean> {
+  const list = pipelineNames.join('\n');
+  const { response } = await dialog.showMessageBox({
+    type: 'warning',
+    message: `허용을 해제하면 파이프라인 ${pipelineNames.length}개의 감시가 멈춥니다.`,
+    detail: `${folder}\n\n${list}\n\n다시 허용하면 이어서 처리합니다.`,
+    buttons: ['취소', '허용 해제'],
+    defaultId: 0,
+    cancelId: 0,
+  });
+
+  return response === 1;
+}
+
 export function confirmDiscard(window: BrowserWindow): boolean {
   const response = dialog.showMessageBoxSync(window, {
     type: 'warning',

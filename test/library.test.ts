@@ -158,3 +158,39 @@ test('저장은 고른 폴더만 받고 다시 열어도 남는다', async (cont
   assert.deepEqual(await reopened.read(created.id), changed);
   await reopened.save(changed, new Set());
 });
+
+test('허용 해제의 영향은 감시가 멈추는 켜진 파이프라인만 센다', async (context) => {
+  const { root, inbox, open } = await prepare(context);
+  const outbox = join(root, 'outbox');
+  const library = await open();
+
+  await mkdir(outbox);
+  await library.create('감시만', inbox);
+  await library.create('꺼짐', inbox);
+  await library.create('대상 있음', inbox);
+  await library.addFolder(inbox);
+  await library.addFolder(outbox);
+
+  const { pipelines } = await library.snapshot();
+  const idOf = (name: string) => pipelines.find((pipeline) => pipeline.name === name)!.id;
+  const pipeline = await library.read(idOf('대상 있음'));
+  const position = { x: 200, y: 0 };
+  const move = { id: 'move-1', type: 'move', options: { folder: outbox }, position };
+  const changed = {
+    ...pipeline,
+    nodes: [...pipeline.nodes, move],
+    edges: [{ from: 'watch', fromPort: 'out', to: 'move-1' }],
+  };
+
+  await library.save(changed, new Set([outbox]));
+  await library.setEnabled(idOf('감시만'), true);
+  await library.setEnabled(idOf('대상 있음'), true);
+
+  assert.deepEqual(await library.stoppedByRemoving(outbox), ['대상 있음']);
+  assert.deepEqual((await library.stoppedByRemoving(inbox)).sort(), ['감시만', '대상 있음']);
+
+  await library.addFolder(root);
+
+  assert.deepEqual(await library.stoppedByRemoving(inbox), []);
+  assert.deepEqual(await library.stoppedByRemoving(outbox), []);
+});

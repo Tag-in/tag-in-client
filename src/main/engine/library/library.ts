@@ -71,6 +71,27 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
     return { pipelines, allowedFolders };
   }
 
+  function foldersWithout(folder: string): string[] {
+    return state.settings.allowedFolders.filter((allowed) => allowed !== folder);
+  }
+
+  async function stoppedByRemoving(folder: string): Promise<string[]> {
+    const settings = { ...state.settings, allowedFolders: foldersWithout(folder) };
+    const names: string[] = [];
+
+    for (const entry of state.entries) {
+      const before = await summarize(entry, state);
+      const after = await summarize(entry, { ...state, settings });
+      const isWatching = before.enabled && before.missingFolders.length === 0;
+
+      if (isWatching && after.missingFolders.length > 0) {
+        names.push(before.name);
+      }
+    }
+
+    return names;
+  }
+
   function command(task: () => Promise<void>): Promise<void> {
     return serial(async () => {
       await task();
@@ -214,10 +235,9 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
 
     removeFolder: (folder) =>
       command(async () => {
-        const { allowedFolders } = state.settings;
-        const remaining = allowedFolders.filter((allowed) => allowed !== folder);
-
-        await saveSettings({ allowedFolders: remaining });
+        await saveSettings({ allowedFolders: foldersWithout(folder) });
       }),
+
+    stoppedByRemoving: (folder) => serial(() => stoppedByRemoving(folder)),
   };
 }

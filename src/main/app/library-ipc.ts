@@ -19,7 +19,12 @@ import { openLibrary } from '../engine/library/index.ts';
 import { assertAllowed, realpathNative } from '../engine/path-check/index.ts';
 import { parsePipeline } from '../engine/pipeline/index.ts';
 import { listSources, previewPipeline } from '../engine/preview/index.ts';
-import { chooseFolder, confirmRemoval, confirmWatchFolder } from './dialogs.ts';
+import {
+  chooseFolder,
+  confirmFolderRemoval,
+  confirmRemoval,
+  confirmWatchFolder,
+} from './dialogs.ts';
 import { handle } from './ipc.ts';
 import { openMonitoring } from './monitoring.ts';
 import { registerRuns } from './run-ipc.ts';
@@ -166,6 +171,16 @@ export async function registerLibrary(): Promise<void> {
   });
 
   handle(ipcMain, FOLDER_REMOVE_CHANNEL, z.tuple([z.string().min(1)]), async (folder) => {
+    const stopped = await library.stoppedByRemoving(folder);
+
+    if (stopped.length > 0) {
+      const isConfirmed = await confirmFolderRemoval(folder, stopped);
+
+      if (!isConfirmed) {
+        return;
+      }
+    }
+
     await library.removeFolder(folder);
     await monitoring.sync();
   });
