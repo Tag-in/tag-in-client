@@ -67,7 +67,7 @@ v1.0의 목표는 **작동하는 프로그램 하나**를 완성하는 것이다
 | --- | --- | --- | --- |
 | 1 | 폴더 감시, 경로 검사, 이동·이름 변경, 로그 (화면 없이 동작 검증) | trigger, file-safety, action-node | 완료 |
 | 2 | 미리보기, 되돌리기, 대기열 | file-safety, pipeline | 완료 |
-| 3 | 노드 편집기와 조건·액션 연결, 휴지통·ZIP | pipeline, condition-node, action-node | 진행 중 |
+| 3 | 노드 편집기와 조건·액션 연결, 휴지통·ZIP | pipeline, condition-node, action-node | 완료 |
 | 4 | 명령 노드 | command-node | 예정 |
 | 5 | 트레이, 설치 파일, Windows·macOS 실기 테스트 | app-shell | 예정 |
 
