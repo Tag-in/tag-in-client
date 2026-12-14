@@ -3,6 +3,7 @@ import type { Snapshot } from '../../shared/ipc/index.ts';
 import { PageHeader } from '@/components/page-header';
 import { PathText } from '@/components/path-text';
 import { Button } from '@/components/ui/button';
+import { DataSettings } from './settings-data.tsx';
 import { InfoSettings } from './settings-info.tsx';
 import { StartSettings, ThemeSettings } from './settings-preferences.tsx';
 
@@ -76,7 +77,8 @@ export function Settings({ snapshot, run }: Props) {
 
       {programsError !== undefined && (
         <p role="alert" className="border-b border-border px-4 py-2 text-destructive">
-          프로그램 목록을 읽지 못했습니다. 파일을 고치고 앱을 다시 켜 주세요. ({programsError})
+          프로그램 목록을 읽지 못했습니다. 아래 "프로그램 목록 JSON 편집"으로 고쳐 주세요. (
+          {programsError})
         </p>
       )}
 
@@ -115,6 +117,7 @@ export function Settings({ snapshot, run }: Props) {
         ))}
       </ul>
 
+      <DataSettings />
       <InfoSettings run={run} />
     </section>
   );
