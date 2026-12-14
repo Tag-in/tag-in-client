@@ -4,6 +4,7 @@ import { parsePipeline, type Pipeline } from '../src/shared/pipeline/index.ts';
 import { addNode, duplicateNode } from '../src/renderer/features/editor/draft.ts';
 import { arrange } from '../src/renderer/features/editor/layout.ts';
 import { nodeNames } from '../src/renderer/features/editor/names.ts';
+import { outcomeOf } from '../src/renderer/features/editor/preview-summary.ts';
 import { problemsOf } from '../src/renderer/features/editor/problems.ts';
 import { describeRule } from '../src/renderer/features/editor/rule-summary.ts';
 import { insertVariable } from '../src/renderer/features/editor/variables.ts';
@@ -135,4 +136,14 @@ test('자동 정렬은 단계를 열로, 갈래를 행으로 놓고 겹치지 �
     'rename-2 2,1',
     'rename-3 0,2',
   ]);
+});
+
+test('미리보기 결과를 바뀜, 그대로, 실패로 나눈다', () => {
+  const source = '/in/a.txt';
+  const condition = { operation: 'condition-true', to: source };
+
+  assert.equal(outcomeOf({ source, steps: [condition] }), 'unchanged');
+  assert.equal(outcomeOf({ source, steps: [{ operation: 'move', to: '/out/a.txt' }] }), 'changed');
+  assert.equal(outcomeOf({ source, steps: [{ operation: 'trash', to: source }] }), 'changed');
+  assert.equal(outcomeOf({ source, steps: [], error: '실패' }), 'failed');
 });

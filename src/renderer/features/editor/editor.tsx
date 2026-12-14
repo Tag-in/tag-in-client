@@ -15,7 +15,7 @@ import { nodeNames } from './names.ts';
 import { arrange } from './layout.ts';
 import { NodeInspector } from './node-inspector.tsx';
 import { OptionPanel } from './option-panel.tsx';
-import { PreviewPanel } from './preview-panel.tsx';
+import { PreviewDialog } from './preview-dialog.tsx';
 import { ProblemList } from './problem-list.tsx';
 import { problemsOf } from './problems.ts';
 import { commandOf, shortcutLabels } from './shortcuts.ts';
@@ -52,6 +52,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
   const [motionKey, setMotionKey] = useState(0);
   const addedId = useRef<string>(undefined);
   const addButton = useRef<HTMLButtonElement>(null);
+  const previewButton = useRef<HTMLButtonElement>(null);
   const canvasBox = useRef<HTMLDivElement>(null);
   const flow = useRef<ReactFlowInstance<StepNode>>(null);
 
@@ -223,11 +224,14 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
     const id = addedId.current;
     addedId.current = undefined;
 
+    event.preventDefault();
+
     if (id === undefined) {
+      addButton.current?.focus();
+
       return;
     }
 
-    event.preventDefault();
     requestAnimationFrame(() => {
       document.querySelector<HTMLElement>('[data-node-heading]')?.focus();
     });
@@ -267,6 +271,19 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
     glide();
     change(arrange);
     setTimeout(() => flow.current?.fitView({ maxZoom: 1, duration: 200 }), 260);
+  }
+
+  async function previewFile(): Promise<void> {
+    const result = await window.tagIn.previewPipelineFile(draft!);
+
+    if (result !== undefined) {
+      setPreview(result);
+    }
+  }
+
+  function focusPreviewButton(event: Event): void {
+    event.preventDefault();
+    previewButton.current?.focus();
   }
 
   function save(): void {
@@ -326,6 +343,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
           <Button
             disabled={hasProblems}
             onClick={() => run(async () => setPreview(await window.tagIn.previewPipeline(draft)))}
+            ref={previewButton}
             variant="outline"
           >
             <Play aria-hidden className="size-4" />
@@ -433,9 +451,12 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
         onPick={add}
       />
 
-      {preview !== undefined && (
-        <PreviewPanel onClose={() => setPreview(undefined)} result={preview} />
-      )}
+      <PreviewDialog
+        onClose={() => setPreview(undefined)}
+        onCloseAutoFocus={focusPreviewButton}
+        onPickFile={previewFile}
+        result={preview}
+      />
     </section>
   );
 }

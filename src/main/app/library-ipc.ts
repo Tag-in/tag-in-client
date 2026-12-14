@@ -9,6 +9,7 @@ import {
   PIPELINE_DUPLICATE_CHANNEL,
   PIPELINE_ENABLE_CHANNEL,
   PIPELINE_PREVIEW_CHANNEL,
+  PIPELINE_PREVIEW_FILE_CHANNEL,
   PIPELINE_READ_CHANNEL,
   PIPELINE_REMOVE_CHANNEL,
   PIPELINE_SAVE_CHANNEL,
@@ -31,6 +32,7 @@ import { inspectProgram, isInterpreter } from '../engine/program/index.ts';
 import {
   chooseFolder,
   chooseProgram,
+  chooseSample,
   confirmCommands,
   confirmFolderRemoval,
   confirmInterpreter,
@@ -200,6 +202,23 @@ export async function registerLibrary(): Promise<Registered> {
     const files = await previewPipeline(pipeline, shown, allowedFolders);
 
     return { total: sources.length, files };
+  });
+
+  handle(ipcMain, PIPELINE_PREVIEW_FILE_CHANNEL, z.tuple([PIPELINE]), async (value) => {
+    const pipeline = parsePipeline(value);
+    const { allowedFolders } = await library.active();
+    const trigger = pipeline.nodes.find((node) => node.type === 'watch');
+    const file = await chooseSample(trigger?.options.folder as string);
+
+    if (file === undefined) {
+      return undefined;
+    }
+
+    await assertAllowed(file, allowedFolders);
+
+    const files = await previewPipeline(pipeline, [file], allowedFolders);
+
+    return { total: 1, files };
   });
 
   handle(ipcMain, NODE_FOLDER_CHOOSE_CHANNEL, z.tuple([]), async () => {
