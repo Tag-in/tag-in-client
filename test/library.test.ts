@@ -159,6 +159,25 @@ test('저장은 고른 폴더만 받고 다시 열어도 남는다', async (cont
   await reopened.save(changed, new Set());
 });
 
+test('저장했던 폴더로 되돌려 다시 저장할 수 있다', async (context) => {
+  const { root, inbox, open } = await prepare(context);
+  const outbox = join(root, 'outbox');
+  const library = await open();
+
+  await mkdir(outbox);
+  await library.create('정리', inbox);
+
+  const [created] = (await library.snapshot()).pipelines;
+  const original = await library.read(created.id);
+  const nodes = original.nodes.map((node) => ({ ...node, options: { folder: outbox } }));
+
+  await library.save({ ...original, nodes }, new Set([outbox]));
+  await library.save(original, new Set());
+  await library.save({ ...original, nodes }, new Set());
+
+  assert.deepEqual((await library.read(created.id)).nodes, nodes);
+});
+
 test('허용 해제의 영향은 감시가 멈추는 켜진 파이프라인만 센다', async (context) => {
   const { root, inbox, open } = await prepare(context);
   const outbox = join(root, 'outbox');

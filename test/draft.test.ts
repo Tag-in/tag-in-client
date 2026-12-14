@@ -8,6 +8,14 @@ import {
   removeNode,
   setOption,
 } from '../src/renderer/features/editor/draft.ts';
+import {
+  endGroup,
+  record,
+  redo,
+  startHistory,
+  undo,
+} from '../src/renderer/features/editor/history.ts';
+import { commandOf } from '../src/renderer/features/editor/shortcuts.ts';
 import { changeOp, matchRule } from '../src/renderer/features/editor/rule-draft.ts';
 import { isRule } from '../src/shared/condition/index.ts';
 
@@ -71,4 +79,62 @@ test('규칙 종류를 바꿔도 검증을 통과한다', () => {
   }
 
   assert.deepEqual(changeOp(negated, 'match'), match);
+});
+
+function named(name: string): Pipeline {
+  return { ...EMPTY, name };
+}
+
+test('실행 취소와 다시 실행은 묶음 단위로 움직인다', () => {
+  let history = record(startHistory(EMPTY), named('가'), 'name');
+
+  history = record(history, named('가나'), 'name');
+  history = record(endGroup(history), named('가나다'), 'name');
+
+  assert.equal(history.past.length, 2);
+  assert.equal(record(history, named('가나다')), history);
+
+  history = undo(history);
+
+  assert.equal(history.present.name, '가나');
+  assert.equal(redo(history).present.name, '가나다');
+
+  history = undo(history);
+
+  assert.equal(history.present, EMPTY);
+  assert.equal(undo(history), history);
+
+  history = record(history, named('라'));
+
+  assert.equal(redo(history), history);
+});
+
+test('실행 취소 기록은 100단계까지 남긴다', () => {
+  let history = startHistory(EMPTY);
+
+  for (let step = 1; step <= 101; step += 1) {
+    history = record(history, named(String(step)));
+  }
+
+  assert.equal(history.past.length, 100);
+  assert.equal(history.past[0].name, '1');
+});
+
+test('단축키는 OS의 조합키를 따른다', () => {
+  const press = {
+    key: 'z',
+    code: 'KeyZ',
+    metaKey: false,
+    ctrlKey: false,
+    shiftKey: false,
+    altKey: false,
+  };
+
+  assert.equal(commandOf({ ...press, metaKey: true }, true), 'undo');
+  assert.equal(commandOf({ ...press, metaKey: true, shiftKey: true }, true), 'redo');
+  assert.equal(commandOf({ ...press, ctrlKey: true }, true), undefined);
+  assert.equal(commandOf({ ...press, ctrlKey: true }, false), 'undo');
+  assert.equal(commandOf({ ...press, ctrlKey: true, key: 'y' }, false), 'redo');
+  assert.equal(commandOf({ ...press, ctrlKey: true, key: 'ㄴ', code: 'KeyS' }, false), 'save');
+  assert.equal(commandOf(press, false), undefined);
 });

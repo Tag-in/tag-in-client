@@ -37,6 +37,7 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
   const pipelineFolder = join(dataDir, 'pipelines');
 
   let state = await loadState(settingsPath, pipelineFolder);
+  const earlierFolders = new Map<string, string[]>();
   let version = 0;
   let tail: Promise<unknown> = Promise.resolve();
 
@@ -193,7 +194,11 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
           assertNewName(pipeline.name);
         }
 
-        const trusted = new Set([...folderOptions(saved), ...pickedFolders]);
+        const earlier = earlierFolders.get(saved.id) ?? [];
+        const known = [...earlier, ...folderOptions(saved)];
+        const trusted = new Set([...known, ...pickedFolders]);
+
+        earlierFolders.set(saved.id, [...new Set(known)]);
         const unpicked = folderOptions(pipeline).find((folder) => !trusted.has(folder));
 
         if (unpicked !== undefined) {
