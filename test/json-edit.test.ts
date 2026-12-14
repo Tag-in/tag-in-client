@@ -24,7 +24,7 @@ async function prepare(context: TestContext) {
   const dataDir = join(root, 'data');
   const inbox = join(root, 'inbox');
   const outside = join(root, 'outside');
-  const program = join(root, 'tool');
+  const program = join(root, process.platform === 'win32' ? 'tool.exe' : 'tool');
 
   await mkdir(inbox);
   await mkdir(outside);
