@@ -95,6 +95,7 @@ export function prepareHistory(db: DatabaseSync) {
   const selectRuns = db.prepare(FILTER_RUNS);
   const selectLastRun = db.prepare(LAST_RUN);
   const selectSteps = db.prepare('SELECT * FROM steps WHERE run_id = ? ORDER BY id');
+  const selectSummary = db.prepare(`SELECT * FROM (${LIST_RUNS}) WHERE id = ?`);
   const relocatePrevious = db.prepare(
     'UPDATE steps SET to_path = ? WHERE id = (SELECT MAX(id) FROM steps WHERE run_id = ? AND id < ? AND to_path = ?)',
   );
@@ -121,6 +122,12 @@ export function prepareHistory(db: DatabaseSync) {
       });
 
       return rows.map(toSummary);
+    },
+
+    findSummary(runId: number): RunSummary | undefined {
+      const row = selectSummary.get(runId);
+
+      return row ? toSummary(row) : undefined;
     },
 
     lastRun(pipelineId: string): LastRun | undefined {

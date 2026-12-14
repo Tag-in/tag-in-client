@@ -8,6 +8,7 @@ import {
   RUN_RETRY_CHANNEL,
   RUN_STEPS_CHANNEL,
   RUN_UNDO_CHANNEL,
+  RUN_REVEAL_CHANNEL,
 } from '../../shared/ipc/index.ts';
 import type { Library } from '../engine/library/index.ts';
 import { chooseRunTargets, confirmUndo } from './dialogs.ts';
@@ -81,5 +82,11 @@ export function registerRuns(library: Library, monitoring: Monitoring): void {
     const { allowedFolders } = await library.active();
 
     return monitoring.runs().undo(ids, allowedFolders, (path) => shell.trashItem(path));
+  });
+
+  handle(ipcMain, RUN_REVEAL_CHANNEL, z.tuple([NUMBER_ID]), async (runId) => {
+    const path = await monitoring.resultPath(runId);
+
+    shell.showItemInFolder(path);
   });
 }

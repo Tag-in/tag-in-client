@@ -37,3 +37,5 @@ export const QUEUE_CANCEL_CHANNEL = 'queue:cancel';
 export const RUN_FILES_CHANNEL = 'runs:files';
 
 export const RUN_CHOOSE_CHANNEL = 'runs:choose';
+
+export const RUN_REVEAL_CHANNEL = 'runs:reveal';

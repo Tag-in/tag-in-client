@@ -89,6 +89,7 @@ src/
 | `engine/preview` | 파일을 바꾸지 않고 예상 결과 계산 |
 | `engine/undo` | 실행 하나를 단계의 역순으로 되돌리기 |
 | `engine/run-log` | SQLite 작업 로그 |
+| `engine/result-file` | 실행 결과 파일의 현재 위치 확인 |
 
 앱은 `monitor`가 `trigger`와 `queue`를 묶는다. 로그는 `userData/logs.db`다.
 

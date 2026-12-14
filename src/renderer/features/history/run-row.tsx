@@ -3,6 +3,7 @@ import type { RunItem } from '../../../shared/ipc/index.ts';
 import { PathText } from '@/components/path-text';
 import { Button } from '@/components/ui/button';
 import { TableCell, TableRow } from '@/components/ui/table';
+import { RunResult } from './run-result.tsx';
 import { RunSteps } from './run-steps.tsx';
 import { StatusBadge } from './status-badge.tsx';
 import { canRetry, canUndo, operationLabel, STATUSES } from './status.ts';
@@ -24,7 +25,7 @@ interface Props {
 
 export function RunRow(props: Props) {
   const { item, name, isDeleted, isBusy, isOpen, isSelected, version, run } = props;
-  const { id, sourcePath, status, startedAt, isPartlyUndone, runningStep } = item;
+  const { id, sourcePath, currentPath, status, startedAt, isPartlyUndone, runningStep } = item;
   const Chevron = isOpen ? ChevronDown : ChevronRight;
 
   return (
@@ -93,6 +94,7 @@ export function RunRow(props: Props) {
       {isOpen && (
         <TableRow className="bg-muted/30">
           <TableCell colSpan={6} className="py-3">
+            <RunResult runId={id} path={currentPath} run={run} />
             <RunSteps runId={id} version={version} run={run} />
           </TableCell>
         </TableRow>

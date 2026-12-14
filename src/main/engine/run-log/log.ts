@@ -259,6 +259,7 @@ export function openRunLog(databasePath: string): RunLog {
     },
 
     findRun: history.findRun,
+    findSummary: history.findSummary,
     listRuns: history.listRuns,
     stepsOf: history.stepsOf,
     lastRun: history.lastRun,

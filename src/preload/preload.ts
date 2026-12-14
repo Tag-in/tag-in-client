@@ -20,6 +20,7 @@ import {
   RUN_RETRY_CHANNEL,
   RUN_STEPS_CHANNEL,
   RUN_UNDO_CHANNEL,
+  RUN_REVEAL_CHANNEL,
   type TagInApi,
 } from '../shared/ipc/index.ts';
 
@@ -50,6 +51,7 @@ const api: TagInApi = {
   cancelQueued: (jobId) => ipcRenderer.invoke(QUEUE_CANCEL_CHANNEL, jobId),
   retryRun: (runId) => ipcRenderer.invoke(RUN_RETRY_CHANNEL, runId),
   undoRuns: (runIds) => ipcRenderer.invoke(RUN_UNDO_CHANNEL, runIds),
+  revealRun: (runId) => ipcRenderer.invoke(RUN_REVEAL_CHANNEL, runId),
 };
 
 contextBridge.exposeInMainWorld('tagIn', api);
