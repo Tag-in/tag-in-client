@@ -8,7 +8,7 @@ Electron 창을 만들고, 노드 편집기에서 만든 파이프라인(조건 
 
 | # | 기능 | 만드는 것 | 완료 확인 (Windows·macOS) | 선행 | 상태 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 앱 뼈대 (SC-8 ~ SC-10) | Electron 창, preload, IPC 등록 함수, React·Tailwind·shadcn/ui, CI | 두 OS에서 창이 뜨고 `node:sqlite`가 동작함, 잘못된 인자·발신자의 IPC 거부 | - | 예정 |
+| 1 | 앱 뼈대 (SC-8 ~ SC-10) | Electron 창, preload, IPC 등록 함수, React·Tailwind·shadcn/ui, CI | 두 OS에서 창이 뜨고 `node:sqlite`가 동작함, 잘못된 인자·발신자의 IPC 거부 | - | 완료 |
 | 2 | 파이프라인 목록과 설정 (PL-4, SC-1) | 파이프라인·설정 저장, 허용 폴더 등록, 생성·복제·삭제·켜기·끄기 | 다시 켜도 목록과 켜짐 상태가 남음, 저장 중 꺼져도 파일이 깨지지 않음 | 1 | 예정 |
 | 3 | 앱에서 감시와 실행 | 켜진 파이프라인 모두 감시, 대기열, 감시자 공유, 절전 해제 때 재확인 | 파일을 넣으면 처리됨, 끄면 대기 항목이 취소됨, 같은 폴더를 둘이 감시해도 동작 | 2 | 예정 |
 | 4 | 조건 노드 (CD-1 ~ CD-3) | 규칙 묶음, 참·거짓 분기, 실행·미리보기·재시도의 분기 처리 | 규칙 조합별 결과, 한글 이름 패턴이 두 OS에서 같음 | - | 예정 |
@@ -22,8 +22,8 @@ Electron 창을 만들고, 노드 편집기에서 만든 파이프라인(조건 
 
 ### 1. 앱 뼈대
 
-- Electron 메인에서 TypeScript를 그대로 실행할 수 있는지 먼저 확인한다. 안 되면 메인도 빌드한다.
-- Windows의 Electron에서 `node:sqlite`를 확인한다(1단계에서 확인하지 못함).
+- Electron 45의 메인은 TypeScript를 그대로 실행한다. 빌드하지 않는다.
+- `node:sqlite`는 CI의 smoke 검사가 두 OS에서 확인한다.
 - 창 폭과 테마 등 화면 방향은 [디자인 안내](../design.md)를 따르고, 화면이 처음 생기는 2번부터 21st 예제를 골라 받는다.
 - 새 의존성: `electron`, `react`, `react-dom`, `vite`, `tailwindcss`, shadcn/ui 구성 요소, `zod`.
 

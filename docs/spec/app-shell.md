@@ -51,7 +51,7 @@ Electron 프로세스 구성, 보안 설정, 화면, 트레이, 저장소, 패�
 
 **저장소**
 - `userData` 아래에 `pipelines/*.json`, `settings.json`, `logs.db`, `tmp/`를 둔다.
-- SQLite는 내장 `node:sqlite`를 쓴다. 1단계에서 Electron 동작을 확인하고, 안 되면 `better-sqlite3`(네이티브 모듈)로 바꾼다.
+- SQLite는 내장 `node:sqlite`를 쓴다. Electron 45에서 동작하며 smoke 검사가 확인한다.
 
 **폴더 권한 안내**
 - macOS: 허용 폴더를 읽다가 `EPERM`·`EACCES`가 나면 해당 폴더에 경고를 표시하고, 시스템 설정의 "파일 및 폴더" 항목을 안내한다.

@@ -35,64 +35,7 @@
 
 ## 색
 
-전역 CSS가 생기기 전까지 아래 값이 기준이다. 생긴 뒤에는 CSS 파일이 기준이고, 값을 바꾸면 이 블록을 지우고 그 파일을 가리킨다.
-
-```css
-:root {
-  color-scheme: light dark;
-  --radius: 0.75rem;
-
-  --background: #fbf9fd;
-  --foreground: #191221;
-  --card: #ffffff;
-  --card-foreground: #191221;
-  --popover: #ffffff;
-  --popover-foreground: #191221;
-  --primary: #8d19db;
-  --primary-foreground: #ffffff;
-  --secondary: #f3eafe;
-  --secondary-foreground: #281f34;
-  --muted: #f3f0f8;
-  --muted-foreground: #675f71;
-  --accent: #cffafe;
-  --accent-foreground: #164e63;
-  --destructive: #cc2827;
-  --destructive-foreground: #ffffff;
-  --success: #047857;
-  --warning: #92400e;
-  --info: #0e7490;
-  --border: #e3dfea;
-  --input: #8a8295;
-  --ring: #8d19db;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #050508;
-    --foreground: #f4f4f5;
-    --card: #0d0d12;
-    --card-foreground: #f4f4f5;
-    --popover: #0d0d12;
-    --popover-foreground: #f4f4f5;
-    --primary: #a855f7;
-    --primary-foreground: #050508;
-    --secondary: #1e1b4b;
-    --secondary-foreground: #e0e7ff;
-    --muted: #18181b;
-    --muted-foreground: #a1a1aa;
-    --accent: #06b6d4;
-    --accent-foreground: #083344;
-    --destructive: #ef4444;
-    --destructive-foreground: #050508;
-    --success: #10b981;
-    --warning: #f59e0b;
-    --info: #06b6d4;
-    --border: #27272a;
-    --input: #71717a;
-    --ring: #a855f7;
-  }
-}
-```
+값은 [`src/renderer/styles.css`](../src/renderer/styles.css)가 기준이다. 라이트·다크는 OS 설정을 따른다.
 
 **출처**
 - 다크: 21st [Pantheon Cyberpunk Noir](https://21st.dev/community/themes/pantheon-cyberpunk-noir-1789320790276) (sh20raj)의 `.dark` 값. 이 테마에는 라이트 색이 없다(`:root`도 어두운 색).
