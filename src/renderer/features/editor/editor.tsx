@@ -1,12 +1,23 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactFlowInstance } from '@xyflow/react';
-import { ArrowLeft, Network, Play, Plus, Redo2, Save, TriangleAlert, Undo2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  Braces,
+  Network,
+  Play,
+  Plus,
+  Redo2,
+  Save,
+  TriangleAlert,
+  Undo2,
+} from 'lucide-react';
 import type { PipelineSummary, PreviewResult, ProgramSummary } from '../../../shared/ipc/index.ts';
 import type { Pipeline } from '../../../shared/pipeline/index.ts';
 import { AddNodeDialog } from './add-node-dialog.tsx';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { JsonDialog } from '../json/json-dialog.tsx';
 import { Canvas } from './canvas.tsx';
 import { addNode, duplicateNode } from './draft.ts';
 import type { StepNode } from './flow-node.tsx';
@@ -49,6 +60,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
   const [shownId, setShownId] = useState<string>();
   const [dismissedId, setDismissedId] = useState<string>();
   const [isAdding, setAdding] = useState(false);
+  const [isJsonOpen, setJsonOpen] = useState(false);
   const [motionKey, setMotionKey] = useState(0);
   const addedId = useRef<string>(undefined);
   const addButton = useRef<HTMLButtonElement>(null);
@@ -79,7 +91,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
     return () => clearTimeout(timer);
   }, [nodeId, isNarrow]);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     run(async () => {
       const pipeline = await window.tagIn.readPipeline(id);
 
@@ -87,6 +99,8 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
       setHistory(startHistory(pipeline));
     });
   }, [id, run]);
+
+  useEffect(load, [load]);
 
   useEffect(() => {
     const narrow = window.matchMedia(`(width < ${NARROW_WIDTH}px)`);
@@ -115,7 +129,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
     function handleShortcut(event: KeyboardEvent) {
       const command = commandOf(event, IS_MAC);
 
-      if (command === undefined) {
+      if (command === undefined || isJsonOpen) {
         return;
       }
 
@@ -288,6 +302,25 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
     previewButton.current?.focus();
   }
 
+  function openJson(): void {
+    if (isDirty) {
+      setRefusal('저장하거나 실행 취소한 뒤에 JSON을 열 수 있습니다');
+
+      return;
+    }
+
+    setJsonOpen(true);
+  }
+
+  function reload(): void {
+    setSelected(undefined);
+    setShownId(undefined);
+    setRefusal(undefined);
+    setPreview(undefined);
+    glide();
+    load();
+  }
+
   function save(): void {
     const sent = { ...draft!, name: draft!.name.trim() };
 
@@ -341,6 +374,10 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
             variant="ghost"
           >
             <Redo2 aria-hidden className="size-4" />
+          </Button>
+          <Button onClick={openJson} variant="ghost">
+            <Braces aria-hidden className="size-4" />
+            JSON
           </Button>
           <Button
             disabled={hasProblems}
@@ -452,6 +489,16 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
         onCloseAutoFocus={focusAdded}
         onPick={add}
       />
+
+      {isJsonOpen && (
+        <JsonDialog
+          description="저장하면 캔버스를 다시 그리고 실행 취소 기록을 비웁니다. id와 schemaVersion은 바꿀 수 없습니다."
+          onClose={() => setJsonOpen(false)}
+          onSaved={reload}
+          target={{ kind: 'pipeline', id }}
+          title="파이프라인 JSON"
+        />
+      )}
 
       <PreviewDialog
         onClose={() => setPreview(undefined)}
