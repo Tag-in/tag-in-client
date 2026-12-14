@@ -57,4 +57,5 @@ export interface Library {
   setEnabled(id: string, enabled: boolean): Promise<void>;
   addFolder(folder: string): Promise<void>;
   removeFolder(folder: string): Promise<void>;
+  stoppedByRemoving(folder: string): Promise<string[]>;
 }

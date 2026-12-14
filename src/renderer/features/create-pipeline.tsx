@@ -15,8 +15,11 @@ export function CreatePipeline({ run }: Props) {
     event.preventDefault();
 
     run(async () => {
-      await window.tagIn.createPipeline(name);
-      setName('');
+      const isCreated = await window.tagIn.createPipeline(name);
+
+      if (isCreated) {
+        setName('');
+      }
     });
   }
 

@@ -26,7 +26,8 @@ export function PreviewPanel({ result, onClose }: { result: PreviewResult; onClo
         <h2>
           미리보기{' '}
           <span className="text-xs text-muted-foreground">
-            파일 {total}개{total > files.length && ` 중 ${files.length}개`}, 바뀌는 파일 없음
+            파일 {total}개{total > files.length && ` 중 ${files.length}개`}, 실제 파일은 바꾸지
+            않았습니다
           </span>
         </h2>
         <Button aria-label="미리보기 닫기" className="w-8 px-0" onClick={onClose} variant="ghost">
