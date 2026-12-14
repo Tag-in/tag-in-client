@@ -119,8 +119,9 @@ test('감시 폴더를 바꾸면 기존 파일은 확인만 한다', async () =>
 
 test('이전 버전 로그는 기록을 남긴 채 올린다', () => {
   const downgrades = [
-    'DROP TABLE outputs; DROP TABLE files; DROP TABLE watches; PRAGMA user_version = 1;',
-    'DROP TABLE outputs; PRAGMA user_version = 2;',
+    'DROP TABLE queue; DROP TABLE outputs; DROP TABLE files; DROP TABLE watches; PRAGMA user_version = 1;',
+    'DROP TABLE queue; DROP TABLE outputs; PRAGMA user_version = 2;',
+    'DROP TABLE queue; PRAGMA user_version = 3;',
   ];
 
   for (const downgrade of downgrades) {
@@ -138,7 +139,7 @@ test('이전 버전 로그는 기록을 남긴 채 올린다', () => {
     const upgraded = openRunLog(database);
     const file = { key: 'a', size: 1, modifiedAt: 1 };
 
-    assert.equal(upgraded.watchedFolder('p'), undefined);
+    assert.deepEqual(upgraded.queuedItems('p'), []);
     assert.equal(upgraded.isOutput('p', file), false);
     upgraded.close();
 
@@ -149,6 +150,6 @@ test('이전 버전 로그는 기록을 남긴 채 올린다', () => {
     reopened.close();
 
     assert.equal(runs.length, 1);
-    assert.equal(version?.user_version, 3);
+    assert.equal(version?.user_version, 4);
   }
 });

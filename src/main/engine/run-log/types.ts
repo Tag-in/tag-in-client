@@ -45,7 +45,15 @@ export interface StepRecord {
   status: StoredStatus;
 }
 
+export interface QueuedItem {
+  path: string;
+  pipeline: string;
+}
+
 export interface RunLog {
+  saveQueued(pipelineId: string, item: QueuedItem): void;
+  queuedItems(pipelineId: string): QueuedItem[];
+  dropQueued(pipelineId: string, path: string, seen?: SeenFile): void;
   startRun(pipelineId: string, sourcePath: string, source?: SeenFile): number;
   hasSeen(pipelineId: string, file: SeenFile): boolean;
   watchedFolder(pipelineId: string): string | undefined;
