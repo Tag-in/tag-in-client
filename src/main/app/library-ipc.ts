@@ -2,6 +2,8 @@ import { app, BrowserWindow, ipcMain, nativeTheme, shell } from 'electron';
 import { z } from 'zod';
 import {
   FOLDER_ADD_CHANNEL,
+  JSON_READ_CHANNEL,
+  JSON_SAVE_CHANNEL,
   FOLDER_REMOVE_CHANNEL,
   NODE_FOLDER_CHOOSE_CHANNEL,
   PIPELINE_APPROVE_CHANNEL,
@@ -36,6 +38,7 @@ import {
   confirmCommands,
   confirmFolderRemoval,
   confirmInterpreter,
+  confirmJsonChange,
   confirmProgramRemoval,
   confirmRemoval,
   confirmWatchFolder,
@@ -52,6 +55,15 @@ const ID = z.string().min(1);
 const PIPELINE = z.record(z.string(), z.unknown());
 
 const PREVIEW_LIMIT = 100;
+
+const JSON_TARGET = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('pipeline'), id: ID }),
+  z.strictObject({ kind: z.literal('broken'), index: z.int().min(0) }),
+  z.strictObject({ kind: z.literal('settings') }),
+  z.strictObject({ kind: z.literal('programs') }),
+]);
+
+const JSON_TEXT = z.string().max(1_000_000);
 
 const PREFERENCES = z
   .strictObject({
@@ -256,6 +268,38 @@ export async function registerLibrary(): Promise<Registered> {
 
     await monitoring.sync();
   });
+
+  handle(ipcMain, JSON_READ_CHANNEL, z.tuple([JSON_TARGET]), (target) => library.readJson(target));
+
+  handle(
+    ipcMain,
+    JSON_SAVE_CHANNEL,
+    z.tuple([JSON_TARGET, JSON_TEXT, JSON_TEXT]),
+    async (target, base, text) => {
+      const { needs, commit } = await library.prepareJson(target, base, text, pickedFolders);
+      const asks = [needs.folders, needs.enabled, needs.programs].some((list) => list.length > 0);
+
+      if (asks && !(await confirmJsonChange(needs))) {
+        return false;
+      }
+
+      const disabled = await commit();
+
+      for (const id of disabled) {
+        await monitoring.disable(id);
+      }
+
+      if (target.kind === 'pipeline' || target.kind === 'broken') {
+        const { id } = parsePipeline(JSON.parse(text));
+
+        await requestApproval(id).catch((error: unknown) => console.error(error));
+      }
+
+      await monitoring.sync();
+
+      return true;
+    },
+  );
 
   handle(ipcMain, FOLDER_ADD_CHANNEL, z.tuple([]), async () => {
     const folder = await chooseFolder('허용할 폴더 선택');

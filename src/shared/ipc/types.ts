@@ -18,6 +18,12 @@ export interface PreviewResult {
   files: FilePreview[];
 }
 
+export type JsonTarget =
+  | { kind: 'pipeline'; id: string }
+  | { kind: 'broken'; index: number }
+  | { kind: 'settings' }
+  | { kind: 'programs' };
+
 export interface AppInfo {
   platform: string;
   appVersion: string;
@@ -166,6 +172,8 @@ export interface TagInApi {
   removePipeline(id: string): Promise<void>;
   setPipelineEnabled(id: string, enabled: boolean): Promise<void>;
   approvePipeline(id: string): Promise<void>;
+  readJson(target: JsonTarget): Promise<string>;
+  saveJson(target: JsonTarget, base: string, text: string): Promise<boolean>;
   addFolder(): Promise<void>;
   removeFolder(folder: string): Promise<void>;
   addProgram(): Promise<void>;

@@ -6,7 +6,7 @@ import { codeOf } from '../safe-fs/index.ts';
 import { EMPTY_PREFERENCES, STORED_PREFERENCES } from './preferences.ts';
 import type { LibraryState, Settings } from './types.ts';
 
-const SETTINGS = z.strictObject({
+export const SETTINGS = z.strictObject({
   schemaVersion: z.literal(1),
   allowedFolders: z.array(z.string()),
   enabledPipelines: z.array(z.string()),

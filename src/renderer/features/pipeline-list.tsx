@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, SearchX, Workflow } from 'lucide-react';
+import { Braces, Plus, SearchX, Workflow } from 'lucide-react';
 import type { Snapshot } from '../../shared/ipc/index.ts';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,6 +7,7 @@ import { Empty } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { CreatePipeline } from './create-pipeline.tsx';
+import { JsonDialog } from './json/json-dialog.tsx';
 import { PipelineCard } from './pipeline-card.tsx';
 import { lastRunTimes, sortByRecent, type PipelineSort } from './pipeline-sort.ts';
 import { PIPELINE_STATES, pipelineState } from './pipeline-status.ts';
@@ -37,6 +38,7 @@ function toSort(value: string | null): PipelineSort {
 export function PipelineList({ snapshot, run, onEdit, onShowHistory }: Props) {
   const { pipelines, brokenFiles } = snapshot;
   const [query, setQuery] = useState('');
+  const [fixing, setFixing] = useState<number>();
   const [state, setState] = useState('');
   const [order, setOrder] = useState(() => ({
     sort: toSort(localStorage.getItem(SORT_KEY)),
@@ -133,17 +135,35 @@ export function PipelineList({ snapshot, run, onEdit, onShowHistory }: Props) {
           <CardHeader>
             <CardTitle className="text-destructive">읽지 못한 파이프라인 파일</CardTitle>
             <CardDescription>
-              파일은 바꾸지 않았습니다. 내용을 고치고 앱을 다시 켜 주세요.
+              파일은 바꾸지 않았습니다. 고치면 원본은 .bak 파일로 남고, 파이프라인은 꺼진 상태로
+              돌아옵니다.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <ul className="font-mono text-xs">
-              {brokenFiles.map(({ file, reason }) => (
-                <li key={file}>{reason.includes(file) ? reason : `${file}: ${reason}`}</li>
+            <ul className="flex flex-col gap-2">
+              {brokenFiles.map(({ file, reason }, index) => (
+                <li key={file} className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="min-w-0 font-mono text-xs wrap-anywhere">
+                    {reason.includes(file) ? reason : `${file}: ${reason}`}
+                  </span>
+                  <Button onClick={() => setFixing(index)} size="sm" variant="outline">
+                    <Braces aria-hidden />
+                    JSON으로 고치기
+                  </Button>
+                </li>
               ))}
             </ul>
           </CardContent>
         </Card>
+      )}
+
+      {fixing !== undefined && (
+        <JsonDialog
+          description={brokenFiles[fixing]?.reason ?? ''}
+          onClose={() => setFixing(undefined)}
+          target={{ kind: 'broken', index: fixing }}
+          title="파이프라인 파일 고치기"
+        />
       )}
     </section>
   );

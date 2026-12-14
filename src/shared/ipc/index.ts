@@ -4,6 +4,7 @@ export type {
   Activity,
   AppInfo,
   FilePreview,
+  JsonTarget,
   LoginItem,
   Preferences,
   PreferencesChange,

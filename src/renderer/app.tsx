@@ -123,7 +123,7 @@ export function App() {
 
           {snapshot?.settingsError !== undefined && (
             <p role="alert" className="border-b border-border px-4 py-2 text-destructive">
-              설정 파일을 읽지 못했습니다. 파일을 고치고 앱을 다시 켜 주세요. (
+              설정 파일을 읽지 못했습니다. 설정 화면의 "설정 JSON 편집"으로 고쳐 주세요. (
               {snapshot.settingsError})
             </p>
           )}
