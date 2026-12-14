@@ -1,3 +1,4 @@
+import { parse } from 'node:path';
 import { regexPattern, wildcardPattern } from '../../../shared/condition/index.ts';
 import type { FileFacts, MatchRule, Rule } from './types.ts';
 
@@ -32,7 +33,10 @@ function matchName({ cmp, value }: MatchRule, name: string): boolean {
   const text = value as string;
   const pattern = cmp === 'regex' ? regexPattern(text) : wildcardPattern(text);
 
-  return pattern.test(name.normalize('NFC'));
+  const fullName = name.normalize('NFC');
+  const stem = parse(fullName).name;
+
+  return pattern.test(fullName) || pattern.test(stem);
 }
 
 function matchExtension({ value }: MatchRule, extension: string): boolean {

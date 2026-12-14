@@ -31,7 +31,7 @@ type Rule =
 
 | `field` | `cmp` | `value` |
 | --- | --- | --- |
-| `name` | `wildcard`, `regex` | 패턴. 확장자를 포함한 전체 파일 이름과 비교한다 |
+| `name` | `wildcard`, `regex` | 패턴. 전체 파일 이름이나 확장자를 뺀 이름 중 하나라도 맞으면 참이다 |
 | `extension` | `is` | 확장자. 앞의 점은 있어도 되고, 빈 문자열은 확장자 없음 |
 | `kind` | `is` | `이미지`, `동영상`, `음악`, `문서`, `압축파일`, `기타` |
 | `size` | `atLeast`, `atMost` | 바이트 |
