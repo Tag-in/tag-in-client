@@ -22,6 +22,8 @@ Electron 프로세스 구성, 보안 설정, 화면, 트레이, 저장소, 패�
 
 ## 개발 방법
 
+3단계까지 창, 보안 설정(SC-8 ~ SC-10), 네 화면, 저장소, 절전 해제 때의 재확인, 중복 실행 막기를 만들었다. 트레이, 자동 시작, 폴더 권한 안내, 패키징, 작업 프로세스는 아직 없다. 지금은 창을 닫으면 앱이 끝나 감시도 멈춘다.
+
 **프로세스 구성**
 
 계층, 상태 흐름, 폴더 구조는 [아키텍처](../architecture.md)를 따른다.
@@ -29,14 +31,14 @@ Electron 프로세스 구성, 보안 설정, 화면, 트레이, 저장소, 패�
 | 프로세스 | 역할 |
 | --- | --- |
 | 메인 | 감시, 대기열, 경로 검사, 승인, 저장소, 트레이, 명령 노드의 `spawn` |
-| 작업 (`utilityProcess`) | 압축, 해시, PDF 추출, 이미지 처리 |
+| 작업 (`utilityProcess`, 아직 없음) | 해시, PDF 추출, 이미지 처리. ZIP은 메인에서 비동기로 처리한다 |
 | 렌더러 (React) | 화면만 담당. 파일과 프로그램에 직접 접근하지 않음 |
 
 실행 엔진은 Electron에 의존하지 않는 모듈로 만든다. 1단계의 "화면 없이 동작 검증"과 자동 테스트를 Node만으로 하기 위해서다. 휴지통·알림처럼 Electron이 필요한 기능은 주입한다.
 
 **보안 (SC-8 ~ SC-10)**
 - 창 생성 함수를 하나만 두고 세 설정을 고정한다.
-- preload는 `ipcRenderer`를 그대로 내보내지 않고 기능별 함수만 노출한다. 예: `pipelines.save(data)`, `runs.cancel(id)`.
+- preload는 `ipcRenderer`를 그대로 내보내지 않고 기능별 함수만 노출한다. 예: `savePipeline(data)`, `cancelQueued(jobId)`.
 - 메인의 IPC 등록 함수가 발신 프레임을 확인하고 `zod`로 인자를 검증한다. 검증 스키마 없이는 등록할 수 없게 한다.
 - CSP는 `default-src 'self'`에서 시작한다. 새 창 열기와 외부 주소 이동은 막는다.
 
@@ -50,7 +52,7 @@ Electron 프로세스 구성, 보안 설정, 화면, 트레이, 저장소, 패�
 - 자동 시작은 `app.setLoginItemSettings`를 쓴다. 중복 실행은 `requestSingleInstanceLock`으로 막는다.
 
 **저장소**
-- `userData` 아래에 `pipelines/*.json`, `settings.json`, `logs.db`, `tmp/`를 둔다.
+- `userData` 아래에 `pipelines/*.json`, `settings.json`, `logs.db`를 둔다.
 - `settings.json`은 `{ schemaVersion: 1, allowedFolders, enabledPipelines }`다. 모르는 필드는 거부한다.
 - 두 파일 모두 옆의 `.tmp` 파일에 쓰고 `fsync`한 뒤 이름을 바꾼다. 읽지 못하는 파일은 덮어쓰지 않고 화면에 알린다.
 - 파이프라인 삭제는 파일을 휴지통으로 보낸다.
@@ -75,7 +77,7 @@ Electron 프로세스 구성, 보안 설정, 화면, 트레이, 저장소, 패�
 ## 확인할 것
 
 - [ ] 창을 닫은 뒤에도 감시가 계속되고 렌더러 프로세스가 사라진다
-- [ ] 잘못된 인자나 다른 프레임에서 온 IPC가 거부된다
+- [x] 잘못된 인자나 다른 프레임에서 온 IPC가 거부된다
 - [ ] 큰 파일을 압축하는 동안 화면 조작이 멈추지 않는다
 - [ ] 두 OS에서 설치 → 자동 시작 → 감시 → 종료가 동작한다
 
