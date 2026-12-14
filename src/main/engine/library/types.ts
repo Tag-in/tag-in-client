@@ -1,0 +1,47 @@
+import type { Snapshot } from '../../../shared/ipc/index.ts';
+import type { Pipeline } from '../pipeline/index.ts';
+import type { Trash } from '../safe-fs/index.ts';
+
+export interface Settings {
+  schemaVersion: 1;
+  allowedFolders: string[];
+  enabledPipelines: string[];
+}
+
+export interface Entry {
+  file: string;
+  pipeline: Pipeline;
+}
+
+export interface BrokenFile {
+  file: string;
+  reason: string;
+}
+
+export interface LibraryState {
+  entries: Entry[];
+  brokenFiles: BrokenFile[];
+  settings: Settings;
+  settingsError?: string;
+}
+
+export type LibraryAction =
+  | { type: 'pipelineAdded'; entry: Entry }
+  | { type: 'pipelineRemoved'; id: string }
+  | { type: 'settingsSaved'; settings: Settings };
+
+export interface LibraryOptions {
+  dataDir: string;
+  trash: Trash;
+  onChange?: (snapshot: Snapshot) => void;
+}
+
+export interface Library {
+  snapshot(): Promise<Snapshot>;
+  create(name: string, folder: string): Promise<void>;
+  duplicate(id: string): Promise<void>;
+  remove(id: string): Promise<void>;
+  setEnabled(id: string, enabled: boolean): Promise<void>;
+  addFolder(folder: string): Promise<void>;
+  removeFolder(folder: string): Promise<void>;
+}

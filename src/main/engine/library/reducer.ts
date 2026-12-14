@@ -1,0 +1,15 @@
+import type { LibraryAction, LibraryState } from './types.ts';
+
+export function reduce(state: LibraryState, action: LibraryAction): LibraryState {
+  if (action.type === 'pipelineAdded') {
+    return { ...state, entries: [...state.entries, action.entry] };
+  }
+
+  if (action.type === 'pipelineRemoved') {
+    const entries = state.entries.filter((entry) => entry.pipeline.id !== action.id);
+
+    return { ...state, entries };
+  }
+
+  return { ...state, settings: action.settings };
+}

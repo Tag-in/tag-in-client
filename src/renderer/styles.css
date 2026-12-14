@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
 
 :root {
   color-scheme: light dark;
@@ -82,14 +84,15 @@
   --radius-md: calc(var(--radius) - 4px);
   --radius-lg: var(--radius);
 
-  --font-sans: 'Geist', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-  --font-mono: 'Geist Mono', ui-monospace, monospace;
+  --font-sans: 'Geist Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
 }
 
 @layer base {
   body {
     background: var(--background);
     color: var(--foreground);
+    font-family: var(--font-sans);
     font-size: 14px;
   }
 }

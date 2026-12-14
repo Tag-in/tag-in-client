@@ -5,6 +5,30 @@ export interface AppInfo {
   sqliteVersion: string;
 }
 
+export interface PipelineSummary {
+  id: string;
+  name: string;
+  watchFolder: string;
+  enabled: boolean;
+  missingFolders: string[];
+}
+
+export interface Snapshot {
+  version: number;
+  pipelines: PipelineSummary[];
+  brokenFiles: { file: string; reason: string }[];
+  allowedFolders: string[];
+  settingsError?: string;
+}
+
 export interface TagInApi {
   appInfo(): Promise<AppInfo>;
+  snapshot(): Promise<Snapshot>;
+  onSnapshot(listener: (snapshot: Snapshot) => void): void;
+  createPipeline(name: string): Promise<void>;
+  duplicatePipeline(id: string): Promise<void>;
+  removePipeline(id: string): Promise<void>;
+  setPipelineEnabled(id: string, enabled: boolean): Promise<void>;
+  addFolder(): Promise<void>;
+  removeFolder(folder: string): Promise<void>;
 }

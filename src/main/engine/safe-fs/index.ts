@@ -6,3 +6,4 @@ export { numberedPath } from './reserve.ts';
 export { codeOf, isLockError } from './retry.ts';
 export { trashFile } from './trash.ts';
 export type { Candidate, OnPlace, Trash } from './types.ts';
+export { writeAtomic } from './write.ts';
