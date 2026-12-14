@@ -1,5 +1,7 @@
 import type { RunFilter } from '../../../shared/ipc/index.ts';
 
+import type { RunStats } from '../../../shared/ipc/index.ts';
+
 export type RunStatus = 'succeeded' | 'failed';
 
 export interface StepStart {
@@ -83,5 +85,6 @@ export interface RunLog {
   lastRun(pipelineId: string): LastRun | undefined;
   markStepUndone(step: StepRecord, restoredPath?: string): void;
   markRunUndone(runId: number): void;
+  stats(days: number, now?: Date): RunStats;
   close(): void;
 }

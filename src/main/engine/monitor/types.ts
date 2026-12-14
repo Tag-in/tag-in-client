@@ -3,6 +3,7 @@ import type {
   QueuedJob,
   RunFilter,
   RunItem,
+  RunStats,
   StepItem,
   UndoOutcome,
 } from '../../../shared/ipc/index.ts';
@@ -42,6 +43,7 @@ export interface Monitor {
   cancel(jobId: number): Promise<void>;
   history(limit: number, filter?: RunFilter): RunItem[];
   steps(runId: number): StepItem[];
+  stats(days: number): RunStats;
   retry(
     runId: number,
     pipelineOf: (pipelineId: string) => Promise<Pipeline>,

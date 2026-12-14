@@ -6,6 +6,8 @@ import {
   RUN_FILES_CHANNEL,
   RUN_LIST_CHANNEL,
   RUN_RETRY_CHANNEL,
+  RUN_STATS_CHANNEL,
+  MONITOR_PAUSE_CHANNEL,
   RUN_STEPS_CHANNEL,
   RUN_UNDO_CHANNEL,
   RUN_REVEAL_CHANNEL,
@@ -43,6 +45,14 @@ export function registerRuns(library: Library, monitoring: Monitoring): void {
 
   handle(ipcMain, RUN_STEPS_CHANNEL, z.tuple([NUMBER_ID]), (runId) =>
     monitoring.runs().steps(runId),
+  );
+
+  handle(ipcMain, RUN_STATS_CHANNEL, z.tuple([z.literal([7, 30, 90])]), (days) =>
+    monitoring.runs().stats(days),
+  );
+
+  handle(ipcMain, MONITOR_PAUSE_CHANNEL, z.tuple([z.boolean()]), (paused) =>
+    monitoring.setPaused(paused),
   );
 
   handle(ipcMain, RUN_FILES_CHANNEL, z.tuple([PIPELINE_ID, PATHS]), (pipelineId, paths) =>

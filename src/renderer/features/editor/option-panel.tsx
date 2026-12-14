@@ -28,7 +28,7 @@ export function OptionPanel({ pipeline, programs, selected, onChange, run }: Pro
 
   return (
     <div key={id} className="flex flex-col gap-4 p-3">
-      <h2>
+      <h2 className="font-semibold">
         {label} <span className="font-mono text-xs text-muted-foreground">{id}</span>
       </h2>
 
@@ -45,33 +45,32 @@ export function OptionPanel({ pipeline, programs, selected, onChange, run }: Pro
 
       {outputs.map((port) => {
         const edge = pipeline.edges.find(({ from, fromPort }) => from === id && fromPort === port);
+        const title = outputs.length > 1 ? `${PORT_LABELS[port]}일 때 다음 단계` : '다음 단계';
 
         return (
-          <label key={port} className="flex flex-col gap-1">
-            {outputs.length > 1 ? `${PORT_LABELS[port]}일 때 다음 단계` : '다음 단계'}
+          <div key={port} className="flex flex-col gap-2">
+            <span className="font-medium">{title}</span>
             <Select
-              onChange={(event) => {
-                const to = event.target.value;
-
+              aria-label={title}
+              className="w-full"
+              onValueChange={(to) => {
                 onChange((current) => {
                   return to === '' ? disconnect(current, id, port) : connect(current, id, port, to);
                 });
               }}
-              value={edge?.to ?? ''}
-            >
-              <option value="">연결 없음</option>
-              {targets.map((target) => {
-                const problem = reconnectProblem(pipeline, id, port, target.id);
-                const name = `${NODE_TYPES[target.type].label} (${target.id})`;
+              options={[
+                { value: '', label: '연결 없음' },
+                ...targets.map((target) => {
+                  const problem = reconnectProblem(pipeline, id, port, target.id);
+                  const name = `${NODE_TYPES[target.type].label} (${target.id})`;
+                  const label = problem === undefined ? name : `${name}: ${problem}`;
 
-                return (
-                  <option key={target.id} disabled={problem !== undefined} value={target.id}>
-                    {problem === undefined ? name : `${name}: ${problem}`}
-                  </option>
-                );
-              })}
-            </Select>
-          </label>
+                  return { value: target.id, label, disabled: problem !== undefined };
+                }),
+              ]}
+              value={edge?.to ?? ''}
+            />
+          </div>
         );
       })}
 

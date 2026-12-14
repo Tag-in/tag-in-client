@@ -17,6 +17,7 @@ export interface Monitoring {
   disable(pipelineId: string): Promise<void>;
   isPaused(): boolean;
   setPaused(paused: boolean): Promise<void>;
+  onPauseChange(listener: () => void): void;
   queued(): QueuedJob[];
   runs(): Monitor;
   resultPath(runId: number): Promise<string>;
@@ -55,6 +56,7 @@ function unavailable(error: string): Monitoring {
     disable: async () => undefined,
     isPaused: () => false,
     setPaused: async () => undefined,
+    onPauseChange: () => undefined,
     queued: () => [],
     runs: refuse,
     resultPath: async () => refuse(),
@@ -74,6 +76,7 @@ export async function openMonitoring(dataDir: string): Promise<Monitoring> {
   let library: Library | undefined;
   let refreshing = false;
   let paused = false;
+  const pauseListeners = new Set<() => void>();
 
   function scheduleRefresh(): void {
     if (refreshing) {
@@ -139,7 +142,15 @@ export async function openMonitoring(dataDir: string): Promise<Monitoring> {
       paused = next;
       scheduleRefresh();
 
+      for (const listener of pauseListeners) {
+        listener();
+      }
+
       await sync();
+    },
+
+    onPauseChange: (listener) => {
+      pauseListeners.add(listener);
     },
 
     queued: () => monitor.queued(),

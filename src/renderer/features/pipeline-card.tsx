@@ -1,0 +1,214 @@
+import {
+  ChevronRight,
+  Copy,
+  Ellipsis,
+  File as FileIcon,
+  Folder,
+  Pencil,
+  Trash2,
+} from 'lucide-react';
+import type { PipelineSummary } from '../../shared/ipc/index.ts';
+import { NODE_TYPES } from '../../shared/pipeline/index.ts';
+import { PathText } from '@/components/path-text';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Switch } from '@/components/ui/switch';
+import { cn } from '@/lib/utils';
+import { NODE_ICONS } from './editor/node-style.ts';
+import { useFileDrop } from './file-drop.ts';
+import { StatusBadge } from './history/status-badge.tsx';
+import { STATUSES } from './history/status.ts';
+import { PIPELINE_STATES, pipelineState } from './pipeline-status.ts';
+
+interface Props {
+  pipeline: PipelineSummary;
+  run: (command: () => Promise<void>) => void;
+  onEdit: (id: string) => void;
+  onShowHistory: (id: string) => void;
+}
+
+const SHORT_TIME: Intl.DateTimeFormatOptions = {
+  month: 'numeric',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+};
+
+function NodeFlow({ nodeTypes }: { nodeTypes: string[] }) {
+  return (
+    <ol aria-label="처리 순서" className="flex flex-wrap items-center gap-1">
+      {nodeTypes.map((type, index) => {
+        const Icon = NODE_ICONS[type];
+        const label = NODE_TYPES[type].label;
+
+        return (
+          <li key={`${type}-${index}`} className="flex items-center gap-1">
+            {index > 0 && <ChevronRight aria-hidden className="size-3 text-muted-foreground" />}
+            <span
+              className="flex size-7 items-center justify-center rounded-lg border bg-muted text-muted-foreground"
+              title={label}
+            >
+              <Icon aria-hidden className="size-4" />
+              <span className="sr-only">{label}</span>
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function CardMenu({ pipeline, run, onEdit }: Omit<Props, 'onShowHistory'>) {
+  const { id, name, watchFolder, missingFolders } = pipeline;
+  const needsSetup = missingFolders.length > 0;
+
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <Button aria-label={`${name} 동작`} size="icon-sm" variant="ghost">
+          <Ellipsis aria-hidden />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-44">
+        <DropdownMenuItem onSelect={() => onEdit(id)}>
+          <Pencil aria-hidden />
+          편집
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          disabled={needsSetup}
+          onSelect={() => run(() => window.tagIn.chooseAndRun(id, 'file'))}
+        >
+          <FileIcon aria-hidden />
+          파일 실행…
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          disabled={needsSetup}
+          onSelect={() => run(() => window.tagIn.chooseAndRun(id, 'folder'))}
+        >
+          <Folder aria-hidden />
+          폴더 실행…
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => run(() => window.tagIn.duplicatePipeline(id))}>
+          <Copy aria-hidden />
+          복제
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => run(() => navigator.clipboard.writeText(watchFolder))}>
+          <Copy aria-hidden />
+          폴더 경로 복사
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() => run(() => window.tagIn.removePipeline(id))}
+          variant="destructive"
+        >
+          <Trash2 aria-hidden />
+          삭제
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+export function PipelineCard({ pipeline, run, onEdit, onShowHistory }: Props) {
+  const { id, name, watchFolder, enabled, missingFolders, nodeTypes, activity } = pipeline;
+  const { isDropTarget, handlers } = useFileDrop(pipeline, run);
+  const needsSetup = missingFolders.length > 0;
+  const otherMissing = missingFolders.filter((folder) => folder !== watchFolder);
+  const lastRun = activity?.lastRun;
+
+  return (
+    <Card
+      className={cn('shadow-xs', isDropTarget && 'bg-muted ring-2 ring-ring')}
+      data-slot="pipeline-card"
+      {...handlers}
+    >
+      <CardHeader>
+        <CardTitle className="min-w-0">
+          <button
+            aria-label={`${name} 편집`}
+            className="block max-w-full truncate rounded-sm text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={() => onEdit(id)}
+            title={name}
+            type="button"
+          >
+            {name}
+          </button>
+        </CardTitle>
+        <CardAction>
+          <CardMenu onEdit={onEdit} pipeline={pipeline} run={run} />
+        </CardAction>
+      </CardHeader>
+
+      <CardContent className="flex flex-1 flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <StatusBadge status={PIPELINE_STATES[pipelineState(pipeline)]} />
+          <Switch
+            aria-label={`${name} 켜기`}
+            checked={enabled}
+            disabled={needsSetup && !enabled}
+            onCheckedChange={(checked) => run(() => window.tagIn.setPipelineEnabled(id, checked))}
+          />
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-1 text-muted-foreground">
+          <PathText path={watchFolder} />
+          {otherMissing.map((folder) => (
+            <PathText key={folder} path={folder} />
+          ))}
+          {needsSetup && (
+            <p className="text-xs text-warning">
+              폴더가 없거나 허용 폴더가 아닙니다. 설정에서 확인해 주세요.
+            </p>
+          )}
+        </div>
+
+        <NodeFlow nodeTypes={nodeTypes} />
+
+        {activity !== undefined && (activity.running || activity.waiting > 0) && (
+          <p className="text-xs text-muted-foreground">
+            {activity.running && '처리 중 '}
+            {activity.waiting > 0 && `대기 ${activity.waiting}`}
+          </p>
+        )}
+        {activity?.problem !== undefined && (
+          <p className="truncate text-xs text-destructive" title={activity.problem}>
+            {activity.problem}
+          </p>
+        )}
+      </CardContent>
+
+      <CardFooter className="justify-between gap-2 py-2">
+        {lastRun === undefined && <span className="text-xs text-muted-foreground">실행 없음</span>}
+        {lastRun !== undefined && (
+          <>
+            <span className="text-xs text-muted-foreground">
+              {new Date(lastRun.startedAt).toLocaleString('ko-KR', SHORT_TIME)}
+            </span>
+            <StatusBadge status={STATUSES[lastRun.status]} />
+          </>
+        )}
+        <Button
+          aria-label={`${name} 실행 기록 보기`}
+          className="ml-auto"
+          onClick={() => onShowHistory(id)}
+          size="sm"
+          variant="ghost"
+        >
+          기록
+        </Button>
+      </CardFooter>
+    </Card>
+  );
+}

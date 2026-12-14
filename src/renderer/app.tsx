@@ -1,47 +1,34 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  History as HistoryIcon,
-  ListChecks,
-  Pause,
-  Settings as SettingsIcon,
-  type LucideIcon,
-} from 'lucide-react';
+import { Monitor, Moon, Pause, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Sidebar, SidebarGroup, SidebarItem } from '@/components/ui/sidebar';
+import { Separator } from '@/components/ui/separator';
+import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { errorMessage } from '@/lib/error';
+import { useTheme, type Theme } from '@/lib/theme';
+import { Dashboard } from './features/dashboard/dashboard.tsx';
 import { Editor } from './features/editor/editor.tsx';
 import { History } from './features/history/history.tsx';
 import { PipelineList } from './features/pipeline-list.tsx';
 import { Settings } from './features/settings.tsx';
+import { AppSidebar } from './features/shell/app-sidebar.tsx';
+import { SearchDialog } from './features/shell/search-dialog.tsx';
+import type { View } from './features/shell/views.ts';
 import { refresh, useSnapshot } from './store.ts';
 
-type View = 'pipelines' | 'history' | 'settings';
-
-interface Group {
-  label: string;
-  views: { id: View; label: string; Icon: LucideIcon }[];
-}
-
-const GROUPS: Group[] = [
-  {
-    label: '작업',
-    views: [
-      { id: 'pipelines', label: '파이프라인', Icon: ListChecks },
-      { id: 'history', label: '실행 기록', Icon: HistoryIcon },
-    ],
-  },
-  { label: '관리', views: [{ id: 'settings', label: '설정', Icon: SettingsIcon }] },
-];
-
-const VIEWS = GROUPS.flatMap((group) => group.views);
+const THEME_BUTTONS: Record<Theme, { label: string; Icon: typeof Sun }> = {
+  light: { label: '밝은 테마', Icon: Sun },
+  dark: { label: '어두운 테마', Icon: Moon },
+  system: { label: '시스템 테마', Icon: Monitor },
+};
 
 export function App() {
   const snapshot = useSnapshot();
-  const [view, setView] = useState<View>('pipelines');
+  const [view, setView] = useState<View>('dashboard');
   const [error, setError] = useState<string>();
   const [editing, setEditing] = useState<string>();
   const [historyPipelineId, setHistoryPipelineId] = useState<string>();
   const isDirty = useRef(false);
+  const { theme, cycle } = useTheme();
 
   const run = useCallback((command: () => Promise<void>) => {
     setError(undefined);
@@ -94,37 +81,40 @@ export function App() {
     run(refresh);
   }
 
-  const title = VIEWS.find(({ id }) => id === view)?.label;
+  function edit(id: string): void {
+    if (!leaveEditor()) {
+      return;
+    }
+
+    setView('pipelines');
+    setEditing(id);
+  }
+
+  const themeButton = THEME_BUTTONS[theme];
 
   return (
-    <div className="flex h-screen flex-col">
-      <header className="flex h-11 shrink-0 items-center gap-2 border-b border-border px-4">
-        <span>Tag-in</span>
-        <span aria-hidden className="text-muted-foreground">
-          /
-        </span>
-        <span className="text-muted-foreground">{title}</span>
-      </header>
+    <SidebarProvider>
+      <AppSidebar onOpen={open} run={run} snapshot={snapshot} view={view} />
 
-      <div className="flex min-h-0 flex-1">
-        <Sidebar>
-          {GROUPS.map((group) => (
-            <SidebarGroup key={group.label} label={group.label}>
-              {group.views.map(({ id, label, Icon }) => (
-                <SidebarItem
-                  key={id}
-                  aria-current={view === id ? 'page' : undefined}
-                  onClick={() => open(id)}
-                >
-                  <Icon aria-hidden />
-                  {label}
-                </SidebarItem>
-              ))}
-            </SidebarGroup>
-          ))}
-        </Sidebar>
+      <SidebarInset>
+        <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b px-4">
+          <div className="flex items-center gap-2">
+            <SidebarTrigger className="-ml-1" />
+            <Separator className="mx-1 h-4 self-center!" orientation="vertical" />
+            <SearchDialog onEdit={edit} onOpenView={open} pipelines={snapshot?.pipelines ?? []} />
+          </div>
+          <Button
+            aria-label={`${themeButton.label}, 눌러서 바꾸기`}
+            onClick={cycle}
+            size="icon-sm"
+            title={themeButton.label}
+            variant="ghost"
+          >
+            <themeButton.Icon aria-hidden />
+          </Button>
+        </header>
 
-        <main className="flex min-w-0 flex-1 flex-col overflow-y-auto">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           {error !== undefined && (
             <p role="alert" className="border-b border-border px-4 py-2 text-destructive">
               {error}
@@ -164,6 +154,10 @@ export function App() {
             </Button>
           )}
 
+          {snapshot !== undefined && view === 'dashboard' && (
+            <Dashboard onEdit={edit} onOpen={open} run={run} snapshot={snapshot} />
+          )}
+
           {snapshot !== undefined && view === 'pipelines' && editing === undefined && (
             <PipelineList
               snapshot={snapshot}
@@ -191,8 +185,8 @@ export function App() {
           {snapshot !== undefined && view === 'settings' && (
             <Settings snapshot={snapshot} run={run} />
           )}
-        </main>
-      </div>
-    </div>
+        </div>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }

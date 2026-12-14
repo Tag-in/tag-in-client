@@ -6,11 +6,8 @@ const ASSETS = join(import.meta.dirname, 'assets');
 
 let tray: Tray | undefined;
 
-export function createTray(monitoring: Monitoring, showWindow: () => void): void {
-  const isMac = process.platform === 'darwin';
-  const iconName = isMac ? 'trayTemplate.png' : 'tray.png';
-  const icon = nativeImage.createFromPath(join(ASSETS, iconName));
-  const menu = Menu.buildFromTemplate([
+function trayMenu(monitoring: Monitoring, showWindow: () => void): Menu {
+  return Menu.buildFromTemplate([
     { label: '열기', click: showWindow },
     {
       label: '감시 일시정지',
@@ -24,10 +21,18 @@ export function createTray(monitoring: Monitoring, showWindow: () => void): void
     { type: 'separator' },
     { label: '종료', click: () => app.quit() },
   ]);
+}
 
+export function createTray(monitoring: Monitoring, showWindow: () => void): void {
+  const isMac = process.platform === 'darwin';
+  const iconName = isMac ? 'trayTemplate.png' : 'tray.png';
+  const icon = nativeImage.createFromPath(join(ASSETS, iconName));
   tray = new Tray(icon);
   tray.setToolTip('Tag-in');
-  tray.setContextMenu(menu);
+  tray.setContextMenu(trayMenu(monitoring, showWindow));
+  monitoring.onPauseChange(() => {
+    tray?.setContextMenu(trayMenu(monitoring, showWindow));
+  });
 
   if (!isMac) {
     tray.on('click', showWindow);

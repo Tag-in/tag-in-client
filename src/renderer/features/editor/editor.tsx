@@ -207,7 +207,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
           </Button>
           <Button
             aria-label="실행 취소"
-            className="w-8 px-0"
+            size="icon"
             disabled={history!.past.length === 0}
             onClick={() => travel(undo)}
             title={`실행 취소 (${SHORTCUTS.undo})`}
@@ -217,7 +217,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
           </Button>
           <Button
             aria-label="다시 실행"
-            className="w-8 px-0"
+            size="icon"
             disabled={history!.future.length === 0}
             onClick={() => travel(redo)}
             title={`다시 실행 (${SHORTCUTS.redo})`}
@@ -228,7 +228,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
           <Button
             aria-label="옵션 패널"
             aria-pressed={isPanelOpen}
-            className="w-8 px-0"
+            size="icon"
             onClick={() => setPanelOpen(!isPanelOpen)}
             variant="ghost"
           >

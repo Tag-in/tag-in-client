@@ -1,10 +1,14 @@
-import { Workflow } from 'lucide-react';
+import { useState } from 'react';
+import { Plus, SearchX, Workflow } from 'lucide-react';
 import type { Snapshot } from '../../shared/ipc/index.ts';
-import { PageHeader } from '@/components/page-header';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Empty } from '@/components/ui/empty';
-import { Table, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { CreatePipeline } from './create-pipeline.tsx';
-import { PipelineRow } from './pipeline-row.tsx';
+import { PipelineCard } from './pipeline-card.tsx';
+import { PIPELINE_STATES, pipelineState } from './pipeline-status.ts';
 
 interface Props {
   snapshot: Snapshot;
@@ -13,72 +17,103 @@ interface Props {
   onShowHistory: (id: string) => void;
 }
 
+const STATE_OPTIONS = [
+  { value: '', label: '모든 상태' },
+  ...Object.entries(PIPELINE_STATES).map(([value, { label }]) => ({ value, label })),
+];
+
 export function PipelineList({ snapshot, run, onEdit, onShowHistory }: Props) {
   const { pipelines, brokenFiles } = snapshot;
+  const [query, setQuery] = useState('');
+  const [state, setState] = useState('');
+
+  const needle = query.trim().toLowerCase();
+  const shown = pipelines.filter((pipeline) => {
+    const isNamed = pipeline.name.toLowerCase().includes(needle);
+    const isInState = state === '' || pipelineState(pipeline) === state;
+
+    return isNamed && isInState;
+  });
 
   return (
-    <section className="flex flex-col">
-      <PageHeader title="파이프라인">
-        <CreatePipeline run={run} />
-      </PageHeader>
+    <section className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 p-4 md:p-6">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">파이프라인</h1>
+          <p className="text-muted-foreground">
+            파일이나 폴더를 카드에 끌어다 놓으면 바로 실행합니다.
+          </p>
+        </div>
+        <CreatePipeline run={run}>
+          <Button>
+            <Plus aria-hidden />새 파이프라인
+          </Button>
+        </CreatePipeline>
+      </div>
+
+      {pipelines.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Input
+            aria-label="파이프라인 이름 검색"
+            className="w-56 max-w-full"
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="이름 검색"
+            type="search"
+            value={query}
+          />
+          <Select
+            aria-label="상태"
+            onValueChange={setState}
+            options={STATE_OPTIONS}
+            value={state}
+          />
+        </div>
+      )}
 
       {pipelines.length === 0 && (
-        <Empty className="border-b border-border" data-testid="empty-pipelines">
+        <Empty className="border" data-testid="empty-pipelines">
           <Workflow aria-hidden />
-          <p className="text-foreground">아직 파이프라인이 없습니다.</p>
-          <p>이름을 적고 감시할 폴더를 골라 만들어 주세요.</p>
+          <p className="font-medium text-foreground">아직 파이프라인이 없습니다.</p>
+          <p>새 파이프라인을 눌러 감시할 폴더를 골라 주세요.</p>
         </Empty>
       )}
 
-      {pipelines.length > 0 && (
-        <div className="overflow-x-auto">
-          <Table className="min-w-xl table-fixed">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-1/5">이름</TableHead>
-                <TableHead>감시 폴더</TableHead>
-                <TableHead className="w-28">상태</TableHead>
-                <TableHead className="w-32">최근 실행</TableHead>
-                <TableHead className="w-16">켜기</TableHead>
-                <TableHead className="w-14">
-                  <span className="sr-only">동작</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <tbody>
-              {pipelines.map((pipeline) => (
-                <PipelineRow
-                  key={pipeline.id}
-                  pipeline={pipeline}
-                  run={run}
-                  onEdit={onEdit}
-                  onShowHistory={onShowHistory}
-                />
-              ))}
-            </tbody>
-          </Table>
-        </div>
+      {pipelines.length > 0 && shown.length === 0 && (
+        <Empty className="border">
+          <SearchX aria-hidden />
+          <p className="font-medium text-foreground">조건에 맞는 파이프라인이 없습니다.</p>
+        </Empty>
       )}
 
-      {pipelines.length > 0 && (
-        <p className="px-4 py-2 text-xs text-muted-foreground">
-          이름을 눌러 편집기에서 액션을 추가해야 파일이 바뀝니다. 파일이나 폴더를 행에 끌어다 놓으면
-          바로 실행합니다.
-        </p>
-      )}
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(18rem,100%),1fr))] gap-4">
+        {shown.map((pipeline) => (
+          <li key={pipeline.id} className="flex *:w-full">
+            <PipelineCard
+              onEdit={onEdit}
+              onShowHistory={onShowHistory}
+              pipeline={pipeline}
+              run={run}
+            />
+          </li>
+        ))}
+      </ul>
 
       {brokenFiles.length > 0 && (
-        <div role="alert" className="flex flex-col gap-1 border-y border-border px-4 py-3">
-          <h2 className="text-destructive">읽지 못한 파이프라인 파일</h2>
-          <p className="text-muted-foreground">
-            파일은 바꾸지 않았습니다. 내용을 고치고 앱을 다시 켜 주세요.
-          </p>
-          <ul className="font-mono text-xs">
-            {brokenFiles.map(({ file, reason }) => (
-              <li key={file}>{reason.includes(file) ? reason : `${file}: ${reason}`}</li>
-            ))}
-          </ul>
-        </div>
+        <Card role="alert">
+          <CardHeader>
+            <CardTitle className="text-destructive">읽지 못한 파이프라인 파일</CardTitle>
+            <CardDescription>
+              파일은 바꾸지 않았습니다. 내용을 고치고 앱을 다시 켜 주세요.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="font-mono text-xs">
+              {brokenFiles.map(({ file, reason }) => (
+                <li key={file}>{reason.includes(file) ? reason : `${file}: ${reason}`}</li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
       )}
     </section>
   );

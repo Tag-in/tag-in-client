@@ -42,7 +42,14 @@ test('목록, 켜짐 상태, 허용 폴더가 다시 열어도 남는다', async
 
   assert.deepEqual(snapshot.allowedFolders, [inbox]);
   assert.deepEqual(snapshot.pipelines, [
-    { id: created.id, name: '정리', watchFolder: inbox, enabled: true, missingFolders: [] },
+    {
+      id: created.id,
+      name: '정리',
+      watchFolder: inbox,
+      enabled: true,
+      nodeTypes: ['watch'],
+      missingFolders: [],
+    },
   ]);
 });
 

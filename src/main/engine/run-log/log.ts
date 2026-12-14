@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { prepareHistory } from './history.ts';
 import { COARSEST_TIMESTAMP_MS } from './same-content.ts';
 import { prepareSchema } from './schema.ts';
+import { prepareStats } from './stats.ts';
 import type {
   QueuedItem,
   RunLog,
@@ -140,7 +141,11 @@ export function openRunLog(databasePath: string): RunLog {
     rememberFile.run(pipelineId, key, size, modifiedAt);
   }
 
+  const stats = prepareStats(db);
+
   return {
+    stats,
+
     saveQueued(pipelineId: string, { path, pipeline }: QueuedItem): void {
       insertQueued.run(pipelineId, path, pipeline);
     },

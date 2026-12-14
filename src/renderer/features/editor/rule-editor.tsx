@@ -46,11 +46,13 @@ function ValueInput({ rule, onChange }: ValueProps) {
 
   if (field === 'kind') {
     return (
-      <Select aria-label="값" onChange={(event) => onChange(event.target.value)} value={value}>
-        {KINDS.map((kind) => (
-          <option key={kind}>{kind}</option>
-        ))}
-      </Select>
+      <Select
+        aria-label="값"
+        className="w-full"
+        onValueChange={onChange}
+        options={KINDS.map((kind) => ({ value: kind, label: kind }))}
+        value={String(value)}
+      />
     );
   }
 
@@ -90,26 +92,21 @@ function MatchEditor({ rule, onChange }: { rule: MatchRule; onChange: (rule: Rul
     <>
       <Select
         aria-label="속성"
-        onChange={(event) => onChange(matchRule(event.target.value as Field))}
+        className="w-full"
+        onValueChange={(field) => onChange(matchRule(field as Field))}
+        options={FIELDS.map((field) => ({ value: field, label: FIELD_LABELS[field] }))}
         value={rule.field}
-      >
-        {FIELDS.map((field) => (
-          <option key={field} value={field}>
-            {FIELD_LABELS[field]}
-          </option>
-        ))}
-      </Select>
+      />
       <Select
         aria-label="비교 방법"
-        onChange={(event) => onChange(matchRule(rule.field, event.target.value as Comparator))}
+        className="w-full"
+        onValueChange={(cmp) => onChange(matchRule(rule.field, cmp as Comparator))}
+        options={comparatorsOf(rule.field).map((cmp) => ({
+          value: cmp,
+          label: COMPARATOR_LABELS[cmp],
+        }))}
         value={rule.cmp}
-      >
-        {comparatorsOf(rule.field).map((cmp) => (
-          <option key={cmp} value={cmp}>
-            {COMPARATOR_LABELS[cmp]}
-          </option>
-        ))}
-      </Select>
+      />
       <ValueInput rule={rule} onChange={(value) => onChange({ ...rule, value })} />
     </>
   );
@@ -123,22 +120,17 @@ interface Props {
 
 export function RuleEditor({ rule, onChange, onRemove }: Props) {
   return (
-    <div className="flex flex-col gap-2 border-l border-border pl-2">
+    <div className="flex flex-col gap-2 rounded-md border bg-muted p-2">
       <div className="flex items-center gap-2">
         <Select
           aria-label="규칙 종류"
           className="flex-1"
-          onChange={(event) => onChange(changeOp(rule, event.target.value as Rule['op']))}
+          onValueChange={(op) => onChange(changeOp(rule, op as Rule['op']))}
+          options={Object.entries(OP_LABELS).map(([op, label]) => ({ value: op, label }))}
           value={rule.op}
-        >
-          {Object.entries(OP_LABELS).map(([op, label]) => (
-            <option key={op} value={op}>
-              {label}
-            </option>
-          ))}
-        </Select>
+        />
         {onRemove !== undefined && (
-          <Button aria-label="규칙 삭제" className="w-8 px-0" onClick={onRemove} variant="ghost">
+          <Button aria-label="규칙 삭제" onClick={onRemove} size="icon-sm" variant="ghost">
             <Trash2 aria-hidden className="size-4" />
           </Button>
         )}
