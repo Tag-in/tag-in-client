@@ -1,7 +1,7 @@
 import { BrowserWindow, dialog, type OpenDialogOptions } from 'electron';
 import { parseArguments } from '../../shared/command/index.ts';
 import type { RunTarget } from '../../shared/ipc/index.ts';
-import type { PendingCommand } from '../engine/library/index.ts';
+import type { JsonNeeds, PendingCommand } from '../engine/library/index.ts';
 import { isInterpreter } from '../engine/program/index.ts';
 
 export async function chooseFolder(title: string): Promise<string | undefined> {
@@ -191,6 +191,49 @@ export async function confirmCommands(commands: readonly PendingCommand[]): Prom
     message: `명령 ${commands.length}개의 실행을 승인할까요?`,
     detail: `승인한 명령은 파일이 들어올 때마다 확인 없이 실행됩니다. 프로그램은 허용 폴더 밖의 파일도 바꿀 수 있습니다.\n\n${described.join('\n\n')}`,
     buttons: ['승인하지 않기', '승인'],
+    defaultId: 0,
+    cancelId: 0,
+  });
+
+  return response === 1;
+}
+
+export async function confirmJsonChange(needs: JsonNeeds): Promise<boolean> {
+  const { folders, enabled, programs } = needs;
+  const hasInterpreter = programs.some((program) => program.isInterpreter);
+  const sections: string[] = [];
+
+  if (folders.length > 0) {
+    const lines = folders.map(({ written, actual }) => {
+      return written === actual ? actual : `${written} → ${actual}`;
+    });
+
+    sections.push(['파이프라인이 파일을 바꿀 수 있게 되는 폴더:', ...lines].join('\n'));
+  }
+
+  if (enabled.length > 0) {
+    sections.push(['켜지는 파이프라인:', ...enabled].join('\n'));
+  }
+
+  if (programs.length > 0) {
+    const lines = programs.map(({ path, isInterpreter: isShell }) => {
+      return isShell ? `${path} (셸·인터프리터)` : path;
+    });
+
+    sections.push(['새로 등록하는 프로그램:', ...lines].join('\n'));
+  }
+
+  if (hasInterpreter) {
+    sections.push(
+      '경고: 셸·인터프리터는 인자로 받은 내용을 코드로 실행할 수 있습니다. 컴퓨터의 파일이 지워지거나 바뀔 수 있습니다.',
+    );
+  }
+
+  const { response } = await dialog.showMessageBox({
+    type: 'warning',
+    message: 'JSON 변경을 저장할까요?',
+    detail: sections.join('\n\n'),
+    buttons: ['취소', hasInterpreter ? '위험을 알고 저장' : '허용하고 저장'],
     defaultId: 0,
     cancelId: 0,
   });

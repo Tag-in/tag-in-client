@@ -6,7 +6,9 @@ import { parsePipeline, type Pipeline } from '../pipeline/index.ts';
 import { ApprovalError, approvalHash, inspectProgram, type Program } from '../program/index.ts';
 import { assertDirectory, writeAtomic } from '../safe-fs/index.ts';
 import { commandsOf } from './commands.ts';
+import { openJsonEditor } from './json-edit.ts';
 import { loadState } from './load.ts';
+import { assertNewName, toText } from './text.ts';
 import {
   mergePreferences,
   resolvePreferences,
@@ -24,22 +26,6 @@ import type {
   PendingCommand,
   Settings,
 } from './types.ts';
-
-const NAME_LIMIT = 100;
-
-function toText(value: unknown): string {
-  return `${JSON.stringify(value, null, 2)}\n`;
-}
-
-function assertNewName(name: string): void {
-  if (name === '') {
-    throw new Error('파이프라인 이름을 입력해 주세요');
-  }
-
-  if (name.length > NAME_LIMIT) {
-    throw new Error(`파이프라인 이름은 ${NAME_LIMIT}자까지 쓸 수 있습니다`);
-  }
-}
 
 export async function openLibrary(options: LibraryOptions): Promise<Library> {
   const { dataDir, trash, onChange, activityOf, queueOf, isPaused, monitorError } = options;
@@ -242,7 +228,42 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
     dispatch({ type: 'pipelineAdded', entry: { file, pipeline } });
   }
 
+  const editor = openJsonEditor({
+    settingsPath,
+    programsPath,
+    earlierFolders,
+    current: () => state,
+    dispatch,
+    find,
+    authorize,
+  });
+
   return {
+    readJson: (target) => serial(() => editor.read(target)),
+
+    prepareJson: async (target, base, text, pickedFolders) => {
+      const plan = () => editor.plan(target, base, text, pickedFolders);
+      const { needs } = await serial(plan);
+
+      async function commit(): Promise<string[]> {
+        return serial(async () => {
+          const again = await plan();
+
+          if (JSON.stringify(again.needs) !== JSON.stringify(needs)) {
+            throw new Error('확인하는 사이에 내용이 바뀌었습니다. 다시 저장해 주세요');
+          }
+
+          const disabled = await again.write();
+
+          await notify();
+
+          return disabled;
+        });
+      }
+
+      return { needs, commit };
+    },
+
     snapshot: () => serial(nextSnapshot),
 
     active: () => serial(active),

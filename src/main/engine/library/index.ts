@@ -1,3 +1,10 @@
 export { openLibrary } from './library.ts';
-export type { ActivePipelines, Library, LibraryOptions, PendingCommand } from './types.ts';
+export type {
+  ActivePipelines,
+  JsonNeeds,
+  Library,
+  LibraryOptions,
+  PendingCommand,
+  PreparedJson,
+} from './types.ts';
 export { DASHBOARD } from './preferences.ts';

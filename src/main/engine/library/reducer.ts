@@ -21,12 +21,21 @@ export function reduce(state: LibraryState, action: LibraryAction): LibraryState
   }
 
   if (action.type === 'programsSaved') {
-    return { ...state, programs: action.programs, approvals: action.approvals };
+    const { programs, approvals } = action;
+
+    return { ...state, programs, approvals, programsError: undefined };
   }
 
   if (action.type === 'preferencesSaved') {
     return { ...state, preferences: action.preferences };
   }
 
-  return { ...state, settings: action.settings };
+  if (action.type === 'brokenFixed') {
+    const { entry } = action;
+    const brokenFiles = state.brokenFiles.filter((broken) => broken.file !== entry.file);
+
+    return { ...state, brokenFiles, entries: [...state.entries, entry] };
+  }
+
+  return { ...state, settings: action.settings, settingsError: undefined };
 }

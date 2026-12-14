@@ -24,6 +24,10 @@ export const PIPELINE_ENABLE_CHANNEL = 'pipelines:set-enabled';
 
 export const PIPELINE_APPROVE_CHANNEL = 'pipelines:approve';
 
+export const JSON_READ_CHANNEL = 'json:read';
+
+export const JSON_SAVE_CHANNEL = 'json:save';
+
 export const FOLDER_ADD_CHANNEL = 'folders:add';
 
 export const FOLDER_REMOVE_CHANNEL = 'folders:remove';

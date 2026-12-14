@@ -1,5 +1,6 @@
 import type {
   Activity,
+  JsonTarget,
   Preferences,
   PreferencesChange,
   QueuedJob,
@@ -45,7 +46,8 @@ export type LibraryAction =
   | { type: 'pipelineRemoved'; id: string }
   | { type: 'settingsSaved'; settings: Settings }
   | { type: 'preferencesSaved'; preferences: StoredPreferences }
-  | { type: 'programsSaved'; programs: Program[]; approvals: string[] };
+  | { type: 'programsSaved'; programs: Program[]; approvals: string[] }
+  | { type: 'brokenFixed'; entry: Entry };
 
 export interface LibraryOptions {
   dataDir: string;
@@ -68,7 +70,30 @@ export interface ActivePipelines {
   allowedFolders: string[];
 }
 
+export interface JsonNeeds {
+  folders: { written: string; actual: string }[];
+  enabled: string[];
+  programs: { path: string; isInterpreter: boolean }[];
+}
+
+export interface JsonPlan {
+  needs: JsonNeeds;
+  write(): Promise<string[]>;
+}
+
+export interface PreparedJson {
+  needs: JsonNeeds;
+  commit(): Promise<string[]>;
+}
+
 export interface Library {
+  readJson(target: JsonTarget): Promise<string>;
+  prepareJson(
+    target: JsonTarget,
+    base: string,
+    text: string,
+    pickedFolders: ReadonlySet<string>,
+  ): Promise<PreparedJson>;
   snapshot(): Promise<Snapshot>;
   active(): Promise<ActivePipelines>;
   refresh(): Promise<void>;
