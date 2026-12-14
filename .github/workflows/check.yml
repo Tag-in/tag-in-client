@@ -3,7 +3,9 @@ name: check
 on:
   push:
     branches: [main, develop, 'feature/**', 'release/**', 'hotfix/**']
+    paths-ignore: ['**.md']
   pull_request:
+    paths-ignore: ['**.md']
 
 permissions:
   contents: read
