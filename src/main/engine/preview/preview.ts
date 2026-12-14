@@ -1,5 +1,13 @@
 import { lstat } from 'node:fs/promises';
-import { actionNodes, type Pipeline } from '../pipeline/index.ts';
+import {
+  conditionOperation,
+  evaluate,
+  readFacts,
+  type Port,
+  type Rule,
+} from '../condition/index.ts';
+import { assertAllowed } from '../path-check/index.ts';
+import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
 import { previewNode } from './step.ts';
 import type { FilePreview, PreviewStep } from './types.ts';
 import { VirtualFiles } from './virtual-files.ts';
@@ -16,12 +24,28 @@ async function assertSource(path: string, files: VirtualFiles): Promise<void> {
   }
 }
 
+async function previewCondition(
+  node: PipelineNode,
+  current: string,
+  original: string,
+  allowedDirs: readonly string[],
+  isCopy: boolean,
+): Promise<Port> {
+  await assertAllowed(current, allowedDirs);
+
+  const facts = await readFacts(current, original);
+  const createdAt = isCopy ? new Date() : facts.createdAt;
+  const isMet = evaluate(node.options.rule as Rule, { ...facts, createdAt });
+
+  return isMet ? 'true' : 'false';
+}
+
 export async function previewPipeline(
   pipeline: Pipeline,
   sourcePaths: readonly string[],
   allowedDirs: readonly string[],
 ): Promise<FilePreview[]> {
-  const nodes = actionNodes(pipeline);
+  const start = firstNode(pipeline);
   const files = new VirtualFiles();
   const previews: FilePreview[] = [];
 
@@ -29,13 +53,26 @@ export async function previewPipeline(
     const steps: PreviewStep[] = [];
     const preview: FilePreview = { source, steps };
     let current = source;
+    let node = start;
+    let isCopy = false;
 
     try {
       await assertSource(source, files);
 
-      for (const node of nodes) {
+      while (node) {
+        if (node.type === 'condition') {
+          const port = await previewCondition(node, current, source, allowedDirs, isCopy);
+
+          steps.push({ operation: conditionOperation(port), to: current });
+          node = nextNode(pipeline, node, port);
+
+          continue;
+        }
+
         current = await previewNode(node, current, source, allowedDirs, files);
+        isCopy = isCopy || node.type === 'copy';
         steps.push({ operation: node.type, to: current });
+        node = nextNode(pipeline, node);
       }
     } catch (error) {
       preview.error = (error as Error).message;

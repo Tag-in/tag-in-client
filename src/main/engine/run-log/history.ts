@@ -9,7 +9,7 @@ const LIST_RUNS = `
     started_at,
     source_path,
     COALESCE(
-      (SELECT to_path FROM steps WHERE run_id = runs.id AND status = 'succeeded' ORDER BY id DESC LIMIT 1),
+      (SELECT to_path FROM steps WHERE run_id = runs.id AND status = 'succeeded' AND to_path IS NOT NULL ORDER BY id DESC LIMIT 1),
       (SELECT from_path FROM steps WHERE run_id = runs.id AND status = 'undone' ORDER BY id LIMIT 1),
       source_path
     ) AS current_path,

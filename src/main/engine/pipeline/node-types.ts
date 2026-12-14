@@ -1,4 +1,5 @@
 import { isAbsolute } from 'node:path';
+import { isRule } from '../condition/index.ts';
 import { isTemplate } from '../template/index.ts';
 import type { Check, NodeType } from './types.ts';
 
@@ -36,6 +37,7 @@ const transfer: NodeType = {
 
 export const NODE_TYPES: Record<string, NodeType> = {
   watch: { trigger: true, outputs: ['out'], required: { folder: isFolder } },
+  condition: { outputs: ['true', 'false'], required: { rule: isRule } },
   rename: { outputs: ['out'], required: { template: isTemplate } },
   move: transfer,
   copy: transfer,

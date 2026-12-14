@@ -36,10 +36,11 @@ interface Pipeline {
 | type | options | 비고 |
 | --- | --- | --- |
 | `watch` | `folder` | 트리거. 파이프라인에 하나만 둔다 |
+| `condition` | `rule` | 출력 `true`, `false`. [조건 노드](condition-node.md) |
 | `rename` | `template` | 확장자는 유지 |
 | `move`, `copy` | `folder`, `subfolder`(선택) | `folder`는 절대 경로, `subfolder`는 상대 경로 |
 
-- 출력 포트 이름은 모든 노드가 `out`이다. `position`은 편집기용이지만 지금도 반드시 적는다.
+- 출력 포트 이름은 조건 노드만 `true`, `false`이고 나머지는 `out`이다. `position`은 편집기용이지만 지금도 반드시 적는다.
 
 파일 이름 앞에 수정일을 붙여 종류별 폴더로 옮기는 예시다. 폴더는 미리 만들어 두고, 실행할 때 두 폴더를 `--allow`로 지정한다. Windows에서는 `"C:\\Users\\me\\inbox"`처럼 `\`를 두 번 적는다.
 
@@ -79,7 +80,7 @@ interface Pipeline {
 - `schemaVersion`을 가장 먼저 확인한다. 새 버전 파일이 '모르는 필드'로 보이지 않게 하기 위해서다.
 - 파일은 UTF-8로만 읽는다. 다른 인코딩은 거부해 경로의 한글이 깨진 채 실행되지 않게 하고, 메모장이 붙이는 BOM은 떼어 낸다.
 - 지금은 모든 선이 파일 하나를 넘긴다. 폴더를 내는 노드가 생기면 포트에 타입(`file`/`folder`)을 붙인다.
-- 확장: 조건 노드는 `outputs`에 포트를 둘 적는다. 새 노드는 `pipeline/node-types.ts`의 `NODE_TYPES`에 항목을 더한다. 선택 필드 추가는 `schemaVersion`을 올리지 않고, 기존 파일이 안 읽히거나 뜻이 달라지는 변경만 올린다.
+- 확장: 새 노드는 `pipeline/node-types.ts`의 `NODE_TYPES`에 항목을 더한다. 선택 필드 추가는 `schemaVersion`을 올리지 않고, 기존 파일이 안 읽히거나 뜻이 달라지는 변경만 올린다.
 - 허용 폴더는 파일에 넣지 않는다. 받은 파일이 스스로 접근 권한을 주면 안 된다.
 - 켜기·끄기 상태(PL-4)와 명령 승인 기록은 이 파일에 넣지 않고 앱 설정에 따로 둔다. 파일을 공유해도 켜짐이나 승인이 따라가지 않는다.
 - 저장은 임시 파일에 쓴 뒤 이름을 바꿔, 도중에 꺼져도 파일이 깨지지 않게 한다.

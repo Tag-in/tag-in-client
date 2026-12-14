@@ -1,4 +1,5 @@
-import { actionNodes, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
+import { conditionPort } from '../condition/index.ts';
+import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
 import {
   describeFile,
   isSameContent,
@@ -27,14 +28,25 @@ function findFailedRun(runId: number, pipelineId: string, log: RunLog): RunRecor
   return run;
 }
 
-function assertSameSteps(finished: readonly StepRecord[], nodes: readonly PipelineNode[]): void {
-  for (const [index, step] of finished.entries()) {
-    const node = nodes[index];
+function followSteps(
+  pipeline: Pipeline,
+  finished: readonly StepRecord[],
+): PipelineNode | undefined {
+  let node = firstNode(pipeline);
 
-    if (node?.id !== step.nodeId || node.type !== step.operation) {
+  for (const step of finished) {
+    const isCondition = node?.type === 'condition';
+    const port = isCondition ? conditionPort(step.operation) : undefined;
+    const isSameKind = isCondition ? port !== undefined : node?.type === step.operation;
+
+    if (!node || node.id !== step.nodeId || !isSameKind) {
       throw new Error(`끝난 단계가 지금 파이프라인과 다릅니다: ${step.nodeId}`);
     }
+
+    node = nextNode(pipeline, node, port);
   }
+
+  return node;
 }
 
 async function assertUnchanged(
@@ -70,11 +82,8 @@ export async function retryRun(
   }
 
   const finished = steps.filter((step) => step.status === 'succeeded');
-  const nodes = actionNodes(snapshot);
-
-  assertSameSteps(finished, nodes);
-
-  const previous = finished.at(-1);
+  const next = followSteps(snapshot, finished);
+  const previous = finished.findLast((step) => step.to !== undefined);
   const path = previous?.to ?? run.sourcePath;
   const lastStep = steps.at(-1);
   const planned = lastStep?.status === 'failed' ? lastStep.to : undefined;
@@ -82,7 +91,5 @@ export async function retryRun(
   await assertUnchanged(path, previous, planned);
   log.resumeRun(runId);
 
-  const remaining = nodes.slice(finished.length);
-
-  return runSteps(snapshot.id, remaining, runId, path, allowedDirs, log);
+  return runSteps(snapshot, next, runId, path, allowedDirs, log);
 }
