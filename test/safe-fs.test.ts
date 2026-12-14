@@ -314,9 +314,23 @@ test('Windows: 잠금이 풀리면 옮기고, 안 풀리면 원본이 남는다'
   const { root, input, output } = folders();
 
   const brief = file(join(input, 'brief.txt'), 'x');
+  const spawnedAt = Date.now();
   const released = await lock(brief, 1000);
+  const lockedAt = Date.now();
 
-  await moveFile(brief, join(output, 'brief.txt'), [root]);
+  released.child.once('exit', () => console.log(`DIAG exit=${Date.now() - lockedAt}`));
+  console.log(`DIAG startup=${lockedAt - spawnedAt}`);
+
+  try {
+    await moveFile(brief, join(output, 'brief.txt'), [root]);
+    console.log(`DIAG moved=${Date.now() - lockedAt}`);
+  } catch (error) {
+    console.log(`DIAG failed=${Date.now() - lockedAt}`);
+    await released.exited;
+
+    throw error;
+  }
+
   await released.exited;
 
   const held = file(join(input, 'held.txt'), 'y');
@@ -344,21 +358,4 @@ test('놓기 전 기록에 실패하면 원본을 두고 확보한 이름을 지
 
   assert.equal(readFileSync(source, 'utf8'), 'data');
   assert.deepEqual(readdirSync(output), []);
-});
-
-test('진단: 잠금 유지 시간', windowsOnly, async () => {
-  const { input } = folders();
-  const probe = file(join(input, 'probe.txt'), 'x');
-
-  for (const attempt of [1, 2, 3]) {
-    const spawnedAt = Date.now();
-    const held = await lock(probe, 1000);
-    const lockedAt = Date.now();
-
-    await held.exited;
-
-    const heldFor = Date.now() - lockedAt;
-
-    console.log(`DIAG ${attempt} startup=${lockedAt - spawnedAt} locked-to-exit=${heldFor}`);
-  }
 });
