@@ -16,9 +16,10 @@ import {
   type Snapshot,
 } from '../../shared/ipc/index.ts';
 import { openLibrary } from '../engine/library/index.ts';
+import { assertAllowed, realpathNative } from '../engine/path-check/index.ts';
 import { parsePipeline } from '../engine/pipeline/index.ts';
 import { listSources, previewPipeline } from '../engine/preview/index.ts';
-import { chooseFolder, confirmRemoval } from './dialogs.ts';
+import { chooseFolder, confirmRemoval, confirmWatchFolder } from './dialogs.ts';
 import { handle } from './ipc.ts';
 import { openMonitoring } from './monitoring.ts';
 import { registerRuns } from './run-ipc.ts';
@@ -60,12 +61,44 @@ export async function registerLibrary(): Promise<void> {
     return library.snapshot();
   });
 
+  async function allowWatchFolder(folder: string): Promise<boolean> {
+    const { allowedFolders } = await library.active();
+    const isAllowed = await assertAllowed(folder, allowedFolders).then(
+      () => true,
+      () => false,
+    );
+
+    if (isAllowed) {
+      return true;
+    }
+
+    const location = await realpathNative(folder);
+    const isConfirmed = await confirmWatchFolder(location);
+
+    if (isConfirmed) {
+      await library.addFolder(location);
+    }
+
+    return isConfirmed;
+  }
+
   handle(ipcMain, PIPELINE_CREATE_CHANNEL, z.tuple([NAME]), async (name) => {
     const folder = await chooseFolder('감시할 폴더 선택');
 
-    if (folder !== undefined) {
-      await library.create(name, folder);
+    if (folder === undefined) {
+      return false;
     }
+
+    const isAllowed = await allowWatchFolder(folder);
+
+    if (!isAllowed) {
+      return false;
+    }
+
+    await library.create(name, folder);
+    await monitoring.sync();
+
+    return true;
   });
 
   handle(ipcMain, PIPELINE_DUPLICATE_CHANNEL, z.tuple([ID]), (id) => library.duplicate(id));

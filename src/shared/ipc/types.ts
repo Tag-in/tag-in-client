@@ -87,7 +87,7 @@ export interface TagInApi {
   appInfo(): Promise<AppInfo>;
   snapshot(): Promise<Snapshot>;
   onSnapshot(listener: (snapshot: Snapshot) => void): void;
-  createPipeline(name: string): Promise<void>;
+  createPipeline(name: string): Promise<boolean>;
   duplicatePipeline(id: string): Promise<void>;
   readPipeline(id: string): Promise<Pipeline>;
   savePipeline(pipeline: Pipeline): Promise<void>;

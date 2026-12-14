@@ -36,6 +36,19 @@ export async function confirmAddFolders(folders: readonly string[]): Promise<boo
   return response === 1;
 }
 
+export async function confirmWatchFolder(folder: string): Promise<boolean> {
+  const { response } = await dialog.showMessageBox({
+    type: 'warning',
+    message: '감시 폴더를 허용 목록에 추가할까요?',
+    detail: `허용하면 이 폴더 안의 파일을 파이프라인이 바꿀 수 있습니다.\n\n${folder}`,
+    buttons: ['취소', '허용하고 만들기'],
+    defaultId: 0,
+    cancelId: 0,
+  });
+
+  return response === 1;
+}
+
 export function confirmDiscard(window: BrowserWindow): boolean {
   const response = dialog.showMessageBoxSync(window, {
     type: 'warning',
