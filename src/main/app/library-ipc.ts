@@ -4,6 +4,7 @@ import {
   FOLDER_ADD_CHANNEL,
   FOLDER_REMOVE_CHANNEL,
   NODE_FOLDER_CHOOSE_CHANNEL,
+  PIPELINE_APPROVE_CHANNEL,
   PIPELINE_CREATE_CHANNEL,
   PIPELINE_DUPLICATE_CHANNEL,
   PIPELINE_ENABLE_CHANNEL,
@@ -25,6 +26,7 @@ import { inspectProgram, isInterpreter } from '../engine/program/index.ts';
 import {
   chooseFolder,
   chooseProgram,
+  confirmCommands,
   confirmFolderRemoval,
   confirmInterpreter,
   confirmProgramRemoval,
@@ -94,6 +96,20 @@ export async function registerLibrary(): Promise<Monitoring> {
     return isConfirmed;
   }
 
+  async function requestApproval(pipelineId: string): Promise<void> {
+    const pending = await library.pendingCommands(pipelineId);
+
+    if (pending.length === 0) {
+      return;
+    }
+
+    const isConfirmed = await confirmCommands(pending);
+
+    if (isConfirmed) {
+      await library.approve(pending.map((command) => command.hash));
+    }
+  }
+
   handle(ipcMain, PIPELINE_CREATE_CHANNEL, z.tuple([NAME]), async (name) => {
     const folder = await chooseFolder('감시할 폴더 선택');
 
@@ -119,6 +135,14 @@ export async function registerLibrary(): Promise<Monitoring> {
 
   handle(ipcMain, PIPELINE_SAVE_CHANNEL, z.tuple([PIPELINE]), async (pipeline) => {
     await library.save(pipeline, pickedFolders);
+    await requestApproval(parsePipeline(pipeline).id).catch((error: unknown) =>
+      console.error(error),
+    );
+    await monitoring.sync();
+  });
+
+  handle(ipcMain, PIPELINE_APPROVE_CHANNEL, z.tuple([ID]), async (id) => {
+    await requestApproval(id);
     await monitoring.sync();
   });
 
@@ -207,6 +231,7 @@ export async function registerLibrary(): Promise<Monitoring> {
     }
 
     await library.addProgram(program);
+    await monitoring.sync();
   });
 
   handle(ipcMain, PROGRAM_REMOVE_CHANNEL, z.tuple([ID]), async (id) => {
@@ -217,6 +242,7 @@ export async function registerLibrary(): Promise<Monitoring> {
     }
 
     await library.removeProgram(id);
+    await monitoring.sync();
   });
 
   return monitoring;

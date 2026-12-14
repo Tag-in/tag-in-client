@@ -20,6 +20,8 @@ export const NODE_FOLDER_CHOOSE_CHANNEL = 'folders:choose';
 
 export const PIPELINE_ENABLE_CHANNEL = 'pipelines:set-enabled';
 
+export const PIPELINE_APPROVE_CHANNEL = 'pipelines:approve';
+
 export const FOLDER_ADD_CHANNEL = 'folders:add';
 
 export const FOLDER_REMOVE_CHANNEL = 'folders:remove';

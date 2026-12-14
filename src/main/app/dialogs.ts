@@ -1,5 +1,8 @@
 import { BrowserWindow, dialog, type OpenDialogOptions } from 'electron';
+import { parseArguments } from '../../shared/command/index.ts';
 import type { RunTarget } from '../../shared/ipc/index.ts';
+import type { PendingCommand } from '../engine/library/index.ts';
+import { isInterpreter } from '../engine/program/index.ts';
 
 export async function chooseFolder(title: string): Promise<string | undefined> {
   const options: OpenDialogOptions = { title, properties: ['openDirectory', 'createDirectory'] };
@@ -140,6 +143,41 @@ export async function confirmProgramRemoval(pipelineNames: readonly string[]): P
     message: `파이프라인 ${pipelineNames.length}개의 명령 노드가 이 프로그램을 씁니다.`,
     detail: `${list}\n\n해제하면 다시 등록한 뒤 노드에서 프로그램을 새로 골라야 합니다.`,
     buttons: ['취소', '등록 해제'],
+    defaultId: 0,
+    cancelId: 0,
+  });
+
+  return response === 1;
+}
+
+async function describeCommand({ program, options }: PendingCommand): Promise<string> {
+  const { folder, name, extension } = options;
+  const lines = [`프로그램: ${program.path}`];
+
+  if (await isInterpreter(program.path)) {
+    lines.push('경고: 셸·인터프리터입니다. 인자를 코드로 실행할 수 있습니다.');
+  }
+
+  lines.push('인자:', ...parseArguments(options.arguments).map((argument) => `  ${argument}`));
+
+  if (folder !== undefined) {
+    lines.push(`출력 폴더: ${folder}`);
+  }
+
+  if (name !== undefined && extension !== undefined) {
+    lines.push(`출력 파일: ${name}.${extension}`);
+  }
+
+  return lines.join('\n');
+}
+
+export async function confirmCommands(commands: readonly PendingCommand[]): Promise<boolean> {
+  const described = await Promise.all(commands.map(describeCommand));
+  const { response } = await dialog.showMessageBox({
+    type: 'warning',
+    message: `명령 ${commands.length}개의 실행을 승인할까요?`,
+    detail: `승인한 명령은 파일이 들어올 때마다 확인 없이 실행됩니다. 프로그램은 허용 폴더 밖의 파일도 바꿀 수 있습니다.\n\n${described.join('\n\n')}`,
+    buttons: ['승인하지 않기', '승인'],
     defaultId: 0,
     cancelId: 0,
   });

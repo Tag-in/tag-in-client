@@ -38,6 +38,7 @@ export interface PipelineSummary {
   enabled: boolean;
   nodeTypes: string[];
   missingFolders: string[];
+  commandState?: 'program' | 'approval';
   activity?: Activity;
 }
 
@@ -89,6 +90,8 @@ export interface StepItem {
   to?: string;
   status: 'running' | 'succeeded' | 'failed' | 'undone';
   error?: string;
+  stdout?: string;
+  stderr?: string;
 }
 
 export interface UndoOutcome {
@@ -131,6 +134,7 @@ export interface TagInApi {
   chooseNodeFolder(): Promise<string | undefined>;
   removePipeline(id: string): Promise<void>;
   setPipelineEnabled(id: string, enabled: boolean): Promise<void>;
+  approvePipeline(id: string): Promise<void>;
   addFolder(): Promise<void>;
   removeFolder(folder: string): Promise<void>;
   addProgram(): Promise<void>;

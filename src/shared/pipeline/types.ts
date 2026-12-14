@@ -29,7 +29,8 @@ export type InputKind =
   | 'program'
   | 'arguments'
   | 'outputName'
-  | 'extension';
+  | 'extension'
+  | 'minutes';
 
 export interface OptionField {
   label: string;

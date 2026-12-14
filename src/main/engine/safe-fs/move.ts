@@ -1,7 +1,7 @@
 import { rename } from 'node:fs/promises';
 import { numberedPath, reserve } from './reserve.ts';
 import { codeOf, retry } from './retry.ts';
-import { announce, check, discard, moveAcrossVolumes } from './transfer.ts';
+import { announce, check, checkOutside, discard, moveAcrossVolumes } from './transfer.ts';
 import type { Candidate, OnPlace } from './types.ts';
 
 export async function moveFile(
@@ -15,6 +15,21 @@ export async function moveFile(
 
   await check(source, candidate(0), allowedDirs);
 
+  return relocate(source, candidate, onPlace);
+}
+
+export async function placeFile(
+  source: string,
+  candidate: Candidate,
+  allowedDirs: readonly string[],
+  onPlace?: OnPlace,
+): Promise<string> {
+  await checkOutside(source, candidate(0), allowedDirs);
+
+  return relocate(source, candidate, onPlace);
+}
+
+async function relocate(source: string, candidate: Candidate, onPlace?: OnPlace): Promise<string> {
   const { path, isSource } = await reserve(candidate, source);
 
   if (isSource) {

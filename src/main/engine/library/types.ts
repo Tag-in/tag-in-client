@@ -1,4 +1,5 @@
 import type { Activity, QueuedJob, Snapshot } from '../../../shared/ipc/index.ts';
+import type { AuthorizedProgram, CommandOptions } from '../actions/index.ts';
 import type { Pipeline } from '../pipeline/index.ts';
 import type { InspectedProgram, Program } from '../program/index.ts';
 import type { Trash } from '../safe-fs/index.ts';
@@ -25,6 +26,7 @@ export interface LibraryState {
   settings: Settings;
   settingsError?: string;
   programs: Program[];
+  approvals: string[];
   programsError?: string;
 }
 
@@ -33,7 +35,7 @@ export type LibraryAction =
   | { type: 'pipelineUpdated'; pipeline: Pipeline }
   | { type: 'pipelineRemoved'; id: string }
   | { type: 'settingsSaved'; settings: Settings }
-  | { type: 'programsSaved'; programs: Program[] };
+  | { type: 'programsSaved'; programs: Program[]; approvals: string[] };
 
 export interface LibraryOptions {
   dataDir: string;
@@ -43,6 +45,12 @@ export interface LibraryOptions {
   queueOf?: () => QueuedJob[];
   isPaused?: () => boolean;
   monitorError?: string;
+}
+
+export interface PendingCommand {
+  hash: string;
+  program: Program;
+  options: CommandOptions;
 }
 
 export interface ActivePipelines {
@@ -66,4 +74,7 @@ export interface Library {
   pipelinesUsing(programId: string): Promise<string[]>;
   addProgram(program: InspectedProgram): Promise<void>;
   removeProgram(id: string): Promise<void>;
+  authorize(options: CommandOptions): Promise<AuthorizedProgram>;
+  pendingCommands(pipelineId: string): Promise<PendingCommand[]>;
+  approve(hashes: readonly string[]): Promise<void>;
 }

@@ -1,3 +1,4 @@
+import { refuseCommand, type CommandHost } from '../actions/index.ts';
 import { conditionPort } from '../condition/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
 import {
@@ -8,7 +9,7 @@ import {
   type StepRecord,
 } from '../run-log/index.ts';
 import type { Trash } from '../safe-fs/index.ts';
-import { runSteps } from './run.ts';
+import { authorizeCommands, runSteps } from './run.ts';
 import { refuseTrash } from './trash-step.ts';
 import type { RunResult } from './types.ts';
 
@@ -75,6 +76,7 @@ export async function retryRun(
   allowedDirs: readonly string[],
   log: RunLog,
   trash: Trash = refuseTrash,
+  commands: CommandHost = refuseCommand,
 ): Promise<RunResult> {
   const snapshot = structuredClone(pipeline);
   const run = findFailedRun(runId, snapshot.id, log);
@@ -92,7 +94,8 @@ export async function retryRun(
   const planned = lastStep?.status === 'failed' ? lastStep.to : undefined;
 
   await assertUnchanged(path, previous, planned);
+  await authorizeCommands(snapshot, commands);
   log.resumeRun(runId);
 
-  return runSteps(snapshot, next, runId, path, allowedDirs, log, trash);
+  return runSteps(snapshot, next, runId, path, allowedDirs, log, trash, commands);
 }

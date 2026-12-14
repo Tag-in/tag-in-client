@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { folderOptions } from '../../../shared/pipeline/index.ts';
+import type { AuthorizedProgram, CommandOptions } from '../actions/index.ts';
 import { parsePipeline, type Pipeline } from '../pipeline/index.ts';
-import type { Program } from '../program/index.ts';
+import { ApprovalError, approvalHash, inspectProgram, type Program } from '../program/index.ts';
 import { assertDirectory, writeAtomic } from '../safe-fs/index.ts';
+import { commandsOf } from './commands.ts';
 import { loadState } from './load.ts';
 import { reduce } from './reducer.ts';
 import { buildSnapshot, summarize, summarizePrograms } from './snapshot.ts';
@@ -13,6 +15,7 @@ import type {
   Library,
   LibraryAction,
   LibraryOptions,
+  PendingCommand,
   Settings,
 } from './types.ts';
 
@@ -79,9 +82,9 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
     const pipelines: Pipeline[] = [];
 
     for (const entry of enabled) {
-      const { missingFolders } = await summarize(entry, state);
+      const { missingFolders, commandState } = await summarize(entry, state);
 
-      if (missingFolders.length === 0) {
+      if (missingFolders.length === 0 && commandState === undefined) {
         pipelines.push(entry.pipeline);
       }
     }
@@ -113,10 +116,7 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
   function command(task: () => Promise<void>): Promise<void> {
     return serial(async () => {
       await task();
-
-      const snapshot = await nextSnapshot();
-
-      onChange?.(snapshot);
+      await notify();
     });
   }
 
@@ -146,14 +146,70 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
     dispatch({ type: 'settingsSaved', settings });
   }
 
-  async function savePrograms(programs: Program[]): Promise<void> {
+  async function savePrograms(programs: Program[], approvals = state.approvals): Promise<void> {
     if (state.programsError !== undefined) {
       throw new Error(`프로그램 목록을 읽지 못해 바꿀 수 없습니다: ${state.programsError}`);
     }
 
-    await writeAtomic(programsPath, toText({ schemaVersion: 1, programs }));
+    await writeAtomic(programsPath, toText({ schemaVersion: 1, programs, approvals }));
 
-    dispatch({ type: 'programsSaved', programs });
+    dispatch({ type: 'programsSaved', programs, approvals });
+  }
+
+  async function notify(): Promise<void> {
+    const snapshot = await nextSnapshot();
+
+    onChange?.(snapshot);
+  }
+
+  async function currentProgram(programId: string): Promise<Program> {
+    const program = state.programs.find((candidate) => candidate.id === programId);
+
+    if (program === undefined) {
+      throw new ApprovalError('명령 노드의 프로그램이 등록되어 있지 않습니다');
+    }
+
+    const inspected = await inspectProgram(program.path).catch((error: Error) => {
+      throw new ApprovalError(`프로그램을 확인할 수 없습니다: ${error.message}`);
+    });
+
+    if (inspected.sha256 === program.sha256) {
+      return program;
+    }
+
+    const updated = { ...program, sha256: inspected.sha256 };
+
+    await savePrograms(state.programs.map((other) => (other === program ? updated : other)));
+    await notify();
+
+    return updated;
+  }
+
+  async function authorize(options: CommandOptions): Promise<AuthorizedProgram> {
+    const program = await currentProgram(options.program);
+
+    if (!state.approvals.includes(approvalHash(program.sha256, options))) {
+      throw new ApprovalError(`명령을 승인해야 실행할 수 있습니다: ${program.name}`);
+    }
+
+    const searchFolders = new Set(state.programs.map((other) => dirname(other.path)));
+
+    return { path: program.path, searchFolders: [...searchFolders] };
+  }
+
+  async function pendingCommands(pipelineId: string): Promise<PendingCommand[]> {
+    const pending = new Map<string, PendingCommand>();
+
+    for (const options of commandsOf(find(pipelineId).pipeline)) {
+      const program = await currentProgram(options.program);
+      const hash = approvalHash(program.sha256, options);
+
+      if (!state.approvals.includes(hash)) {
+        pending.set(hash, { hash, program, options });
+      }
+    }
+
+    return [...pending.values()];
   }
 
   async function savePipeline(pipeline: Pipeline): Promise<void> {
@@ -258,6 +314,10 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
           throw new Error(`폴더가 없거나 허용 폴더가 아닙니다: ${missingFolders.join(', ')}`);
         }
 
+        for (const options of commandsOf(entry.pipeline)) {
+          await authorize(options);
+        }
+
         await saveSettings({ enabledPipelines: [...others, id] });
       }),
 
@@ -304,6 +364,17 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
         const remaining = state.programs.filter((program) => program.id !== id);
 
         await savePrograms(remaining);
+      }),
+
+    authorize: (options) => serial(() => authorize(options)),
+
+    pendingCommands: (pipelineId) => serial(() => pendingCommands(pipelineId)),
+
+    approve: (hashes) =>
+      command(async () => {
+        const approvals = new Set([...state.approvals, ...hashes]);
+
+        await savePrograms(state.programs, [...approvals]);
       }),
   };
 }

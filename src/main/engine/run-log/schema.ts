@@ -61,6 +61,14 @@ const CREATE_QUEUE_TABLES = `
   );
 `;
 
+const CREATE_COMMAND_OUTPUT_TABLES = `
+  CREATE TABLE command_outputs (
+    step_id INTEGER PRIMARY KEY REFERENCES steps (id),
+    stdout TEXT NOT NULL,
+    stderr TEXT NOT NULL
+  );
+`;
+
 const CREATE_INDEXES = `
   CREATE INDEX IF NOT EXISTS steps_run_id ON steps (run_id);
   CREATE INDEX IF NOT EXISTS runs_pipeline_id ON runs (pipeline_id, id);
@@ -71,6 +79,7 @@ const MIGRATIONS = [
   CREATE_SEEN_TABLES,
   CREATE_OUTPUT_TABLES,
   CREATE_QUEUE_TABLES,
+  CREATE_COMMAND_OUTPUT_TABLES,
 ];
 
 const SCHEMA_VERSION = MIGRATIONS.length;

@@ -83,6 +83,8 @@ function toStep(row: Record<string, unknown>): StepRecord {
     modifiedAt: Number(row.result_modified_at),
     status: row.status as StoredStatus,
     error: (row.error as string | null) ?? undefined,
+    stdout: (row.stdout as string | null) || undefined,
+    stderr: (row.stderr as string | null) || undefined,
   };
 }
 
@@ -94,7 +96,9 @@ export function prepareHistory(db: DatabaseSync) {
   );
   const selectRuns = db.prepare(FILTER_RUNS);
   const selectLastRun = db.prepare(LAST_RUN);
-  const selectSteps = db.prepare('SELECT * FROM steps WHERE run_id = ? ORDER BY id');
+  const selectSteps = db.prepare(
+    'SELECT steps.*, stdout, stderr FROM steps LEFT JOIN command_outputs ON command_outputs.step_id = steps.id WHERE run_id = ? ORDER BY steps.id',
+  );
   const selectSummary = db.prepare(`SELECT * FROM (${LIST_RUNS}) WHERE id = ?`);
   const relocatePrevious = db.prepare(
     'UPDATE steps SET to_path = ? WHERE id = (SELECT MAX(id) FROM steps WHERE run_id = ? AND id < ? AND to_path = ?)',

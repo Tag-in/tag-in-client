@@ -21,7 +21,7 @@ export function reduce(state: LibraryState, action: LibraryAction): LibraryState
   }
 
   if (action.type === 'programsSaved') {
-    return { ...state, programs: action.programs };
+    return { ...state, programs: action.programs, approvals: action.approvals };
   }
 
   return { ...state, settings: action.settings };

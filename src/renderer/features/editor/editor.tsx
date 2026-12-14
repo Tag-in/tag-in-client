@@ -271,6 +271,11 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
             허용 폴더가 아닌 폴더가 있습니다. 설정에서 추가해야 켤 수 있습니다.
           </p>
         )}
+        {!isDirty && summary?.commandState === 'approval' && (
+          <p className="border-b border-border px-4 py-1 text-warning">
+            명령을 승인해야 켜거나 실행할 수 있습니다. 파이프라인 목록에서 승인해 주세요.
+          </p>
+        )}
       </div>
 
       <div className="flex min-h-0 flex-1">

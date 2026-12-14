@@ -95,6 +95,9 @@ export function openRunLog(databasePath: string): RunLog {
   const rejectStep = db.prepare(
     "UPDATE steps SET status = 'failed', error = ?, finished_at = ? WHERE id = ?",
   );
+  const insertOutput = db.prepare(
+    'INSERT OR REPLACE INTO command_outputs (step_id, stdout, stderr) VALUES (?, ?, ?)',
+  );
   const endRun = db.prepare('UPDATE runs SET status = ?, finished_at = ? WHERE id = ?');
 
   const rememberFile = db.prepare(
@@ -228,6 +231,10 @@ export function openRunLog(databasePath: string): RunLog {
 
     failStep(stepId: number, error: string): void {
       rejectStep.run(error, now(), stepId);
+    },
+
+    saveCommandOutput(stepId: number, { stdout, stderr }): void {
+      insertOutput.run(stepId, stdout, stderr);
     },
 
     finishRun(runId: number, status: RunStatus): void {

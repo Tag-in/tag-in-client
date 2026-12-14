@@ -31,6 +31,22 @@ function itemsOf({ snapshot, failed, nameOf, onOpen }: Props): Item[] {
       color: 'text-warning',
       open: () => onOpen('settings'),
     }));
+  const commands = snapshot.pipelines.flatMap(({ id, name, commandState }) => {
+    if (commandState === undefined) {
+      return [];
+    }
+
+    const isApproval = commandState === 'approval';
+
+    return {
+      key: `command-${id}`,
+      title: `${name}: ${isApproval ? '승인 필요' : '설정 필요'}`,
+      detail: isApproval ? '명령을 승인해 주세요' : '명령 노드의 프로그램이 등록되어 있지 않습니다',
+      Icon: TriangleAlert,
+      color: 'text-warning',
+      open: () => onOpen('pipelines'),
+    };
+  });
   const problems = snapshot.pipelines.flatMap((pipeline) => {
     const problem = pipeline.activity?.problem;
 
@@ -64,7 +80,7 @@ function itemsOf({ snapshot, failed, nameOf, onOpen }: Props): Item[] {
     open: () => onOpen('history', run.pipelineId),
   }));
 
-  return [...setup, ...problems, ...broken, ...failures];
+  return [...setup, ...commands, ...problems, ...broken, ...failures];
 }
 
 export function Attention(props: Props) {

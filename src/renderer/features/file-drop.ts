@@ -1,15 +1,17 @@
 import { useState, type DragEvent } from 'react';
 import type { PipelineSummary } from '../../shared/ipc/index.ts';
+import { isBlocked } from './pipeline-status.ts';
 
 export function useFileDrop(
-  { id, missingFolders }: PipelineSummary,
+  pipeline: PipelineSummary,
   run: (command: () => Promise<void>) => void,
 ) {
   const [isDropTarget, setDropTarget] = useState(false);
-  const needsSetup = missingFolders.length > 0;
+  const { id } = pipeline;
+  const blocked = isBlocked(pipeline);
 
   function onDragOver(event: DragEvent) {
-    if (needsSetup || !event.dataTransfer.types.includes('Files')) {
+    if (blocked || !event.dataTransfer.types.includes('Files')) {
       return;
     }
 
@@ -30,7 +32,7 @@ export function useFileDrop(
 
     const files = Array.from(event.dataTransfer.files);
 
-    if (!needsSetup && files.length > 0) {
+    if (!blocked && files.length > 0) {
       run(() => window.tagIn.runFiles(id, files));
     }
   }

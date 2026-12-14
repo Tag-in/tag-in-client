@@ -2,6 +2,7 @@ import type { PipelineSummary, ProgramSummary, Snapshot } from '../../../shared/
 import { assertAllowed } from '../path-check/index.ts';
 import { isInterpreter, type Program } from '../program/index.ts';
 import { assertDirectory } from '../safe-fs/index.ts';
+import { commandState } from './commands.ts';
 import type { Entry, LibraryState } from './types.ts';
 
 async function isUsable(folder: string, allowedFolders: string[]): Promise<boolean> {
@@ -34,7 +35,8 @@ export async function summarize(entry: Entry, state: LibraryState): Promise<Pipe
     }
   }
 
-  return {
+  const blockedBy = commandState(entry.pipeline, state);
+  const summary = {
     id,
     name,
     watchFolder: String(watch?.options.folder ?? ''),
@@ -42,6 +44,8 @@ export async function summarize(entry: Entry, state: LibraryState): Promise<Pipe
     nodeTypes: nodes.map((node) => node.type),
     missingFolders,
   };
+
+  return blockedBy === undefined ? summary : { ...summary, commandState: blockedBy };
 }
 
 export async function summarizePrograms(programs: readonly Program[]): Promise<ProgramSummary[]> {
