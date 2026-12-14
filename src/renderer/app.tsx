@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Monitor, Moon, Pause, Sun } from 'lucide-react';
+import { Pause } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { errorMessage } from '@/lib/error';
-import { useTheme, type Theme } from '@/lib/theme';
+import { THEME_CHOICES } from '@/lib/theme';
 import { Dashboard } from './features/dashboard/dashboard.tsx';
 import { Editor } from './features/editor/editor.tsx';
 import { History } from './features/history/history.tsx';
@@ -15,20 +15,17 @@ import { SearchDialog } from './features/shell/search-dialog.tsx';
 import type { View } from './features/shell/views.ts';
 import { refresh, useSnapshot } from './store.ts';
 
-const THEME_BUTTONS: Record<Theme, { label: string; Icon: typeof Sun }> = {
-  light: { label: '밝은 테마', Icon: Sun },
-  dark: { label: '어두운 테마', Icon: Moon },
-  system: { label: '시스템 테마', Icon: Monitor },
-};
-
 export function App() {
   const snapshot = useSnapshot();
-  const [view, setView] = useState<View>('dashboard');
+  const [view, setView] = useState<View>();
   const [error, setError] = useState<string>();
   const [editing, setEditing] = useState<string>();
   const [historyPipelineId, setHistoryPipelineId] = useState<string>();
   const isDirty = useRef(false);
-  const { theme, cycle } = useTheme();
+
+  if (view === undefined && snapshot !== undefined) {
+    setView(snapshot.preferences.startView);
+  }
 
   const run = useCallback((command: () => Promise<void>) => {
     setError(undefined);
@@ -90,11 +87,14 @@ export function App() {
     setEditing(id);
   }
 
-  const themeButton = THEME_BUTTONS[theme];
+  const theme = snapshot?.preferences.theme ?? 'system';
+  const themeIndex = THEME_CHOICES.findIndex((choice) => choice.mode === theme);
+  const themeButton = THEME_CHOICES[themeIndex];
+  const nextTheme = THEME_CHOICES[(themeIndex + 1) % THEME_CHOICES.length];
 
   return (
     <SidebarProvider>
-      <AppSidebar onOpen={open} run={run} snapshot={snapshot} view={view} />
+      <AppSidebar onOpen={open} run={run} snapshot={snapshot} view={view ?? 'dashboard'} />
 
       <SidebarInset>
         <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b px-4">
@@ -105,7 +105,7 @@ export function App() {
           </div>
           <Button
             aria-label={`${themeButton.label}, 눌러서 바꾸기`}
-            onClick={cycle}
+            onClick={() => run(() => window.tagIn.changePreferences({ theme: nextTheme.mode }))}
             size="icon-sm"
             title={themeButton.label}
             variant="ghost"
@@ -125,6 +125,13 @@ export function App() {
             <p role="alert" className="border-b border-border px-4 py-2 text-destructive">
               설정 파일을 읽지 못했습니다. 파일을 고치고 앱을 다시 켜 주세요. (
               {snapshot.settingsError})
+            </p>
+          )}
+
+          {snapshot?.preferencesError !== undefined && (
+            <p role="alert" className="border-b border-border px-4 py-2 text-destructive">
+              화면 설정 파일을 읽지 못해 기본값을 씁니다. 파일을 고치고 앱을 다시 켜 주세요. (
+              {snapshot.preferencesError})
             </p>
           )}
 

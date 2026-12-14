@@ -19,9 +19,29 @@ export interface PreviewResult {
 
 export interface AppInfo {
   platform: string;
+  appVersion: string;
   electronVersion: string;
   nodeVersion: string;
   sqliteVersion: string;
+}
+
+export const THEME_MODES = ['system', 'light', 'dark'] as const;
+
+export type ThemeMode = (typeof THEME_MODES)[number];
+
+export const START_VIEWS = ['dashboard', 'pipelines', 'history', 'settings'] as const;
+
+export type StartView = (typeof START_VIEWS)[number];
+
+export interface Preferences {
+  theme: ThemeMode;
+  startView: StartView;
+  rememberWindowSize: boolean;
+}
+
+export interface LoginItem {
+  available: boolean;
+  enabled: boolean;
 }
 
 export interface Activity {
@@ -122,6 +142,8 @@ export interface Snapshot {
   programsError?: string;
   monitorError?: string;
   paused?: boolean;
+  preferences: Preferences;
+  preferencesError?: string;
 }
 
 export interface TagInApi {
@@ -153,4 +175,7 @@ export interface TagInApi {
   retryRun(runId: number): Promise<void>;
   undoRuns(runIds: number[]): Promise<UndoOutcome[] | undefined>;
   revealRun(runId: number): Promise<void>;
+  changePreferences(change: Partial<Preferences>): Promise<void>;
+  loginItem(): Promise<LoginItem>;
+  setLoginItem(enabled: boolean): Promise<LoginItem>;
 }

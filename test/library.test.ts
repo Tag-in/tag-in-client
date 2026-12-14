@@ -251,3 +251,42 @@ test('이름 변경은 다듬어 저장하고 켜짐 상태를 잇는다', async
   assert.equal(renamed.name, '새 이름');
   assert.equal(renamed.enabled, true);
 });
+
+test('화면 설정은 다시 열어도 남고 창 크기는 기억을 켠 때만 저장한다', async (context) => {
+  const { open } = await prepare(context);
+  const library = await open();
+
+  await library.saveWindowSize({ width: 1000, height: 700 });
+  assert.equal(library.windowSize(), undefined);
+
+  await library.changePreferences({ theme: 'dark', rememberWindowSize: true });
+  await library.changePreferences({ startView: 'history' });
+  await library.saveWindowSize({ width: 1000, height: 700 });
+
+  const reopened = await open();
+  const snapshot = await reopened.snapshot();
+
+  assert.deepEqual(snapshot.preferences, {
+    theme: 'dark',
+    startView: 'history',
+    rememberWindowSize: true,
+  });
+  assert.deepEqual(reopened.windowSize(), { width: 1000, height: 700 });
+  await assert.rejects(reopened.saveWindowSize({ width: 10, height: 700 }));
+});
+
+test('깨진 화면 설정 파일은 기본값으로 열고 덮어쓰지 않는다', async (context) => {
+  const { dataDir, open } = await prepare(context);
+  const path = join(dataDir, 'preferences.json');
+
+  await mkdir(dataDir, { recursive: true });
+  await writeFile(path, '{ "schemaVersion": 1, "theme": "purple" }');
+
+  const library = await open();
+  const snapshot = await library.snapshot();
+
+  assert.equal(snapshot.preferences.theme, 'system');
+  assert.match(snapshot.preferencesError ?? '', /preferences\.json/);
+  await assert.rejects(library.changePreferences({ theme: 'dark' }), /화면 설정 파일/);
+  assert.equal(await readFile(path, 'utf8'), '{ "schemaVersion": 1, "theme": "purple" }');
+});

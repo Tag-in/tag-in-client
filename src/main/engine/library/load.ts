@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { readPipeline } from '../pipeline/index.ts';
 import { codeOf } from '../safe-fs/index.ts';
+import { EMPTY_PREFERENCES, STORED_PREFERENCES } from './preferences.ts';
 import type { LibraryState, Settings } from './types.ts';
 
 const SETTINGS = z.strictObject({
@@ -62,6 +63,7 @@ export async function loadState(
   settingsPath: string,
   pipelineFolder: string,
   programsPath: string,
+  preferencesPath: string,
 ): Promise<LibraryState> {
   const state: LibraryState = {
     entries: [],
@@ -69,7 +71,14 @@ export async function loadState(
     settings: EMPTY_SETTINGS,
     programs: [],
     approvals: [],
+    preferences: EMPTY_PREFERENCES,
   };
+
+  try {
+    state.preferences = await loadJson(preferencesPath, STORED_PREFERENCES, EMPTY_PREFERENCES);
+  } catch (error) {
+    state.preferencesError = `${preferencesPath}: ${(error as Error).message}`;
+  }
 
   try {
     state.settings = await loadJson(settingsPath, SETTINGS, EMPTY_SETTINGS);

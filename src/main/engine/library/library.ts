@@ -7,6 +7,12 @@ import { ApprovalError, approvalHash, inspectProgram, type Program } from '../pr
 import { assertDirectory, writeAtomic } from '../safe-fs/index.ts';
 import { commandsOf } from './commands.ts';
 import { loadState } from './load.ts';
+import {
+  mergePreferences,
+  resolvePreferences,
+  STORED_PREFERENCES,
+  type StoredPreferences,
+} from './preferences.ts';
 import { reduce } from './reducer.ts';
 import { buildSnapshot, summarize, summarizePrograms } from './snapshot.ts';
 import type {
@@ -41,7 +47,9 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
   const pipelineFolder = join(dataDir, 'pipelines');
   const programsPath = join(dataDir, 'programs.json');
 
-  let state = await loadState(settingsPath, pipelineFolder, programsPath);
+  const preferencesPath = join(dataDir, 'preferences.json');
+
+  let state = await loadState(settingsPath, pipelineFolder, programsPath, preferencesPath);
   const earlierFolders = new Map<string, string[]>();
   let version = 0;
   let tail: Promise<unknown> = Promise.resolve();
@@ -154,6 +162,18 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
     await writeAtomic(programsPath, toText({ schemaVersion: 1, programs, approvals }));
 
     dispatch({ type: 'programsSaved', programs, approvals });
+  }
+
+  async function savePreferences(next: StoredPreferences): Promise<void> {
+    if (state.preferencesError !== undefined) {
+      throw new Error(`화면 설정 파일을 읽지 못해 바꿀 수 없습니다: ${state.preferencesError}`);
+    }
+
+    const preferences = STORED_PREFERENCES.parse(next);
+
+    await writeAtomic(preferencesPath, toText(preferences));
+
+    dispatch({ type: 'preferencesSaved', preferences });
   }
 
   async function notify(): Promise<void> {
@@ -369,6 +389,32 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
     authorize: (options) => serial(() => authorize(options)),
 
     pendingCommands: (pipelineId) => serial(() => pendingCommands(pipelineId)),
+
+    preferences: () => resolvePreferences(state.preferences),
+
+    changePreferences: (change) =>
+      command(async () => {
+        const next = mergePreferences(state.preferences, change);
+
+        await savePreferences(next);
+      }),
+
+    windowSize: () => {
+      const { window: stored } = state.preferences;
+
+      return stored?.rememberSize === true ? stored.size : undefined;
+    },
+
+    saveWindowSize: (size) =>
+      serial(async () => {
+        const { window: stored } = state.preferences;
+
+        if (stored?.rememberSize !== true) {
+          return;
+        }
+
+        await savePreferences({ ...state.preferences, window: { ...stored, size } });
+      }),
 
     approve: (hashes) =>
       command(async () => {

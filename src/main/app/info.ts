@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
+import { app } from 'electron';
 import type { AppInfo } from '../../shared/ipc/index.ts';
 
 function readSqliteVersion(): string {
@@ -14,6 +15,7 @@ function readSqliteVersion(): string {
 export function readAppInfo(): AppInfo {
   return {
     platform: process.platform,
+    appVersion: app.getVersion(),
     electronVersion: process.versions.electron ?? '',
     nodeVersion: process.versions.node,
     sqliteVersion: readSqliteVersion(),

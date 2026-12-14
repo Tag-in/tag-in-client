@@ -28,6 +28,9 @@ import {
   RUN_STEPS_CHANNEL,
   RUN_UNDO_CHANNEL,
   RUN_REVEAL_CHANNEL,
+  PREFERENCES_CHANGE_CHANNEL,
+  LOGIN_ITEM_CHANNEL,
+  LOGIN_ITEM_SET_CHANNEL,
   type TagInApi,
 } from '../shared/ipc/index.ts';
 
@@ -66,6 +69,9 @@ const api: TagInApi = {
   retryRun: (runId) => ipcRenderer.invoke(RUN_RETRY_CHANNEL, runId),
   undoRuns: (runIds) => ipcRenderer.invoke(RUN_UNDO_CHANNEL, runIds),
   revealRun: (runId) => ipcRenderer.invoke(RUN_REVEAL_CHANNEL, runId),
+  changePreferences: (change) => ipcRenderer.invoke(PREFERENCES_CHANGE_CHANNEL, change),
+  loginItem: () => ipcRenderer.invoke(LOGIN_ITEM_CHANNEL),
+  setLoginItem: (enabled) => ipcRenderer.invoke(LOGIN_ITEM_SET_CHANNEL, enabled),
 };
 
 contextBridge.exposeInMainWorld('tagIn', api);
