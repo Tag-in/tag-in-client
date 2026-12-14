@@ -170,3 +170,23 @@
   --xy-controls-button-border-color: var(--border);
   --xy-background-pattern-color: var(--border);
 }
+
+.react-flow__node:focus-visible > div {
+  @apply outline-2 outline-offset-2 outline-ring;
+}
+
+.react-flow__controls {
+  @apply overflow-hidden rounded-xl shadow-sm ring-1 ring-foreground/10;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .react-flow__edge {
+    animation: edge-enter 200ms ease-out;
+  }
+}
+
+@keyframes edge-enter {
+  from {
+    opacity: 0;
+  }
+}

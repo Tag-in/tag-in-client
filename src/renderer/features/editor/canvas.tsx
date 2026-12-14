@@ -2,6 +2,7 @@ import { useState, type Dispatch, type SetStateAction } from 'react';
 import { Background, Controls, ReactFlow } from '@xyflow/react';
 import type { Edge, EdgeChangeset, NodeChangeset, ReactFlowInstance } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
+import { leave } from '@/lib/motion';
 import { NODE_TYPES, type Pipeline } from '../../../shared/pipeline/index.ts';
 import { connect, disconnect, moveNode, reconnectProblem, removeNode } from './draft.ts';
 import { FlowNode, type StepNode } from './flow-node.tsx';
@@ -143,6 +144,16 @@ export function Canvas(props: Props) {
     });
   }
 
+  async function fadeOut({ nodes: removed }: { nodes: StepNode[] }): Promise<boolean> {
+    const cards = removed.map(({ id }) => {
+      return document.querySelector(`.react-flow__node[data-id="${id}"] > div`);
+    });
+
+    await Promise.all(cards.map((card) => card && leave(card)));
+
+    return true;
+  }
+
   return (
     <ReactFlow
       ariaLabelConfig={ARIA_LABELS}
@@ -155,6 +166,7 @@ export function Canvas(props: Props) {
       }}
       nodeTypes={FLOW_NODE_TYPES}
       nodes={nodes}
+      onBeforeDelete={fadeOut}
       onConnect={({ source, sourceHandle, target }) => {
         onChange((current) => connect(current, source, sourceHandle!, target));
       }}

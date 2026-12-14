@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Canvas } from './canvas.tsx';
-import { addNode, duplicateNode, removeNode } from './draft.ts';
+import { addNode, duplicateNode } from './draft.ts';
 import type { StepNode } from './flow-node.tsx';
 import { endGroup, record, redo, startHistory, undo, type History } from './history.ts';
 import { nodeNames } from './names.ts';
@@ -216,8 +216,10 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
   }
 
   function remove(id: string): void {
-    change((current) => removeNode(current, id));
-    addButton.current?.focus();
+    run(async () => {
+      await flow.current?.deleteElements({ nodes: [{ id }] });
+      addButton.current?.focus();
+    });
   }
 
   function focusAdded(event: Event): void {
