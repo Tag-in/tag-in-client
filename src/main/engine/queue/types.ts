@@ -5,7 +5,7 @@ export interface Job {
   id: number;
   pipeline: Pipeline;
   path: string;
-  status: 'waiting' | 'running' | 'cancelled' | RunStatus;
+  status: 'waiting' | 'running' | RunStatus;
   error?: string;
 }
 
@@ -22,4 +22,5 @@ export type QueueAction =
   | { type: 'enqueue'; id: number; pipeline: Pipeline; path: string }
   | { type: 'start'; id: number }
   | { type: 'cancel'; id: number }
+  | { type: 'forget'; pipelineId: string; path: string }
   | { type: 'finish'; id: number; status: RunStatus; error?: string };

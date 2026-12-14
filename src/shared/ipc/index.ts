@@ -6,6 +6,10 @@ export type {
   PipelineSummary,
   PreviewResult,
   PreviewStep,
+  QueuedJob,
+  RunItem,
   Snapshot,
+  StepItem,
   TagInApi,
+  UndoOutcome,
 } from './types.ts';

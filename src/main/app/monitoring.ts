@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { app, powerMonitor } from 'electron';
-import type { Activity } from '../../shared/ipc/index.ts';
+import type { Activity, QueuedJob } from '../../shared/ipc/index.ts';
 import type { Library } from '../engine/library/index.ts';
 import { createMonitor, type Monitor } from '../engine/monitor/index.ts';
 import { openRunLog, type RunLog } from '../engine/run-log/index.ts';
@@ -14,6 +14,8 @@ export interface Monitoring {
   start(library: Library): void;
   sync(): Promise<void>;
   disable(pipelineId: string): Promise<void>;
+  queued(): QueuedJob[];
+  runs(): Monitor;
 }
 
 function quitAfter(monitor: Monitor, log: RunLog): void {
@@ -44,6 +46,10 @@ function unavailable(error: string): Monitoring {
     start: () => undefined,
     sync: async () => undefined,
     disable: async () => undefined,
+    queued: () => [],
+    runs: () => {
+      throw new Error(`작업 로그를 열지 못했습니다: ${error}`);
+    },
   };
 }
 
@@ -116,5 +122,9 @@ export async function openMonitoring(dataDir: string): Promise<Monitoring> {
     sync,
 
     disable: (pipelineId) => monitor.disable(pipelineId),
+
+    queued: () => monitor.queued(),
+
+    runs: () => monitor,
   };
 }

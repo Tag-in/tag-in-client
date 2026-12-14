@@ -1,0 +1,156 @@
+import { useEffect, useState } from 'react';
+import { History as HistoryIcon } from 'lucide-react';
+import type { RunItem, Snapshot, UndoOutcome } from '../../../shared/ipc/index.ts';
+import { PageHeader } from '@/components/page-header';
+import { Button } from '@/components/ui/button';
+import { Empty } from '@/components/ui/empty';
+import { Table, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { QueueList } from './queue-list.tsx';
+import { RunRow } from './run-row.tsx';
+import { UndoReport } from './undo-report.tsx';
+import { canUndo } from './status.ts';
+
+const PAGE_SIZE = 100;
+
+interface Props {
+  snapshot: Snapshot;
+  run: (command: () => Promise<void>) => void;
+}
+
+export function History({ snapshot, run }: Props) {
+  const { version, queue, pipelines } = snapshot;
+  const [runs, setRuns] = useState<RunItem[]>();
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [openId, setOpenId] = useState<number>();
+  const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
+  const [outcomes, setOutcomes] = useState<UndoOutcome[]>([]);
+  const [isBusy, setBusy] = useState(false);
+
+  useEffect(() => {
+    run(async () => setRuns(await window.tagIn.listRuns(limit)));
+  }, [limit, version, run]);
+
+  const names = new Map(pipelines.map(({ id, name }) => [id, name]));
+  const nameOf = (id: string) => names.get(id) ?? '삭제된 파이프라인';
+
+  const undoable = (runs ?? []).filter(canUndo);
+  const selectedIds = undoable.filter(({ id }) => selected.has(id)).map(({ id }) => id);
+  const isAllSelected = undoable.length > 0 && selectedIds.length === undoable.length;
+
+  function work(command: () => Promise<void>): void {
+    setBusy(true);
+    setOutcomes([]);
+    run(() => command().finally(() => setBusy(false)));
+  }
+
+  function undo(ids: number[]): void {
+    work(async () => {
+      const results = await window.tagIn.undoRuns(ids);
+
+      setOutcomes(results);
+      setSelected(new Set());
+    });
+  }
+
+  function select(id: number, isSelected: boolean): void {
+    const next = new Set(selected);
+
+    if (isSelected) {
+      next.add(id);
+    } else {
+      next.delete(id);
+    }
+
+    setSelected(next);
+  }
+
+  function selectAll(isSelected: boolean): void {
+    const ids = isSelected ? undoable.map(({ id }) => id) : [];
+
+    setSelected(new Set(ids));
+  }
+
+  return (
+    <section className="flex flex-col">
+      <PageHeader title="실행 기록">
+        <Button disabled={isBusy || selectedIds.length === 0} onClick={() => undo(selectedIds)}>
+          선택한 실행 {selectedIds.length}개 되돌리기
+        </Button>
+      </PageHeader>
+
+      <UndoReport outcomes={outcomes} />
+
+      <h2 className="border-b border-border px-4 py-2 text-xs text-muted-foreground">대기열</h2>
+      <QueueList queue={queue} nameOf={nameOf} run={run} />
+
+      <h2 className="border-y border-border px-4 py-2 text-xs text-muted-foreground">기록</h2>
+
+      {runs === undefined && <p className="px-4 py-3 text-muted-foreground">불러오는 중</p>}
+
+      {runs?.length === 0 && (
+        <Empty className="border-b border-border" data-testid="empty-runs">
+          <HistoryIcon aria-hidden />
+          <p className="text-foreground">아직 실행 기록이 없습니다.</p>
+          <p>파이프라인을 켜고 감시 폴더에 파일을 넣어 주세요.</p>
+        </Empty>
+      )}
+
+      {runs !== undefined && runs.length > 0 && (
+        <div className="overflow-x-auto">
+          <Table className="min-w-4xl table-fixed">
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-10">
+                  <input
+                    aria-label="모두 선택"
+                    checked={isAllSelected}
+                    className="size-4 accent-primary"
+                    disabled={undoable.length === 0}
+                    onChange={(event) => selectAll(event.target.checked)}
+                    type="checkbox"
+                  />
+                </TableHead>
+                <TableHead className="w-40">시각</TableHead>
+                <TableHead className="w-32">파이프라인</TableHead>
+                <TableHead>파일</TableHead>
+                <TableHead className="w-28">상태</TableHead>
+                <TableHead className="w-44">
+                  <span className="sr-only">동작</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <tbody>
+              {runs.map((item) => (
+                <RunRow
+                  key={item.id}
+                  item={item}
+                  name={nameOf(item.pipelineId)}
+                  isDeleted={!names.has(item.pipelineId)}
+                  isBusy={isBusy}
+                  isOpen={openId === item.id}
+                  isSelected={selected.has(item.id)}
+                  version={version}
+                  onToggle={() => setOpenId(openId === item.id ? undefined : item.id)}
+                  onSelect={(isSelected) => select(item.id, isSelected)}
+                  onRetry={() => work(() => window.tagIn.retryRun(item.id))}
+                  onUndo={() => undo([item.id])}
+                  run={run}
+                />
+              ))}
+            </tbody>
+          </Table>
+        </div>
+      )}
+
+      {runs !== undefined && runs.length === limit && (
+        <Button
+          className="m-4 self-start"
+          onClick={() => setLimit(limit + PAGE_SIZE)}
+          variant="outline"
+        >
+          더 보기
+        </Button>
+      )}
+    </section>
+  );
+}

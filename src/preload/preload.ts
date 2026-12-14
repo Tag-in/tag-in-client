@@ -13,6 +13,11 @@ import {
   PIPELINE_REMOVE_CHANNEL,
   SNAPSHOT_CHANGED_CHANNEL,
   SNAPSHOT_CHANNEL,
+  QUEUE_CANCEL_CHANNEL,
+  RUN_LIST_CHANNEL,
+  RUN_RETRY_CHANNEL,
+  RUN_STEPS_CHANNEL,
+  RUN_UNDO_CHANNEL,
   type TagInApi,
 } from '../shared/ipc/index.ts';
 
@@ -32,6 +37,11 @@ const api: TagInApi = {
   setPipelineEnabled: (id, enabled) => ipcRenderer.invoke(PIPELINE_ENABLE_CHANNEL, id, enabled),
   addFolder: () => ipcRenderer.invoke(FOLDER_ADD_CHANNEL),
   removeFolder: (folder) => ipcRenderer.invoke(FOLDER_REMOVE_CHANNEL, folder),
+  listRuns: (limit) => ipcRenderer.invoke(RUN_LIST_CHANNEL, limit),
+  runSteps: (runId) => ipcRenderer.invoke(RUN_STEPS_CHANNEL, runId),
+  cancelQueued: (jobId) => ipcRenderer.invoke(QUEUE_CANCEL_CHANNEL, jobId),
+  retryRun: (runId) => ipcRenderer.invoke(RUN_RETRY_CHANNEL, runId),
+  undoRuns: (runIds) => ipcRenderer.invoke(RUN_UNDO_CHANNEL, runIds),
 };
 
 contextBridge.exposeInMainWorld('tagIn', api);

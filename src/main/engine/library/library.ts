@@ -20,7 +20,7 @@ function toText(value: unknown): string {
 }
 
 export async function openLibrary(options: LibraryOptions): Promise<Library> {
-  const { dataDir, trash, onChange, activityOf, monitorError } = options;
+  const { dataDir, trash, onChange, activityOf, queueOf, monitorError } = options;
   const settingsPath = join(dataDir, 'settings.json');
   const pipelineFolder = join(dataDir, 'pipelines');
 
@@ -50,7 +50,9 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
       return activity === undefined ? summary : { ...summary, activity };
     });
 
-    return { ...snapshot, pipelines, monitorError };
+    const queue = queueOf?.() ?? [];
+
+    return { ...snapshot, pipelines, queue, monitorError };
   }
 
   async function active(): Promise<ActivePipelines> {

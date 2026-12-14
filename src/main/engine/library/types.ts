@@ -1,4 +1,4 @@
-import type { Activity, Snapshot } from '../../../shared/ipc/index.ts';
+import type { Activity, QueuedJob, Snapshot } from '../../../shared/ipc/index.ts';
 import type { Pipeline } from '../pipeline/index.ts';
 import type { Trash } from '../safe-fs/index.ts';
 
@@ -36,6 +36,7 @@ export interface LibraryOptions {
   trash: Trash;
   onChange?: (snapshot: Snapshot) => void;
   activityOf?: (pipelineId: string) => Activity | undefined;
+  queueOf?: () => QueuedJob[];
   monitorError?: string;
 }
 

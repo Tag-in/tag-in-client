@@ -1,6 +1,14 @@
-import type { Activity } from '../../../shared/ipc/index.ts';
+import type {
+  Activity,
+  QueuedJob,
+  RunItem,
+  StepItem,
+  UndoOutcome,
+} from '../../../shared/ipc/index.ts';
 import type { Pipeline } from '../pipeline/index.ts';
 import type { RunLog } from '../run-log/index.ts';
+import type { RunResult } from '../runner/index.ts';
+import type { Trash } from '../safe-fs/index.ts';
 import type { TriggerWatcher } from '../trigger/index.ts';
 
 export type Problems = Readonly<Record<string, string>>;
@@ -27,4 +35,18 @@ export interface Monitor {
   rescan(): Promise<void>;
   stop(): Promise<void>;
   activity(pipelineId: string): Activity;
+  queued(): QueuedJob[];
+  cancel(jobId: number): Promise<void>;
+  history(limit: number): RunItem[];
+  steps(runId: number): StepItem[];
+  retry(
+    runId: number,
+    pipelineOf: (pipelineId: string) => Promise<Pipeline>,
+    allowedDirs: readonly string[],
+  ): Promise<RunResult>;
+  undo(
+    runIds: readonly number[],
+    allowedDirs: readonly string[],
+    trash: Trash,
+  ): Promise<UndoOutcome[]>;
 }

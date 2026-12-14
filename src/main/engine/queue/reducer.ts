@@ -6,6 +6,20 @@ function update(state: QueueState, id: number, changes: Partial<Job>): QueueStat
   return { jobs };
 }
 
+function without(state: QueueState, isDropped: (job: Job) => boolean): QueueState {
+  const jobs = state.jobs.filter((job) => !isDropped(job));
+
+  if (jobs.length === state.jobs.length) {
+    return state;
+  }
+
+  return { jobs };
+}
+
+function isFinished({ status }: Job): boolean {
+  return status === 'succeeded' || status === 'failed';
+}
+
 export function reduce(state: QueueState, action: QueueAction): QueueState {
   if (action.type === 'enqueue') {
     const { id, pipeline, path } = action;
@@ -27,8 +41,21 @@ export function reduce(state: QueueState, action: QueueAction): QueueState {
   }
 
   if (action.type === 'cancel') {
-    return update(state, action.id, { status: 'cancelled' });
+    return without(state, (job) => job.id === action.id);
   }
 
-  return update(state, action.id, { status: action.status, error: action.error });
+  if (action.type === 'forget') {
+    const { pipelineId, path } = action;
+
+    return without(
+      state,
+      (job) => isFinished(job) && job.pipeline.id === pipelineId && job.path === path,
+    );
+  }
+
+  const { id, status, error } = action;
+  const pipelineId = state.jobs.find((job) => job.id === id)?.pipeline.id;
+  const latest = without(state, (job) => isFinished(job) && job.pipeline.id === pipelineId);
+
+  return update(latest, id, { status, error });
 }

@@ -38,7 +38,41 @@ export interface PipelineSummary {
   activity?: Activity;
 }
 
+export interface QueuedJob {
+  id: number;
+  pipelineId: string;
+  path: string;
+  status: 'waiting' | 'running';
+}
+
+export interface RunItem {
+  id: number;
+  pipelineId: string;
+  sourcePath: string;
+  currentPath: string;
+  status: 'running' | 'succeeded' | 'failed' | 'undone';
+  startedAt: string;
+  isPartlyUndone: boolean;
+  runningStep?: string;
+}
+
+export interface StepItem {
+  id: number;
+  operation: string;
+  from: string;
+  to?: string;
+  status: 'running' | 'succeeded' | 'failed' | 'undone';
+  error?: string;
+}
+
+export interface UndoOutcome {
+  runId: number;
+  notices: string[];
+  error?: string;
+}
+
 export interface Snapshot {
+  queue: QueuedJob[];
   version: number;
   pipelines: PipelineSummary[];
   brokenFiles: { file: string; reason: string }[];
@@ -61,4 +95,9 @@ export interface TagInApi {
   setPipelineEnabled(id: string, enabled: boolean): Promise<void>;
   addFolder(): Promise<void>;
   removeFolder(folder: string): Promise<void>;
+  listRuns(limit: number): Promise<RunItem[]>;
+  runSteps(runId: number): Promise<StepItem[]>;
+  cancelQueued(jobId: number): Promise<void>;
+  retryRun(runId: number): Promise<void>;
+  undoRuns(runIds: number[]): Promise<UndoOutcome[]>;
 }

@@ -42,7 +42,10 @@ export async function summarize(entry: Entry, state: LibraryState): Promise<Pipe
   };
 }
 
-export async function buildSnapshot(state: LibraryState, version: number): Promise<Snapshot> {
+export async function buildSnapshot(
+  state: LibraryState,
+  version: number,
+): Promise<Omit<Snapshot, 'queue'>> {
   const summaries = state.entries.map((entry) => summarize(entry, state));
   const pipelines = await Promise.all(summaries);
 

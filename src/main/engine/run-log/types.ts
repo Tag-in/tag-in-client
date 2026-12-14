@@ -32,6 +32,7 @@ export interface RunSummary extends RunRecord {
   startedAt: string;
   currentPath: string;
   isPartlyUndone: boolean;
+  runningStep?: string;
 }
 
 export interface StepRecord {
@@ -44,6 +45,7 @@ export interface StepRecord {
   size: number;
   modifiedAt: number;
   status: StoredStatus;
+  error?: string;
 }
 
 export interface QueuedItem {

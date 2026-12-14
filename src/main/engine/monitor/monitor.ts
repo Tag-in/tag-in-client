@@ -1,11 +1,13 @@
 import { basename } from 'node:path';
-import type { Activity } from '../../../shared/ipc/index.ts';
+import type { Activity, QueuedJob, UndoOutcome } from '../../../shared/ipc/index.ts';
 import { pathKey } from '../path-check/index.ts';
 import type { Pipeline } from '../pipeline/index.ts';
 import { createQueue, logStore, resumeQueued, type Job } from '../queue/index.ts';
 import { describeFile } from '../run-log/index.ts';
-import { RunLimitError, runPipeline, type RunResult } from '../runner/index.ts';
+import { retryRun, RunLimitError, runPipeline, type RunResult } from '../runner/index.ts';
+import type { Trash } from '../safe-fs/index.ts';
 import { startTrigger } from '../trigger/index.ts';
+import { undoRun } from '../undo/index.ts';
 import { reduce } from './reducer.ts';
 import type { Monitor, MonitorOptions, ProblemAction, Problems, Session } from './types.ts';
 
@@ -17,6 +19,41 @@ export function createMonitor(options: MonitorOptions): Monitor {
   let problems: Problems = {};
   let allowedDirs: readonly string[] = [];
   let tail: Promise<unknown> = Promise.resolve();
+  let fileWork: Promise<unknown> = Promise.resolve();
+
+  function exclusive<Result>(task: () => Promise<Result>): Promise<Result> {
+    const result = fileWork.then(task);
+
+    fileWork = result.catch(() => undefined);
+
+    return result;
+  }
+
+  function forgetFailure(runId: number): void {
+    const run = log.findRun(runId);
+
+    if (run) {
+      queue.forget(run.pipelineId, run.sourcePath);
+    }
+  }
+
+  async function undoOne(
+    runId: number,
+    folders: readonly string[],
+    trash: Trash,
+  ): Promise<UndoOutcome> {
+    try {
+      const { notices, error } = await undoRun(runId, folders, log, trash);
+
+      if (error === undefined) {
+        forgetFailure(runId);
+      }
+
+      return { runId, notices, error };
+    } catch (error) {
+      return { runId, notices: [], error: (error as Error).message };
+    }
+  }
 
   function serial(task: () => Promise<void>): Promise<void> {
     const result = tail.then(task);
@@ -53,7 +90,7 @@ export function createMonitor(options: MonitorOptions): Monitor {
 
   async function runJob(job: Job): Promise<RunResult> {
     try {
-      return await runPipeline(job.pipeline, job.path, allowedDirs, log);
+      return await exclusive(() => runPipeline(job.pipeline, job.path, allowedDirs, log));
     } catch (error) {
       if (error instanceof RunLimitError) {
         const { id } = job.pipeline;
@@ -174,6 +211,62 @@ export function createMonitor(options: MonitorOptions): Monitor {
 
         await Promise.all(ids.map(pause));
         await drained;
+        await fileWork;
+      }),
+
+    queued(): QueuedJob[] {
+      return queue.getState().jobs.flatMap(({ id, pipeline, path, status }) => {
+        if (status !== 'waiting' && status !== 'running') {
+          return [];
+        }
+
+        return [{ id, pipelineId: pipeline.id, path, status }];
+      });
+    },
+
+    async cancel(jobId) {
+      await queue.cancel(jobId);
+    },
+
+    history: (limit) => log.listRuns(limit),
+
+    steps: (runId) => log.stepsOf(runId),
+
+    retry: (runId, pipelineOf, folders) =>
+      exclusive(async () => {
+        const run = log.findRun(runId);
+
+        if (!run) {
+          throw new Error(`없는 실행 번호입니다: ${runId}`);
+        }
+
+        const pipeline = await pipelineOf(run.pipelineId);
+
+        try {
+          const result = await retryRun(runId, pipeline, folders, log);
+
+          if (result.status === 'succeeded') {
+            forgetFailure(runId);
+          }
+
+          return result;
+        } finally {
+          onChange?.();
+        }
+      }),
+
+    undo: (runIds, folders, trash) =>
+      exclusive(async () => {
+        const newestFirst = [...runIds].sort((first, second) => second - first);
+        const outcomes: UndoOutcome[] = [];
+
+        for (const runId of newestFirst) {
+          outcomes.push(await undoOne(runId, folders, trash));
+        }
+
+        onChange?.();
+
+        return outcomes;
       }),
 
     activity(id: string): Activity {

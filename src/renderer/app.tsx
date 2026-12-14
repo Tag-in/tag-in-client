@@ -1,14 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ListChecks, Settings as SettingsIcon, type LucideIcon } from 'lucide-react';
+import {
+  History as HistoryIcon,
+  ListChecks,
+  Settings as SettingsIcon,
+  type LucideIcon,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sidebar, SidebarGroup, SidebarItem } from '@/components/ui/sidebar';
 import { errorMessage } from '@/lib/error';
 import { Editor } from './features/editor/editor.tsx';
+import { History } from './features/history/history.tsx';
 import { PipelineList } from './features/pipeline-list.tsx';
 import { Settings } from './features/settings.tsx';
 import { refresh, useSnapshot } from './store.ts';
 
-type View = 'pipelines' | 'settings';
+type View = 'pipelines' | 'history' | 'settings';
 
 interface Group {
   label: string;
@@ -16,7 +22,13 @@ interface Group {
 }
 
 const GROUPS: Group[] = [
-  { label: '작업', views: [{ id: 'pipelines', label: '파이프라인', Icon: ListChecks }] },
+  {
+    label: '작업',
+    views: [
+      { id: 'pipelines', label: '파이프라인', Icon: ListChecks },
+      { id: 'history', label: '실행 기록', Icon: HistoryIcon },
+    ],
+  },
   { label: '관리', views: [{ id: 'settings', label: '설정', Icon: SettingsIcon }] },
 ];
 
@@ -132,6 +144,10 @@ export function App() {
               run={run}
               summary={snapshot.pipelines.find((pipeline) => pipeline.id === editing)}
             />
+          )}
+
+          {snapshot !== undefined && view === 'history' && (
+            <History snapshot={snapshot} run={run} />
           )}
 
           {snapshot !== undefined && view === 'settings' && (

@@ -13,7 +13,8 @@ const LIST_RUNS = `
       (SELECT from_path FROM steps WHERE run_id = runs.id AND status = 'undone' ORDER BY id LIMIT 1),
       source_path
     ) AS current_path,
-    EXISTS (SELECT 1 FROM steps WHERE run_id = runs.id AND status = 'undone') AS has_undone
+    EXISTS (SELECT 1 FROM steps WHERE run_id = runs.id AND status = 'undone') AS has_undone,
+    (SELECT operation FROM steps WHERE run_id = runs.id AND status = 'running' ORDER BY id DESC LIMIT 1) AS running_step
   FROM runs
   ORDER BY id DESC
   LIMIT ?
@@ -36,6 +37,7 @@ function toSummary(row: Record<string, unknown>): RunSummary {
     startedAt: row.started_at as string,
     currentPath: row.current_path as string,
     isPartlyUndone: run.status !== 'undone' && Number(row.has_undone) === 1,
+    runningStep: (row.running_step as string | null) ?? undefined,
   };
 }
 
@@ -50,6 +52,7 @@ function toStep(row: Record<string, unknown>): StepRecord {
     size: Number(row.result_size),
     modifiedAt: Number(row.result_modified_at),
     status: row.status as StoredStatus,
+    error: (row.error as string | null) ?? undefined,
   };
 }
 
