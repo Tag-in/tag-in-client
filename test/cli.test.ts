@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -108,6 +108,29 @@ test('들어온 파일을 처리해 기록하고, 다시 켜면 꺼진 동안의
   assert.ok(existsSync(join(output, 'b.txt')));
   assert.ok(!second.output.includes('a.txt'));
   assert.deepEqual(runStatuses(database), ['succeeded', 'succeeded']);
+});
+
+test('저장된 대기 항목은 다시 켜면 한 번만 처리한다', async () => {
+  const { input, database, pipelinePath, args } = setup('copy');
+  const source = join(input, 'a.txt');
+  const first = start(args);
+
+  await waitFor(first, '감시 시작');
+  await stop(first);
+  writeFileSync(source, 'data');
+
+  const log = openRunLog(database);
+
+  log.saveQueued('p', { path: source, pipeline: readFileSync(pipelinePath, 'utf8') });
+  log.close();
+
+  const second = start(args);
+
+  await waitFor(second, `성공: ${source}`);
+  await delay(3000);
+  await stop(second);
+
+  assert.deepEqual(runStatuses(database), ['succeeded']);
 });
 
 test('실패하면 원인을 출력한다', async () => {

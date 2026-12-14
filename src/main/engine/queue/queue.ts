@@ -1,9 +1,9 @@
 import type { Pipeline } from '../pipeline/index.ts';
 import type { RunResult } from '../runner/index.ts';
 import { reduce } from './reducer.ts';
-import type { Job, QueueAction, QueueState } from './types.ts';
+import type { Job, QueueAction, QueueState, QueueStore } from './types.ts';
 
-export function createQueue(run: (job: Job) => Promise<RunResult>) {
+export function createQueue(run: (job: Job) => Promise<RunResult>, store?: QueueStore) {
   let state: QueueState = { jobs: [] };
   let draining: Promise<void> | undefined;
   let lastId = 0;
@@ -46,9 +46,30 @@ export function createQueue(run: (job: Job) => Promise<RunResult>) {
   return {
     enqueue(pipeline: Pipeline, path: string): void {
       lastId += 1;
-      dispatch({ type: 'enqueue', id: lastId, pipeline, path });
+
+      const next = reduce(state, { type: 'enqueue', id: lastId, pipeline, path });
+
+      if (next === state) {
+        return;
+      }
+
+      store?.save(pipeline, path);
+      state = next;
 
       draining ??= drain();
+    },
+
+    async cancel(id: number): Promise<boolean> {
+      const job = state.jobs.find((other) => other.id === id);
+
+      if (job?.status !== 'waiting') {
+        return false;
+      }
+
+      dispatch({ type: 'cancel', id });
+      await store?.discard(job.pipeline, job.path);
+
+      return true;
     },
 
     async idle(): Promise<void> {

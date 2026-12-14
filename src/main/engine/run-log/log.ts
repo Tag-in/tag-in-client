@@ -2,7 +2,15 @@ import { DatabaseSync } from 'node:sqlite';
 import { prepareHistory } from './history.ts';
 import { COARSEST_TIMESTAMP_MS } from './same-content.ts';
 import { prepareSchema } from './schema.ts';
-import type { RunLog, RunStatus, SeenFile, StepRecord, StepResult, StepStart } from './types.ts';
+import type {
+  QueuedItem,
+  RunLog,
+  RunStatus,
+  SeenFile,
+  StepRecord,
+  StepResult,
+  StepStart,
+} from './types.ts';
 
 const INTERRUPTED = '비정상 종료';
 const SQLITE_BUSY = 5;
@@ -109,6 +117,14 @@ export function openRunLog(databasePath: string): RunLog {
     'SELECT COUNT(*) AS total FROM runs WHERE pipeline_id = ? AND started_at >= ?',
   );
 
+  const insertQueued = db.prepare(
+    'INSERT OR IGNORE INTO queue (pipeline_id, path, pipeline) VALUES (?, ?, ?)',
+  );
+  const selectQueued = db.prepare(
+    'SELECT path, pipeline FROM queue WHERE pipeline_id = ? ORDER BY id',
+  );
+  const deleteQueued = db.prepare('DELETE FROM queue WHERE pipeline_id = ? AND path = ?');
+
   const history = prepareHistory(db);
 
   function remember(pipelineId: string, { key, size, modifiedAt }: SeenFile): void {
@@ -116,11 +132,33 @@ export function openRunLog(databasePath: string): RunLog {
   }
 
   return {
+    saveQueued(pipelineId: string, { path, pipeline }: QueuedItem): void {
+      insertQueued.run(pipelineId, path, pipeline);
+    },
+
+    queuedItems(pipelineId: string): QueuedItem[] {
+      const rows = selectQueued.all(pipelineId);
+
+      return rows.map((row) => ({ path: row.path as string, pipeline: row.pipeline as string }));
+    },
+
+    dropQueued(pipelineId: string, path: string, seen?: SeenFile): void {
+      inTransaction(db, () => {
+        if (seen) {
+          remember(pipelineId, seen);
+        }
+
+        deleteQueued.run(pipelineId, path);
+      });
+    },
+
     startRun(pipelineId: string, sourcePath: string, source?: SeenFile): number {
       return inTransaction(db, () => {
         if (source) {
           remember(pipelineId, source);
         }
+
+        deleteQueued.run(pipelineId, sourcePath);
 
         const { lastInsertRowid } = insertRun.run(pipelineId, sourcePath, now());
 

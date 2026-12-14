@@ -73,7 +73,7 @@ src/
 | `engine/actions` | 이름 변경, 이동, 복사 |
 | `engine/watcher` | 폴더 감시, 완료 감지, 임시·시스템 파일 제외 |
 | `engine/trigger` | 감시 시작, 놓친 파일 처리, 결과 파일 거르기 |
-| `engine/queue` | 대기열. reducer로 상태를 바꾸고 하나씩 실행한다 |
+| `engine/queue` | 대기열. reducer로 상태를 바꾸고 하나씩 실행한다. 대기 항목의 저장, 재개, 취소 |
 | `engine/runner` | 액션 노드를 차례로 실행, 실행 횟수 상한 |
 | `engine/preview` | 파일을 바꾸지 않고 예상 결과 계산 |
 | `engine/undo` | 실행 하나를 단계의 역순으로 되돌리기 |

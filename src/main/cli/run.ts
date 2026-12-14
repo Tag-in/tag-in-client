@@ -1,7 +1,7 @@
 import { dirname } from 'node:path';
 import { realpathNative } from '../engine/path-check/index.ts';
 import { readPipeline } from '../engine/pipeline/index.ts';
-import { createQueue, type Job } from '../engine/queue/index.ts';
+import { createQueue, logStore, resumeQueued, type Job } from '../engine/queue/index.ts';
 import { openRunLog, type RunLog } from '../engine/run-log/index.ts';
 import { RunLimitError, runPipeline, type RunResult } from '../engine/runner/index.ts';
 import { startTrigger } from '../engine/trigger/index.ts';
@@ -59,7 +59,15 @@ export async function runCli(options: RunOptions): Promise<void> {
 
       throw error;
     }
-  });
+  }, logStore(log));
+  const resumption = new AbortController();
+  const resuming = resumeQueued(
+    pipeline.id,
+    log,
+    (saved, path) => queue.enqueue(saved, path),
+    reportError,
+    resumption.signal,
+  ).catch(reportError);
   const watching = startTrigger(
     pipeline,
     allowedDirs,
@@ -69,11 +77,14 @@ export async function runCli(options: RunOptions): Promise<void> {
   );
 
   async function stop(): Promise<void> {
+    resumption.abort();
+
     const drained = queue.stop();
     const watcher = await watching;
 
     await watcher.close();
     await drained;
+    await resuming;
     log.close();
   }
 
@@ -89,6 +100,9 @@ export async function runCli(options: RunOptions): Promise<void> {
   try {
     await watching;
   } catch (error) {
+    resumption.abort();
+    await queue.stop();
+    await resuming;
     log.close();
 
     throw error;
