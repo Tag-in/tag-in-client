@@ -26,7 +26,7 @@ import {
   confirmWatchFolder,
 } from './dialogs.ts';
 import { handle } from './ipc.ts';
-import { openMonitoring } from './monitoring.ts';
+import { openMonitoring, type Monitoring } from './monitoring.ts';
 import { registerRuns } from './run-ipc.ts';
 
 const NAME = z.string().trim().min(1).max(100);
@@ -43,7 +43,7 @@ function broadcast(snapshot: Snapshot): void {
   }
 }
 
-export async function registerLibrary(): Promise<void> {
+export async function registerLibrary(): Promise<Monitoring> {
   const dataDir = app.getPath('userData');
   const monitoring = await openMonitoring(dataDir);
   const library = await openLibrary({
@@ -52,6 +52,7 @@ export async function registerLibrary(): Promise<void> {
     onChange: broadcast,
     activityOf: monitoring.activity,
     queueOf: monitoring.queued,
+    isPaused: monitoring.isPaused,
     monitorError: monitoring.error,
   });
 
@@ -184,4 +185,6 @@ export async function registerLibrary(): Promise<void> {
     await library.removeFolder(folder);
     await monitoring.sync();
   });
+
+  return monitoring;
 }

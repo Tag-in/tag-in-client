@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   History as HistoryIcon,
   ListChecks,
+  Pause,
   Settings as SettingsIcon,
   type LucideIcon,
 } from 'lucide-react';
@@ -140,6 +141,16 @@ export function App() {
           {snapshot?.monitorError !== undefined && (
             <p role="alert" className="border-b border-border px-4 py-2 text-destructive">
               작업 로그를 열지 못해 파일을 처리하지 않습니다. ({snapshot.monitorError})
+            </p>
+          )}
+
+          {snapshot?.paused === true && (
+            <p
+              role="status"
+              className="flex items-center gap-2 border-b border-border px-4 py-2 text-warning"
+            >
+              <Pause aria-hidden className="size-4 shrink-0" />
+              감시 일시정지 중입니다. 트레이 메뉴에서 다시 시작해 주세요.
             </p>
           )}
 

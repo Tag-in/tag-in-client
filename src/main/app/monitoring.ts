@@ -15,29 +15,30 @@ export interface Monitoring {
   start(library: Library): void;
   sync(): Promise<void>;
   disable(pipelineId: string): Promise<void>;
+  isPaused(): boolean;
+  setPaused(paused: boolean): Promise<void>;
   queued(): QueuedJob[];
   runs(): Monitor;
   resultPath(runId: number): Promise<string>;
 }
 
 function quitAfter(monitor: Monitor, log: RunLog): void {
-  let stopped = false;
+  let stopping = false;
 
-  app.on('before-quit', (event) => {
-    if (stopped) {
+  app.on('will-quit', (event) => {
+    event.preventDefault();
+
+    if (stopping) {
       return;
     }
 
-    event.preventDefault();
+    stopping = true;
 
     monitor
       .stop()
       .then(() => log.close())
       .catch((error: unknown) => console.error(error))
-      .finally(() => {
-        stopped = true;
-        app.quit();
-      });
+      .finally(() => app.exit());
   });
 }
 
@@ -52,6 +53,8 @@ function unavailable(error: string): Monitoring {
     start: () => undefined,
     sync: async () => undefined,
     disable: async () => undefined,
+    isPaused: () => false,
+    setPaused: async () => undefined,
     queued: () => [],
     runs: refuse,
     resultPath: async () => refuse(),
@@ -70,6 +73,7 @@ export async function openMonitoring(dataDir: string): Promise<Monitoring> {
 
   let library: Library | undefined;
   let refreshing = false;
+  let paused = false;
 
   function scheduleRefresh(): void {
     if (refreshing) {
@@ -91,7 +95,7 @@ export async function openMonitoring(dataDir: string): Promise<Monitoring> {
 
     const { pipelines, allowedFolders } = await library.active();
 
-    await monitor.sync(pipelines, allowedFolders);
+    await monitor.sync(paused ? [] : pipelines, allowedFolders);
   }
 
   async function turnOff(pipelineId: string): Promise<void> {
@@ -128,6 +132,15 @@ export async function openMonitoring(dataDir: string): Promise<Monitoring> {
     sync,
 
     disable: (pipelineId) => monitor.disable(pipelineId),
+
+    isPaused: () => paused,
+
+    async setPaused(next: boolean): Promise<void> {
+      paused = next;
+      scheduleRefresh();
+
+      await sync();
+    },
 
     queued: () => monitor.queued(),
 
