@@ -54,6 +54,15 @@ export function Editor({ id, summary, run, onClose, onDirty }: Props) {
   }, [id, run]);
 
   useEffect(() => {
+    const narrow = window.matchMedia(`(width < ${NARROW_WIDTH}px)`);
+    const follow = (event: MediaQueryListEvent) => setPanelOpen(!event.matches);
+
+    narrow.addEventListener('change', follow);
+
+    return () => narrow.removeEventListener('change', follow);
+  }, []);
+
+  useEffect(() => {
     onDirty(isDirty);
 
     if (!isDirty) {

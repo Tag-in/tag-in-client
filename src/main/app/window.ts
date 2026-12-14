@@ -17,6 +17,8 @@ export async function createWindow(options: WindowOptions = {}): Promise<Browser
   const window = new BrowserWindow({
     width: 1200,
     height: 800,
+    minWidth: 800,
+    minHeight: 560,
     show,
     webPreferences: {
       preload,
