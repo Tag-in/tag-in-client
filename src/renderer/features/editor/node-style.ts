@@ -1,4 +1,4 @@
-import { Copy, Eye, FolderInput, PencilLine, Split, type LucideIcon } from 'lucide-react';
+import { Copy, Eye, FolderInput, PencilLine, Split, Trash2, type LucideIcon } from 'lucide-react';
 
 export const NODE_ICONS: Record<string, LucideIcon> = {
   watch: Eye,
@@ -6,6 +6,7 @@ export const NODE_ICONS: Record<string, LucideIcon> = {
   rename: PencilLine,
   move: FolderInput,
   copy: Copy,
+  trash: Trash2,
 };
 
 export const PORT_LABELS: Record<string, string> = {

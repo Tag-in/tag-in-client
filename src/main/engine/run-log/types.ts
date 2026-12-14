@@ -8,7 +8,7 @@ export interface StepStart {
 }
 
 export interface StepResult {
-  to: string;
+  to?: string;
   size: number;
   modifiedAt: number;
 }

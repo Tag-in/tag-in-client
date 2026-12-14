@@ -7,7 +7,9 @@ import {
   type RunRecord,
   type StepRecord,
 } from '../run-log/index.ts';
+import type { Trash } from '../safe-fs/index.ts';
 import { runSteps } from './run.ts';
+import { refuseTrash } from './trash-step.ts';
 import type { RunResult } from './types.ts';
 
 function findFailedRun(runId: number, pipelineId: string, log: RunLog): RunRecord {
@@ -72,6 +74,7 @@ export async function retryRun(
   pipeline: Pipeline,
   allowedDirs: readonly string[],
   log: RunLog,
+  trash: Trash = refuseTrash,
 ): Promise<RunResult> {
   const snapshot = structuredClone(pipeline);
   const run = findFailedRun(runId, snapshot.id, log);
@@ -91,5 +94,5 @@ export async function retryRun(
   await assertUnchanged(path, previous, planned);
   log.resumeRun(runId);
 
-  return runSteps(snapshot, next, runId, path, allowedDirs, log);
+  return runSteps(snapshot, next, runId, path, allowedDirs, log, trash);
 }

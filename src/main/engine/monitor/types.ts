@@ -25,6 +25,7 @@ export interface Session {
 export interface MonitorOptions {
   log: RunLog;
   dataDir: string;
+  trash: Trash;
   onChange?: () => void;
   onLimit?: (pipelineId: string) => void;
 }

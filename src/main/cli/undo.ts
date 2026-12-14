@@ -1,11 +1,7 @@
-import trash from 'trash';
 import { undoRun, type UndoneStep, type UndoResult } from '../engine/undo/index.ts';
 import { openExistingLog } from './open-existing-log.ts';
+import { moveToTrash } from './trash.ts';
 import type { UndoOptions } from './types.ts';
-
-async function moveToTrash(path: string): Promise<void> {
-  await trash(path, { glob: false });
-}
 
 function describe({ from, to }: UndoneStep): string {
   if (to === undefined) {

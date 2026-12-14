@@ -37,7 +37,12 @@ function setup(context: TestContext) {
 
   const log = openRunLog(join(data, 'logs.db'));
   const limited: string[] = [];
-  const monitor = createMonitor({ log, dataDir: data, onLimit: (id) => limited.push(id) });
+  const monitor = createMonitor({
+    log,
+    dataDir: data,
+    trash: async () => {},
+    onLimit: (id) => limited.push(id),
+  });
 
   context.after(async () => {
     await monitor.stop();

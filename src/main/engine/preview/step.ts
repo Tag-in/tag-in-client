@@ -45,6 +45,13 @@ export async function previewNode(
   allowedDirs: readonly string[],
   files: VirtualFiles,
 ): Promise<string> {
+  if (node.type === 'trash') {
+    await assertAllowed(current, allowedDirs);
+    await files.remove(current);
+
+    return current;
+  }
+
   const candidate = await planCandidate(node, current, original);
   const keepsSource = node.type === 'copy';
 

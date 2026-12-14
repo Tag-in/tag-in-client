@@ -39,6 +39,7 @@ interface Pipeline {
 | `condition` | `rule` | 출력 `true`, `false`. [조건 노드](condition-node.md) |
 | `rename` | `template` | 확장자는 유지 |
 | `move`, `copy` | `folder`, `subfolder`(선택) | `folder`는 절대 경로, `subfolder`는 상대 경로 |
+| `trash` | 없음 | 마지막 노드. 출력 포트가 없다 |
 
 - 출력 포트 이름은 조건 노드만 `true`, `false`이고 나머지는 `out`이다. `position`은 편집기용이지만 지금도 반드시 적는다.
 
