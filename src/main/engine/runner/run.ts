@@ -5,7 +5,12 @@ import {
   type Port,
   type Rule,
 } from '../condition/index.ts';
-import { refuseCommand, type CommandHost, type CommandOptions } from '../actions/index.ts';
+import {
+  CANCELLED,
+  refuseCommand,
+  type CommandHost,
+  type CommandOptions,
+} from '../actions/index.ts';
 import { assertAllowed, pathKey } from '../path-check/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
 import { describeFile, type RunLog } from '../run-log/index.ts';
@@ -14,7 +19,7 @@ import { executeNode } from './action.ts';
 import { runCommandStep } from './command-step.ts';
 import { RunLimitError } from './run-limit-error.ts';
 import { refuseTrash, runTrashStep } from './trash-step.ts';
-import type { RunResult } from './types.ts';
+import type { RunControl, RunResult } from './types.ts';
 
 export const RUN_LIMIT = 1000;
 const RUN_WINDOW_MS = 10 * 60 * 1000;
@@ -78,6 +83,7 @@ export async function runPipeline(
   log: RunLog,
   trash: Trash = refuseTrash,
   commands: CommandHost = refuseCommand,
+  control: RunControl = {},
 ): Promise<RunResult> {
   const snapshot = structuredClone(pipeline);
 
@@ -88,7 +94,19 @@ export async function runPipeline(
   const runId = log.startRun(snapshot.id, sourcePath, source);
   const start = firstNode(snapshot);
 
-  return runSteps(snapshot, start, runId, sourcePath, allowedDirs, log, trash, commands);
+  control.onStart?.(runId);
+
+  return runSteps(
+    snapshot,
+    start,
+    runId,
+    sourcePath,
+    allowedDirs,
+    log,
+    trash,
+    commands,
+    control.signal,
+  );
 }
 
 export async function runSteps(
@@ -100,6 +118,7 @@ export async function runSteps(
   log: RunLog,
   trash: Trash,
   commands: CommandHost,
+  signal?: AbortSignal,
 ): Promise<RunResult> {
   let node = start;
   let currentPath = startPath;
@@ -113,6 +132,10 @@ export async function runSteps(
     });
 
     try {
+      if (signal?.aborted) {
+        throw new Error(CANCELLED);
+      }
+
       const from = currentPath;
 
       if (node.type === 'condition') {

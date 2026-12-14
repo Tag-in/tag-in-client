@@ -17,6 +17,7 @@ import {
   SNAPSHOT_CHANGED_CHANNEL,
   SNAPSHOT_CHANNEL,
   QUEUE_CANCEL_CHANNEL,
+  RUN_CANCEL_CHANNEL,
   RUN_CHOOSE_CHANNEL,
   RUN_FILES_CHANNEL,
   RUN_LIST_CHANNEL,
@@ -58,6 +59,7 @@ const api: TagInApi = {
     return ipcRenderer.invoke(RUN_FILES_CHANNEL, pipelineId, paths);
   },
   chooseAndRun: (pipelineId, kind) => ipcRenderer.invoke(RUN_CHOOSE_CHANNEL, pipelineId, kind),
+  cancelRun: (runId) => ipcRenderer.invoke(RUN_CANCEL_CHANNEL, runId),
   cancelQueued: (jobId) => ipcRenderer.invoke(QUEUE_CANCEL_CHANNEL, jobId),
   retryRun: (runId) => ipcRenderer.invoke(RUN_RETRY_CHANNEL, runId),
   undoRuns: (runIds) => ipcRenderer.invoke(RUN_UNDO_CHANNEL, runIds),

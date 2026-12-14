@@ -148,7 +148,7 @@ test('취소한 항목은 실행하지 않고 다시 켜도 처리하지 않는�
   queue.enqueue(pipeline, running);
   queue.enqueue(pipeline, cancelled);
   assert.equal(await queue.cancel(2), true);
-  assert.equal(await queue.cancel(1), false);
+  assert.equal(await queue.cancel(1), true);
   await queue.idle();
   log.close();
 

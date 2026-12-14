@@ -1,12 +1,13 @@
 import { basename, dirname } from 'node:path';
 import type { Activity, QueuedJob, UndoOutcome } from '../../../shared/ipc/index.ts';
-import { refuseCommand } from '../actions/index.ts';
+import { refuseCommand, type CommandHost } from '../actions/index.ts';
 import { pathKey } from '../path-check/index.ts';
 import type { Pipeline } from '../pipeline/index.ts';
 import { ApprovalError } from '../program/index.ts';
 import { createQueue, logStore, resumeQueued, type Job } from '../queue/index.ts';
 import { describeFile } from '../run-log/index.ts';
 import {
+  CANCELLED,
   retryRun,
   RUN_LIMIT,
   RunLimitError,
@@ -22,14 +23,16 @@ import type { Monitor, MonitorOptions, ProblemAction, Problems, Session } from '
 export function createMonitor(options: MonitorOptions): Monitor {
   const { log, dataDir, onChange, onBlocked, trash: discard } = options;
   const quitting = new AbortController();
-  const commands = { ...(options.commands ?? refuseCommand), signal: quitting.signal };
+  const host = options.commands ?? refuseCommand;
+  const store = logStore(log);
   const sessions = new Map<string, Session>();
-  const queue = createQueue(runJob, logStore(log), onChange);
+  const queue = createQueue(runJob, store, onChange);
 
   let problems: Problems = {};
   let allowedDirs: readonly string[] = [];
   let tail: Promise<unknown> = Promise.resolve();
   let fileWork: Promise<unknown> = Promise.resolve();
+  let current: { runId: number; cancel: () => void } | undefined;
 
   function exclusive<Result>(task: () => Promise<Result>): Promise<Result> {
     const result = fileWork.then(task);
@@ -37,6 +40,15 @@ export function createMonitor(options: MonitorOptions): Monitor {
     fileWork = result.catch(() => undefined);
 
     return result;
+  }
+
+  function commandsUntil(signal: AbortSignal): CommandHost {
+    return { ...host, signal: AbortSignal.any([quitting.signal, signal]) };
+  }
+
+  function track(runId: number, cancel: () => void): void {
+    current = { runId, cancel };
+    onChange?.();
   }
 
   function forgetFailure(runId: number): void {
@@ -98,11 +110,46 @@ export function createMonitor(options: MonitorOptions): Monitor {
     await session?.watcher?.close();
   }
 
-  async function runJob(job: Job): Promise<RunResult> {
+  function runInTurn(job: Job, signal: AbortSignal): Promise<RunResult> {
+    const { id, pipeline, path } = job;
+
+    function onStart(runId: number): void {
+      track(runId, () => {
+        queue.cancel(id).catch((error: Error) => report(pipeline.id, error));
+      });
+    }
+
+    return new Promise((resolve, reject) => {
+      let isStarted = false;
+
+      function skip(): void {
+        if (!isStarted) {
+          const dropped = store.discard(pipeline, path);
+
+          dropped.then(() => resolve({ status: 'failed', error: CANCELLED }), reject);
+        }
+      }
+
+      signal.addEventListener('abort', skip, { once: true });
+
+      exclusive(async () => {
+        if (signal.aborted) {
+          return;
+        }
+
+        isStarted = true;
+
+        const commands = commandsUntil(signal);
+        const control = { signal, onStart };
+
+        resolve(await runPipeline(pipeline, path, allowedDirs, log, discard, commands, control));
+      }).catch(reject);
+    });
+  }
+
+  async function runJob(job: Job, signal: AbortSignal): Promise<RunResult> {
     try {
-      return await exclusive(() =>
-        runPipeline(job.pipeline, job.path, allowedDirs, log, discard, commands),
-      );
+      return await runInTurn(job, signal);
     } catch (error) {
       if (error instanceof RunLimitError || error instanceof ApprovalError) {
         const { id } = job.pipeline;
@@ -262,6 +309,12 @@ export function createMonitor(options: MonitorOptions): Monitor {
       await queue.cancel(jobId);
     },
 
+    cancelRun(runId) {
+      if (current?.runId === runId) {
+        current.cancel();
+      }
+    },
+
     history: (limit, filter) => log.listRuns(limit, filter),
 
     steps: (runId) => log.stepsOf(runId),
@@ -278,8 +331,15 @@ export function createMonitor(options: MonitorOptions): Monitor {
 
         const pipeline = await pipelineOf(run.pipelineId);
 
+        const controller = new AbortController();
+        const commands = commandsUntil(controller.signal);
+        const control = {
+          signal: controller.signal,
+          onStart: () => track(runId, () => controller.abort(CANCELLED)),
+        };
+
         try {
-          const result = await retryRun(runId, pipeline, folders, log, discard, commands);
+          const result = await retryRun(runId, pipeline, folders, log, discard, commands, control);
 
           if (result.status === 'succeeded') {
             forgetFailure(runId);

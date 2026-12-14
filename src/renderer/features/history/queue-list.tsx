@@ -1,7 +1,7 @@
 import type { QueuedJob } from '../../../shared/ipc/index.ts';
 import { PathText } from '@/components/path-text';
-import { Button } from '@/components/ui/button';
 import { Table, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { CancelButton } from './cancel-button.tsx';
 import { StatusBadge } from './status-badge.tsx';
 import { STATUSES } from './status.ts';
 
@@ -44,15 +44,11 @@ export function QueueList({ queue, nameOf, run }: Props) {
                 <StatusBadge status={STATUSES[status]} />
               </TableCell>
               <TableCell className="text-right">
-                {status === 'waiting' && (
-                  <Button
-                    aria-label={`${path} 대기 취소`}
-                    onClick={() => run(() => window.tagIn.cancelQueued(id))}
-                    variant="ghost"
-                  >
-                    취소
-                  </Button>
-                )}
+                <CancelButton
+                  key={status}
+                  label={`${path} ${status === 'waiting' ? '대기 취소' : '실행 취소'}`}
+                  onCancel={() => run(() => window.tagIn.cancelQueued(id))}
+                />
               </TableCell>
             </TableRow>
           ))}

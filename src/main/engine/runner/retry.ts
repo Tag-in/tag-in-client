@@ -11,7 +11,7 @@ import {
 import type { Trash } from '../safe-fs/index.ts';
 import { authorizeCommands, runSteps } from './run.ts';
 import { refuseTrash } from './trash-step.ts';
-import type { RunResult } from './types.ts';
+import type { RunControl, RunResult } from './types.ts';
 
 function findFailedRun(runId: number, pipelineId: string, log: RunLog): RunRecord {
   const run = log.findRun(runId);
@@ -77,6 +77,7 @@ export async function retryRun(
   log: RunLog,
   trash: Trash = refuseTrash,
   commands: CommandHost = refuseCommand,
+  control: RunControl = {},
 ): Promise<RunResult> {
   const snapshot = structuredClone(pipeline);
   const run = findFailedRun(runId, snapshot.id, log);
@@ -96,6 +97,7 @@ export async function retryRun(
   await assertUnchanged(path, previous, planned);
   await authorizeCommands(snapshot, commands);
   log.resumeRun(runId);
+  control.onStart?.(runId);
 
-  return runSteps(snapshot, next, runId, path, allowedDirs, log, trash, commands);
+  return runSteps(snapshot, next, runId, path, allowedDirs, log, trash, commands, control.signal);
 }
