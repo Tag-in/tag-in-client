@@ -1,7 +1,7 @@
 import { basename } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import type { RunFilter } from '../../../shared/ipc/index.ts';
-import type { RunRecord, RunSummary, StepRecord, StoredStatus } from './types.ts';
+import type { LastRun, RunRecord, RunSummary, StepRecord, StoredStatus } from './types.ts';
 
 const LIST_RUNS = `
   SELECT
@@ -29,6 +29,14 @@ const FILTER_RUNS = `
     AND (:name IS NULL OR name_includes(source_path, :name) OR name_includes(current_path, :name))
   ORDER BY id DESC
   LIMIT :limit
+`;
+
+const LAST_RUN = `
+  SELECT status, started_at
+  FROM runs
+  WHERE pipeline_id = ?
+  ORDER BY id DESC
+  LIMIT 1
 `;
 
 function foldName(name: string): string {
@@ -85,6 +93,7 @@ export function prepareHistory(db: DatabaseSync) {
     'SELECT id, pipeline_id, source_path, status FROM runs WHERE id = ?',
   );
   const selectRuns = db.prepare(FILTER_RUNS);
+  const selectLastRun = db.prepare(LAST_RUN);
   const selectSteps = db.prepare('SELECT * FROM steps WHERE run_id = ? ORDER BY id');
   const selectSummary = db.prepare(`SELECT * FROM (${LIST_RUNS}) WHERE id = ?`);
   const relocatePrevious = db.prepare(
@@ -119,6 +128,16 @@ export function prepareHistory(db: DatabaseSync) {
       const row = selectSummary.get(runId);
 
       return row ? toSummary(row) : undefined;
+    },
+
+    lastRun(pipelineId: string): LastRun | undefined {
+      const row = selectLastRun.get(pipelineId);
+
+      if (row === undefined) {
+        return undefined;
+      }
+
+      return { status: row.status as StoredStatus, startedAt: row.started_at as string };
     },
 
     stepsOf(runId: number): StepRecord[] {

@@ -16,9 +16,10 @@ const PAGE_SIZE = 100;
 interface Props {
   snapshot: Snapshot;
   run: (command: () => Promise<void>) => void;
+  initialPipelineId?: string;
 }
 
-export function History({ snapshot, run }: Props) {
+export function History({ snapshot, run, initialPipelineId = '' }: Props) {
   const { version, queue, pipelines } = snapshot;
   const [runs, setRuns] = useState<RunItem[]>();
   const [limit, setLimit] = useState(PAGE_SIZE);
@@ -26,7 +27,7 @@ export function History({ snapshot, run }: Props) {
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
   const [outcomes, setOutcomes] = useState<UndoOutcome[]>([]);
   const [isBusy, setBusy] = useState(false);
-  const [filter, setFilter] = useState(EMPTY_FILTER);
+  const [filter, setFilter] = useState({ ...EMPTY_FILTER, pipelineId: initialPipelineId });
 
   useEffect(() => {
     run(async () => setRuns(await window.tagIn.listRuns(limit, toRunFilter(filter))));

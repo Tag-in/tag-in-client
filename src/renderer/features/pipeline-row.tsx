@@ -22,12 +22,28 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
+import { StatusBadge } from './history/status-badge.tsx';
+import { STATUSES } from './history/status.ts';
 
 interface Props {
   pipeline: PipelineSummary;
   run: (command: () => Promise<void>) => void;
   onEdit: (id: string) => void;
+  onShowHistory: (id: string) => void;
 }
+
+interface LastRunProps {
+  name: string;
+  lastRun: NonNullable<PipelineSummary['activity']>['lastRun'];
+  onClick: () => void;
+}
+
+const SHORT_TIME: Intl.DateTimeFormatOptions = {
+  month: 'numeric',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+};
 
 function status({ enabled, missingFolders }: PipelineSummary) {
   if (missingFolders.length > 0) {
@@ -41,7 +57,31 @@ function status({ enabled, missingFolders }: PipelineSummary) {
   return { label: '꺼짐', Icon: CircleDashed, color: 'text-muted-foreground' };
 }
 
-export function PipelineRow({ pipeline, run, onEdit }: Props) {
+function LastRun({ name, lastRun, onClick }: LastRunProps) {
+  if (lastRun === undefined) {
+    return <span className="text-xs text-muted-foreground">없음</span>;
+  }
+
+  const startedAt = new Date(lastRun.startedAt);
+  const shortTime = startedAt.toLocaleString('ko-KR', SHORT_TIME);
+  const fullTime = startedAt.toLocaleString('ko-KR');
+  const status = STATUSES[lastRun.status];
+
+  return (
+    <button
+      aria-label={`${name} 실행 기록 보기, 최근 실행 ${status.label}, ${fullTime}`}
+      className="flex flex-col items-start gap-0.5 rounded-sm text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+      onClick={onClick}
+      title={fullTime}
+      type="button"
+    >
+      <StatusBadge status={status} />
+      <span className="text-xs text-muted-foreground">{shortTime}</span>
+    </button>
+  );
+}
+
+export function PipelineRow({ pipeline, run, onEdit, onShowHistory }: Props) {
   const { id, name, watchFolder, enabled, missingFolders, activity } = pipeline;
   const { label, Icon, color } = status(pipeline);
   const needsSetup = missingFolders.length > 0;
@@ -123,6 +163,9 @@ export function PipelineRow({ pipeline, run, onEdit }: Props) {
             {activity.problem}
           </p>
         )}
+      </TableCell>
+      <TableCell>
+        <LastRun name={name} lastRun={activity?.lastRun} onClick={() => onShowHistory(id)} />
       </TableCell>
       <TableCell>
         <Switch

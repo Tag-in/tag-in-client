@@ -27,6 +27,7 @@ export interface Activity {
   waiting: number;
   running: boolean;
   problem?: string;
+  lastRun?: Pick<RunItem, 'status' | 'startedAt'>;
 }
 
 export interface PipelineSummary {
