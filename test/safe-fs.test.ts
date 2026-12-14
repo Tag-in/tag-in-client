@@ -294,7 +294,7 @@ async function lock(path: string, milliseconds: number) {
   const script = [
     "$handle = [IO.File]::Open($env:LOCK_PATH, 'Open', 'Read', 'None')",
     "'locked'",
-    `Start-Sleep -Milliseconds ${milliseconds}`,
+    `[Threading.Thread]::Sleep(${milliseconds})`,
     '$handle.Close()',
   ].join('\n');
 
@@ -314,23 +314,9 @@ test('Windows: 잠금이 풀리면 옮기고, 안 풀리면 원본이 남는다'
   const { root, input, output } = folders();
 
   const brief = file(join(input, 'brief.txt'), 'x');
-  const spawnedAt = Date.now();
   const released = await lock(brief, 1000);
-  const lockedAt = Date.now();
 
-  released.child.once('exit', () => console.log(`DIAG exit=${Date.now() - lockedAt}`));
-  console.log(`DIAG startup=${lockedAt - spawnedAt}`);
-
-  try {
-    await moveFile(brief, join(output, 'brief.txt'), [root]);
-    console.log(`DIAG moved=${Date.now() - lockedAt}`);
-  } catch (error) {
-    console.log(`DIAG failed=${Date.now() - lockedAt}`);
-    await released.exited;
-
-    throw error;
-  }
-
+  await moveFile(brief, join(output, 'brief.txt'), [root]);
   await released.exited;
 
   const held = file(join(input, 'held.txt'), 'y');
