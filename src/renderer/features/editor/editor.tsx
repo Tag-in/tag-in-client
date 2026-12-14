@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactFlowInstance } from '@xyflow/react';
-import { ArrowLeft, PanelRight, Play, Plus, Save, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, PanelRight, Play, Plus, Redo2, Save, TriangleAlert, Undo2 } from 'lucide-react';
 import type { PipelineSummary, PreviewResult } from '../../../shared/ipc/index.ts';
 import { NODE_TYPES, parsePipeline, type Pipeline } from '../../../shared/pipeline/index.ts';
 import { PageHeader } from '@/components/page-header';
@@ -10,11 +10,21 @@ import { errorMessage } from '@/lib/error';
 import { Canvas } from './canvas.tsx';
 import { addNode } from './draft.ts';
 import type { StepNode } from './flow-node.tsx';
+import { endGroup, record, redo, startHistory, undo, type History } from './history.ts';
 import { NODE_ICONS } from './node-style.ts';
 import { OptionPanel } from './option-panel.tsx';
 import { PreviewPanel } from './preview-panel.tsx';
+import { commandOf, shortcutLabels } from './shortcuts.ts';
 
 const NARROW_WIDTH = 900;
+
+const IS_MAC = navigator.userAgent.includes('Mac');
+
+const SHORTCUTS = shortcutLabels(IS_MAC);
+
+function textFieldOf(element: unknown): HTMLInputElement | undefined {
+  return element instanceof HTMLInputElement ? element : undefined;
+}
 
 interface Props {
   id: string;
@@ -40,13 +50,15 @@ function problemOf(pipeline: Pipeline): string | undefined {
 
 export function Editor({ id, summary, run, onClose, onDirty }: Props) {
   const [saved, setSaved] = useState<Pipeline>();
-  const [draft, setDraft] = useState<Pipeline>();
+  const [history, setHistory] = useState<History>();
   const [selected, setSelected] = useState<string>();
   const [refusal, setRefusal] = useState<string>();
   const [preview, setPreview] = useState<PreviewResult>();
   const [isPanelOpen, setPanelOpen] = useState(window.innerWidth >= NARROW_WIDTH);
   const flow = useRef<ReactFlowInstance<StepNode>>(null);
 
+  const draft = history?.present;
+  const problem = draft && problemOf(draft);
   const isDirty = JSON.stringify(draft) !== JSON.stringify(saved);
 
   useEffect(() => {
@@ -54,7 +66,7 @@ export function Editor({ id, summary, run, onClose, onDirty }: Props) {
       const pipeline = await window.tagIn.readPipeline(id);
 
       setSaved(pipeline);
-      setDraft(pipeline);
+      setHistory(startHistory(pipeline));
     });
   }, [id, run]);
 
@@ -81,6 +93,32 @@ export function Editor({ id, summary, run, onClose, onDirty }: Props) {
     return () => window.removeEventListener('beforeunload', block);
   }, [isDirty, onDirty]);
 
+  useEffect(() => {
+    function handleShortcut(event: KeyboardEvent) {
+      const command = commandOf(event, IS_MAC);
+
+      if (command === undefined) {
+        return;
+      }
+
+      if (command !== 'save' && textFieldOf(event.target) !== undefined) {
+        return;
+      }
+
+      event.preventDefault();
+
+      if (command !== 'save') {
+        travel(command === 'undo' ? undo : redo);
+      } else if (isDirty && problem === undefined) {
+        save();
+      }
+    }
+
+    window.addEventListener('keydown', handleShortcut);
+
+    return () => window.removeEventListener('keydown', handleShortcut);
+  });
+
   if (draft === undefined) {
     return (
       <div className="flex flex-col items-start gap-2 p-4">
@@ -92,12 +130,21 @@ export function Editor({ id, summary, run, onClose, onDirty }: Props) {
     );
   }
 
-  const problem = problemOf(draft);
-
-  function change(update: (current: Pipeline) => Pipeline): void {
+  function travel(step: (current: History) => History): void {
     setRefusal(undefined);
     setPreview(undefined);
-    setDraft((current) => update(current!));
+    setHistory((current) => current && step(current));
+  }
+
+  function change(
+    update: (current: Pipeline) => Pipeline,
+    group: unknown = textFieldOf(document.activeElement),
+  ): void {
+    travel((current) => record(current, update(current.present), group));
+  }
+
+  function closeGroup(): void {
+    setHistory((current) => current && endGroup(current));
   }
 
   function add(type: string): void {
@@ -111,7 +158,7 @@ export function Editor({ id, summary, run, onClose, onDirty }: Props) {
   function save(): void {
     const sent = { ...draft!, name: draft!.name.trim() };
 
-    setDraft(sent);
+    setHistory((current) => current && { ...endGroup(current), present: sent });
     run(async () => {
       await window.tagIn.savePipeline(sent);
       setSaved(sent);
@@ -119,7 +166,7 @@ export function Editor({ id, summary, run, onClose, onDirty }: Props) {
   }
 
   return (
-    <section className="flex h-full min-h-0 flex-col">
+    <section className="flex h-full min-h-0 flex-col" onBlur={closeGroup}>
       <PageHeader
         title={
           <Input
@@ -143,6 +190,26 @@ export function Editor({ id, summary, run, onClose, onDirty }: Props) {
             목록
           </Button>
           <Button
+            aria-label="실행 취소"
+            className="w-8 px-0"
+            disabled={history!.past.length === 0}
+            onClick={() => travel(undo)}
+            title={`실행 취소 (${SHORTCUTS.undo})`}
+            variant="ghost"
+          >
+            <Undo2 aria-hidden className="size-4" />
+          </Button>
+          <Button
+            aria-label="다시 실행"
+            className="w-8 px-0"
+            disabled={history!.future.length === 0}
+            onClick={() => travel(redo)}
+            title={`다시 실행 (${SHORTCUTS.redo})`}
+            variant="ghost"
+          >
+            <Redo2 aria-hidden className="size-4" />
+          </Button>
+          <Button
             aria-label="옵션 패널"
             aria-pressed={isPanelOpen}
             className="w-8 px-0"
@@ -159,7 +226,11 @@ export function Editor({ id, summary, run, onClose, onDirty }: Props) {
             <Play aria-hidden className="size-4" />
             미리보기
           </Button>
-          <Button disabled={!isDirty || problem !== undefined} onClick={save}>
+          <Button
+            disabled={!isDirty || problem !== undefined}
+            onClick={save}
+            title={`저장 (${SHORTCUTS.save})`}
+          >
             <Save aria-hidden className="size-4" />
             {isDirty ? '저장' : '저장됨'}
           </Button>
@@ -212,6 +283,7 @@ export function Editor({ id, summary, run, onClose, onDirty }: Props) {
         <div className="min-w-0 flex-1">
           <Canvas
             onChange={change}
+            onGroupEnd={closeGroup}
             onReady={(instance) => {
               flow.current = instance;
             }}

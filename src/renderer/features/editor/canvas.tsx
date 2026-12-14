@@ -24,12 +24,14 @@ interface Props {
   pipeline: Pipeline;
   selected?: string;
   onSelect: Dispatch<SetStateAction<string | undefined>>;
-  onChange: (update: (current: Pipeline) => Pipeline) => void;
+  onChange: (update: (current: Pipeline) => Pipeline, group?: unknown) => void;
+  onGroupEnd: () => void;
   onRefuse: (reason: string) => void;
   onReady: (instance: ReactFlowInstance<StepNode>) => void;
 }
 
-export function Canvas({ pipeline, selected, onSelect, onChange, onRefuse, onReady }: Props) {
+export function Canvas(props: Props) {
+  const { pipeline, selected, onSelect, onChange, onGroupEnd, onRefuse, onReady } = props;
   const [sizes, setSizes] = useState<Record<string, Size>>({});
   const [selectedEdge, setSelectedEdge] = useState<string>();
 
@@ -57,18 +59,32 @@ export function Canvas({ pipeline, selected, onSelect, onChange, onRefuse, onRea
     };
   });
 
-  function changeNodes(changes: NodeChangeset<StepNode>): void {
-    for (const change of changes) {
-      if (change.type === 'position' && change.position) {
-        const { id, position } = change;
+  function moveNodes(changes: NodeChangeset<StepNode>): void {
+    const moves = [...changes].filter((change) => change.type === 'position');
 
-        onChange((current) => moveNode(current, id, position));
-      } else if (change.type === 'dimensions' && change.dimensions) {
+    if (moves.length === 0) {
+      return;
+    }
+
+    onChange((current) => {
+      return moves.reduce((moved, { id, position }) => {
+        return position ? moveNode(moved, id, position) : moved;
+      }, current);
+    }, 'move');
+
+    if (moves.some(({ dragging }) => !dragging)) {
+      onGroupEnd();
+    }
+  }
+
+  function changeNodes(changes: NodeChangeset<StepNode>): void {
+    moveNodes(changes);
+
+    for (const change of changes) {
+      if (change.type === 'dimensions' && change.dimensions) {
         const { id, dimensions } = change;
 
         setSizes((current) => ({ ...current, [id]: dimensions }));
-      } else if (change.type === 'remove') {
-        onChange((current) => removeNode(current, change.id));
       } else if (change.type === 'select') {
         const { id, selected: isSelected } = change;
 
@@ -87,12 +103,18 @@ export function Canvas({ pipeline, selected, onSelect, onChange, onRefuse, onRea
     for (const change of changes) {
       if (change.type === 'select') {
         setSelectedEdge(change.selected ? change.id : undefined);
-      } else if (change.type === 'remove') {
-        const [from, fromPort] = JSON.parse(change.id) as [string, string];
-
-        onChange((current) => disconnect(current, from, fromPort));
       }
     }
+  }
+
+  function remove({ nodes: removed, edges: cut }: { nodes: StepNode[]; edges: Edge[] }): void {
+    onChange((current) => {
+      const disconnected = cut.reduce((next, edge) => {
+        return disconnect(next, edge.source, edge.sourceHandle!);
+      }, current);
+
+      return removed.reduce((next, node) => removeNode(next, node.id), disconnected);
+    });
   }
 
   return (
@@ -121,6 +143,7 @@ export function Canvas({ pipeline, selected, onSelect, onChange, onRefuse, onRea
           onRefuse(reason);
         }
       }}
+      onDelete={remove}
       onEdgesChange={changeEdges}
       onInit={onReady}
       onNodesChange={changeNodes}
