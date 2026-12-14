@@ -113,8 +113,18 @@ export function Dashboard({ snapshot, run, onOpen, onEdit }: Props) {
     },
   };
 
-  function saveLayout(dashboard: SavedCard[]): void {
-    run(() => window.tagIn.changePreferences({ dashboard }));
+  function saveLayout(dashboard: SavedCard[]): Promise<void> {
+    return new Promise((resolve, reject) => {
+      run(async () => {
+        try {
+          await window.tagIn.changePreferences({ dashboard });
+          resolve();
+        } catch (error) {
+          reject(error);
+          throw error;
+        }
+      });
+    });
   }
 
   return (

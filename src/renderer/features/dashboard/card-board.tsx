@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, EyeOff, GripVertical, LayoutGrid, Plus } from 'lucide-react';
-import { useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   moveCard,
   sizesOf,
@@ -11,8 +11,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-
-const DRAG_TYPE = 'application/x-tag-in-card';
+import { useCardDrag } from './card-drag.ts';
+import { leave, useCardMotion } from './card-motion.ts';
 
 const SPANS: Record<CardSize, string> = {
   small: '@xl/main:col-span-3',
@@ -36,16 +36,34 @@ export interface BoardCard {
 interface Props {
   cards: Record<CardId, BoardCard>;
   layout: DashboardCard[];
-  onChange: (layout: SavedCard[]) => void;
+  onChange: (layout: SavedCard[]) => Promise<void>;
+}
+
+interface Preview {
+  base: string;
+  cards: DashboardCard[];
 }
 
 export function CardBoard({ cards, layout, onChange }: Props) {
   const [isEditing, setIsEditing] = useState(false);
   const grid = useRef<HTMLDivElement>(null);
   const moved = useRef<{ id: CardId; direction: Direction }>(undefined);
+  const [preview, setPreview] = useState<Preview>();
 
-  const shown = layout.filter((card) => !card.hidden);
-  const hidden = layout.filter((card) => card.hidden);
+  const base = JSON.stringify(layout);
+  const current = preview?.base === base ? preview.cards : layout;
+  const layoutKey = JSON.stringify(current);
+  const capture = useCardMotion(grid, layoutKey);
+
+  const { dragging, start } = useCardDrag({
+    grid,
+    onHover: (dragged, target) => show(moveCard(current, dragged, target)),
+    onDrop: () => save(current),
+    onCancel: () => setPreview(undefined),
+  });
+
+  const shown = current.filter((card) => !card.hidden);
+  const hidden = current.filter((card) => card.hidden);
   const order = shown.map((card) => card.id).join();
 
   useLayoutEffect(() => {
@@ -63,8 +81,38 @@ export function CardBoard({ cards, layout, onChange }: Props) {
     moved.current = undefined;
   }, [order]);
 
-  function change(id: CardId, next: Partial<SavedCard>): void {
-    onChange(layout.map((card) => (card.id === id ? { ...card, ...next } : card)));
+  function show(cards: DashboardCard[]): void {
+    capture();
+    setPreview({ base, cards });
+  }
+
+  function save(cards: SavedCard[]): void {
+    onChange(cards).catch(() => setPreview(undefined));
+  }
+
+  function apply(cards: DashboardCard[]): void {
+    show(cards);
+    save(cards);
+  }
+
+  function change(id: CardId, next: Partial<DashboardCard>): void {
+    apply(current.map((card) => (card.id === id ? { ...card, ...next } : card)));
+  }
+
+  async function hide(id: CardId): Promise<void> {
+    const element = grid.current?.querySelector(`[data-card="${id}"]`);
+
+    if (element) {
+      await leave(element);
+    }
+
+    change(id, { hidden: true });
+  }
+
+  function reset(): void {
+    capture();
+    setPreview(undefined);
+    save([]);
   }
 
   function step(id: CardId, direction: Direction): void {
@@ -73,23 +121,7 @@ export function CardBoard({ cards, layout, onChange }: Props) {
 
     if (target !== undefined) {
       moved.current = { id, direction };
-      onChange(moveCard(layout, id, target.id));
-    }
-  }
-
-  function allowDrop(event: DragEvent): void {
-    if (isEditing && event.dataTransfer.types.includes(DRAG_TYPE)) {
-      event.preventDefault();
-    }
-  }
-
-  function drop(event: DragEvent, targetId: CardId): void {
-    const draggedId = event.dataTransfer.getData(DRAG_TYPE);
-    const dragged = shown.find((card) => card.id === draggedId);
-
-    if (isEditing && dragged !== undefined && dragged.id !== targetId) {
-      event.preventDefault();
-      onChange(moveCard(layout, dragged.id, targetId));
+      apply(moveCard(current, id, target.id));
     }
   }
 
@@ -111,7 +143,7 @@ export function CardBoard({ cards, layout, onChange }: Props) {
           ))}
 
         {isEditing && (
-          <Button onClick={() => onChange([])} size="sm" variant="ghost">
+          <Button onClick={reset} size="sm" variant="ghost">
             기본 배치로
           </Button>
         )}
@@ -127,7 +159,7 @@ export function CardBoard({ cards, layout, onChange }: Props) {
       </div>
 
       <div
-        className="grid grid-cols-1 gap-4 md:gap-y-6 @xl/main:grid-cols-6 @3xl/main:grid-cols-12"
+        className="relative grid grid-cols-1 gap-4 md:gap-y-6 @xl/main:grid-cols-6 @3xl/main:grid-cols-12"
         ref={grid}
       >
         {shown.map(({ id, size }, index) => {
@@ -139,18 +171,18 @@ export function CardBoard({ cards, layout, onChange }: Props) {
               aria-label={title}
               className={cn(
                 '@container/card flex min-w-0 flex-col gap-2',
-                isEditing && 'cursor-grab rounded-xl border border-dashed p-2',
+                isEditing &&
+                  'cursor-grab touch-none rounded-xl border border-dashed p-2 transition-[background-color,border-color,box-shadow] select-none hover:border-ring hover:bg-muted/40 motion-reduce:transition-none',
+                dragging === id &&
+                  'z-10 cursor-grabbing border-solid border-ring bg-background shadow-2xl hover:bg-background',
                 SPANS[size],
               )}
               data-card={id}
-              draggable={isEditing}
               key={id}
-              onDragOver={allowDrop}
-              onDragStart={(event) => event.dataTransfer.setData(DRAG_TYPE, id)}
-              onDrop={(event) => drop(event, id)}
+              onPointerDown={isEditing ? (event) => start(event, id) : undefined}
             >
               {isEditing && (
-                <div className="flex flex-wrap items-center gap-1">
+                <div className="flex animate-in flex-wrap items-center gap-1 fade-in slide-in-from-top-1 motion-reduce:animate-none">
                   <GripVertical aria-hidden className="size-4 text-muted-foreground" />
                   <span className="mr-auto truncate text-sm font-medium">{title}</span>
                   <Button
@@ -181,7 +213,7 @@ export function CardBoard({ cards, layout, onChange }: Props) {
                   />
                   <Button
                     aria-label={`${title} 숨기기`}
-                    onClick={() => change(id, { hidden: true })}
+                    onClick={() => void hide(id)}
                     size="icon-sm"
                     variant="ghost"
                   >
