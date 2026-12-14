@@ -32,7 +32,7 @@ IPC 기반 2계층 + UDF(단방향 데이터 흐름). 코드를 만들거나 바
 - 렌더러에만 두는 상태: 입력 중인 값, 선택, 드래그, 저장 전 편집 초안.
 - 렌더러는 `useSyncExternalStore`로 스냅샷을 구독한다. 상태 라이브러리는 추가하지 않는다.
 
-화면이 생기기 전인 1단계에도 실행기와 대기열은 같은 흐름(액션 → reducer → 상태 → 부수 효과)으로 만든다.
+화면이 생기기 전인 1·2단계에서는 대기열이 같은 흐름(액션 → reducer → 상태 → 부수 효과)을 쓰고, 실행기는 대기열이 실행하는 부수 효과다. 미리보기, 되돌리기, 재시도는 터미널 명령이 엔진을 직접 부른다.
 
 ## 폴더와 의존 방향
 
@@ -79,4 +79,4 @@ src/
 | `engine/undo` | 실행 하나를 단계의 역순으로 되돌리기 |
 | `engine/run-log` | SQLite 작업 로그 |
 
-파일 하나는 `watcher` → `trigger` → `queue` → `runner` → `actions` → `safe-fs` 순서로 지나가고, `trigger`와 `runner`가 `run-log`에 기록한다.
+파일 하나는 `watcher` → `trigger` → `queue` → `runner` → `actions` → `safe-fs` 순서로 지나가고, `trigger`, `queue`, `runner`가 `run-log`에 기록한다. `preview`는 `actions`의 `plan`만 쓰고 로그를 열지 않으며, `undo`는 `run-log`를 읽어 `safe-fs`로 되돌린다.
