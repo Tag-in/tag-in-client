@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import type { PreviewResult, PreviewStep } from '../../../shared/ipc/index.ts';
 import { NODE_TYPES } from '../../../shared/pipeline/index.ts';
+import { ArgumentList } from '@/components/argument-list';
 import { PathText } from '@/components/path-text';
 import { Button } from '@/components/ui/button';
 
@@ -46,9 +47,16 @@ export function PreviewPanel({ result, onClose }: { result: PreviewResult; onClo
           <li key={source} className="border-t border-border px-3 py-1">
             <PathText path={source} />
             {steps.map((step, index) => (
-              <div key={index} className="flex gap-2 pl-4">
-                <span className="shrink-0 text-xs text-muted-foreground">{stepLabel(step)}</span>
-                <PathText path={step.to} />
+              <div key={index} className="pl-4">
+                <div className="flex gap-2">
+                  <span className="shrink-0 text-xs text-muted-foreground">{stepLabel(step)}</span>
+                  <PathText path={step.to} />
+                </div>
+                {step.arguments !== undefined && (
+                  <div className="pl-4">
+                    <ArgumentList values={step.arguments} />
+                  </div>
+                )}
               </div>
             ))}
             {error !== undefined && <p className="pl-4 text-xs text-destructive">{error}</p>}

@@ -38,7 +38,13 @@ function parseNode(value: unknown): PipelineNode {
 
   ensure(isKnownType, `${where}: 모르는 종류 '${type}'`);
 
-  checkOptions(node.options, NODE_TYPES[type as string], where);
+  const nodeType = NODE_TYPES[type as string];
+
+  checkOptions(node.options, nodeType, where);
+
+  const problem = nodeType.problem?.(node.options as Record<string, unknown>);
+
+  ensure(problem === undefined, `${where}: ${problem}`);
   checkPosition(node.position, where);
 
   return node as unknown as PipelineNode;

@@ -1,10 +1,12 @@
 import { dirname, extname } from 'node:path';
 import {
   openArchive,
+  planCommand,
   planRename,
   planTransfer,
   planUnzip,
   planZip,
+  type CommandOptions,
   type TransferOptions,
 } from '../actions/index.ts';
 import { assertAllowed } from '../path-check/index.ts';
@@ -16,6 +18,7 @@ import {
   numberedPath,
   type Candidate,
 } from '../safe-fs/index.ts';
+import type { PreviewStep } from './types.ts';
 import type { VirtualFiles } from './virtual-files.ts';
 
 async function planCandidate(
@@ -113,4 +116,33 @@ export async function previewNode(
   await files.add(to);
 
   return to;
+}
+
+export async function previewCommand(
+  node: PipelineNode,
+  current: string,
+  original: string,
+  allowedDirs: readonly string[],
+  files: VirtualFiles,
+): Promise<PreviewStep> {
+  await assertAllowed(current, allowedDirs);
+
+  const options = node.options as unknown as CommandOptions;
+
+  if (options.folder !== undefined) {
+    await assertAllowed(options.folder, allowedDirs);
+    await assertDirectory(options.folder);
+  }
+
+  const plan = await planCommand(current, options, original);
+  const { target } = plan;
+  let to = current;
+
+  if (target !== undefined) {
+    to = await files.freePath((number) => numberedPath(target, number));
+
+    await files.add(to);
+  }
+
+  return { operation: node.type, to, arguments: plan.arguments };
 }

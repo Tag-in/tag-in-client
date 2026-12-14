@@ -132,3 +132,17 @@ export async function confirmInterpreter(path: string): Promise<boolean> {
 
   return response === 1;
 }
+
+export async function confirmProgramRemoval(pipelineNames: readonly string[]): Promise<boolean> {
+  const list = pipelineNames.join('\n');
+  const { response } = await dialog.showMessageBox({
+    type: 'warning',
+    message: `파이프라인 ${pipelineNames.length}개의 명령 노드가 이 프로그램을 씁니다.`,
+    detail: `${list}\n\n해제하면 다시 등록한 뒤 노드에서 프로그램을 새로 골라야 합니다.`,
+    buttons: ['취소', '등록 해제'],
+    defaultId: 0,
+    cancelId: 0,
+  });
+
+  return response === 1;
+}

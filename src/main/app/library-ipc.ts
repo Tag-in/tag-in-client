@@ -27,6 +27,7 @@ import {
   chooseProgram,
   confirmFolderRemoval,
   confirmInterpreter,
+  confirmProgramRemoval,
   confirmRemoval,
   confirmWatchFolder,
 } from './dialogs.ts';
@@ -208,7 +209,15 @@ export async function registerLibrary(): Promise<Monitoring> {
     await library.addProgram(program);
   });
 
-  handle(ipcMain, PROGRAM_REMOVE_CHANNEL, z.tuple([ID]), (id) => library.removeProgram(id));
+  handle(ipcMain, PROGRAM_REMOVE_CHANNEL, z.tuple([ID]), async (id) => {
+    const using = await library.pipelinesUsing(id);
+
+    if (using.length > 0 && !(await confirmProgramRemoval(using))) {
+      return;
+    }
+
+    await library.removeProgram(id);
+  });
 
   return monitoring;
 }

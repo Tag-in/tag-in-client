@@ -1,27 +1,39 @@
 import { FolderOpen } from 'lucide-react';
 import type { Rule } from '../../../shared/condition/index.ts';
+import type { ProgramSummary } from '../../../shared/ipc/index.ts';
 import type { OptionField as Field } from '../../../shared/pipeline/index.ts';
 import { PathText } from '@/components/path-text';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ArgumentsField, ProgramField } from './command-field.tsx';
 import { RuleEditor } from './rule-editor.tsx';
 
 const VARIABLE_HINT = '${name} ${ext} ${date} ${year} ${month} ${kind}';
 
+const EXTENSION_HINT = '점 없이 입력합니다. 예: mp4';
+
+const HINTS: Partial<Record<Field['input'], string>> = {
+  template: `${VARIABLE_HINT} \${counter}`,
+  subfolder: VARIABLE_HINT,
+  outputName: VARIABLE_HINT,
+  extension: EXTENSION_HINT,
+};
+
 interface Props {
   field: Field;
+  programs: readonly ProgramSummary[];
   value: unknown;
   onChange: (value: unknown) => void;
   run: (command: () => Promise<void>) => void;
 }
 
-export function OptionField({ field, value, onChange, run }: Props) {
+export function OptionField({ field, programs, value, onChange, run }: Props) {
   const { label, input, optional } = field;
 
   if (input === 'folder') {
     return (
       <div className="flex flex-col gap-1">
-        <span>{label}</span>
+        <span>{optional ? `${label} (선택)` : label}</span>
         {typeof value === 'string' ? (
           <PathText path={value} />
         ) : (
@@ -55,7 +67,13 @@ export function OptionField({ field, value, onChange, run }: Props) {
     );
   }
 
-  const hint = input === 'template' ? `${VARIABLE_HINT} \${counter}` : VARIABLE_HINT;
+  if (input === 'program') {
+    return <ProgramField label={label} onChange={onChange} programs={programs} value={value} />;
+  }
+
+  if (input === 'arguments') {
+    return <ArgumentsField label={label} onChange={onChange} value={value} />;
+  }
 
   return (
     <label className="flex flex-col gap-1">
@@ -69,7 +87,7 @@ export function OptionField({ field, value, onChange, run }: Props) {
         }}
         value={typeof value === 'string' ? value : ''}
       />
-      <span className="font-mono text-xs text-muted-foreground">{hint}</span>
+      <span className="font-mono text-xs text-muted-foreground">{HINTS[input]}</span>
     </label>
   );
 }

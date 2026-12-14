@@ -1,4 +1,5 @@
 import { Trash2 } from 'lucide-react';
+import type { ProgramSummary } from '../../../shared/ipc/index.ts';
 import { NODE_TYPES, type Pipeline } from '../../../shared/pipeline/index.ts';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
@@ -8,12 +9,13 @@ import { OptionField } from './option-field.tsx';
 
 interface Props {
   pipeline: Pipeline;
+  programs: readonly ProgramSummary[];
   selected?: string;
   onChange: (update: (current: Pipeline) => Pipeline) => void;
   run: (command: () => Promise<void>) => void;
 }
 
-export function OptionPanel({ pipeline, selected, onChange, run }: Props) {
+export function OptionPanel({ pipeline, programs, selected, onChange, run }: Props) {
   const node = pipeline.nodes.find((candidate) => candidate.id === selected);
 
   if (node === undefined) {
@@ -34,6 +36,7 @@ export function OptionPanel({ pipeline, selected, onChange, run }: Props) {
         <OptionField
           key={key}
           field={field}
+          programs={programs}
           onChange={(value) => onChange((current) => setOption(current, id, key, value))}
           run={run}
           value={node.options[key]}

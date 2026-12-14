@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactFlowInstance } from '@xyflow/react';
 import { ArrowLeft, PanelRight, Play, Plus, Redo2, Save, TriangleAlert, Undo2 } from 'lucide-react';
-import type { PipelineSummary, PreviewResult } from '../../../shared/ipc/index.ts';
+import type { PipelineSummary, PreviewResult, ProgramSummary } from '../../../shared/ipc/index.ts';
 import { NODE_TYPES, parsePipeline, type Pipeline } from '../../../shared/pipeline/index.ts';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -29,6 +29,7 @@ function textFieldOf(element: unknown): HTMLInputElement | undefined {
 interface Props {
   id: string;
   summary?: PipelineSummary;
+  programs: readonly ProgramSummary[];
   run: (command: () => Promise<void>) => void;
   onClose: () => void;
   onDirty: (isDirty: boolean) => void;
@@ -48,7 +49,21 @@ function problemOf(pipeline: Pipeline): string | undefined {
   }
 }
 
-export function Editor({ id, summary, run, onClose, onDirty }: Props) {
+function missingProgramOf(
+  pipeline: Pipeline,
+  programs: readonly ProgramSummary[],
+): string | undefined {
+  const registered = new Set(programs.map((program) => program.id));
+  const node = pipeline.nodes.find(({ type, options }) => {
+    const isChosen = type === 'command' && typeof options.program === 'string';
+
+    return isChosen && !registered.has(options.program as string);
+  });
+
+  return node && `${node.id}: 등록 해제된 프로그램입니다. 다시 골라 주세요`;
+}
+
+export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) {
   const [saved, setSaved] = useState<Pipeline>();
   const [history, setHistory] = useState<History>();
   const [selected, setSelected] = useState<string>();
@@ -59,6 +74,7 @@ export function Editor({ id, summary, run, onClose, onDirty }: Props) {
 
   const draft = history?.present;
   const problem = draft && problemOf(draft);
+  const missingProgram = draft && missingProgramOf(draft, programs);
   const isDirty = JSON.stringify(draft) !== JSON.stringify(saved);
 
   useEffect(() => {
@@ -238,7 +254,7 @@ export function Editor({ id, summary, run, onClose, onDirty }: Props) {
       </PageHeader>
 
       <div aria-live="polite">
-        {[refusal, problem].map(
+        {[refusal, problem, missingProgram].map(
           (message) =>
             message !== undefined && (
               <p
@@ -296,7 +312,13 @@ export function Editor({ id, summary, run, onClose, onDirty }: Props) {
 
         {isPanelOpen && (
           <aside aria-label="옵션" className="w-64 shrink-0 overflow-y-auto border-l border-border">
-            <OptionPanel onChange={change} pipeline={draft} run={run} selected={selected} />
+            <OptionPanel
+              onChange={change}
+              pipeline={draft}
+              programs={programs}
+              run={run}
+              selected={selected}
+            />
           </aside>
         )}
       </div>

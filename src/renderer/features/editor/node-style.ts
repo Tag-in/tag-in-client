@@ -6,6 +6,7 @@ import {
   FolderInput,
   PencilLine,
   Split,
+  SquareTerminal,
   Trash2,
   type LucideIcon,
 } from 'lucide-react';
@@ -19,6 +20,7 @@ export const NODE_ICONS: Record<string, LucideIcon> = {
   zip: FileArchive,
   unzip: FolderOutput,
   trash: Trash2,
+  command: SquareTerminal,
 };
 
 export const PORT_LABELS: Record<string, string> = {

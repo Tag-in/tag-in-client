@@ -1,3 +1,4 @@
+import { parseArguments, usesVariable } from '../command/index.ts';
 import { isRule } from '../condition/index.ts';
 import { isTemplate } from '../template/index.ts';
 import type { Check, InputKind, NodeType, OptionField, Pipeline } from './types.ts';
@@ -30,11 +31,54 @@ const isSubfolder: Check = (value) => {
   return isTemplate(value) && !value.includes('${counter}');
 };
 
+const isArguments: Check = (value) => {
+  if (typeof value !== 'string') {
+    return false;
+  }
+
+  try {
+    return parseArguments(value).length > 0;
+  } catch {
+    return false;
+  }
+};
+
+const isOutputName: Check = (value) => {
+  return typeof value === 'string' && isTemplate(value) && !value.includes('${counter}');
+};
+
+const isExtension: Check = (value) => {
+  return typeof value === 'string' && /^[A-Za-z0-9]{1,16}$/.test(value);
+};
+
+function commandProblem(options: Record<string, unknown>): string | undefined {
+  const parsed = parseArguments(options.arguments as string);
+  const hasFolder = options.folder !== undefined;
+
+  if (usesVariable(parsed, 'output')) {
+    const hasFileName = options.name !== undefined && options.extension !== undefined;
+
+    if (!hasFolder || !hasFileName) {
+      return '${output}을 쓰면 출력 폴더, 출력 이름, 확장자가 필요합니다';
+    }
+  }
+
+  if (usesVariable(parsed, 'outputDir') && !hasFolder) {
+    return '${outputDir}를 쓰면 출력 폴더가 필요합니다';
+  }
+
+  return undefined;
+}
+
 export const OPTION_CHECKS: Record<InputKind, Check> = {
   folder: isFolder,
   subfolder: isSubfolder,
   template: isTemplate,
   rule: isRule,
+  program: isText,
+  arguments: isArguments,
+  outputName: isOutputName,
+  extension: isExtension,
 };
 
 const transfer: Record<string, OptionField> = {
@@ -64,6 +108,18 @@ export const NODE_TYPES: Record<string, NodeType> = {
   zip: { label: '압축', outputs: ['out'], options: transfer },
   unzip: { label: '해제', outputs: [], options: transfer },
   trash: { label: '휴지통', outputs: [], options: {} },
+  command: {
+    label: '명령',
+    outputs: ['out'],
+    options: {
+      program: { label: '프로그램', input: 'program' },
+      arguments: { label: '인자', input: 'arguments' },
+      folder: { label: '출력 폴더', input: 'folder', optional: true },
+      name: { label: '출력 이름', input: 'outputName', optional: true },
+      extension: { label: '확장자', input: 'extension', optional: true },
+    },
+    problem: commandProblem,
+  },
 };
 
 export function folderOptions(pipeline: Pipeline): string[] {

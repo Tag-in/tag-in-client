@@ -6,7 +6,11 @@ import { NODE_ICONS, PORT_LABELS } from './node-style.ts';
 export type StepNode = Node<{ node: PipelineNode }, 'step'>;
 
 function detail({ options }: PipelineNode): string {
-  const { folder, template } = options;
+  const { arguments: command, folder, template } = options;
+
+  if (typeof command === 'string') {
+    return command;
+  }
 
   if (typeof folder === 'string') {
     return folder.split(/[\\/]/).findLast((part) => part !== '') ?? folder;
