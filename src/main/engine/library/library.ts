@@ -5,14 +5,21 @@ import { assertDirectory, writeAtomic } from '../safe-fs/index.ts';
 import { loadState } from './load.ts';
 import { reduce } from './reducer.ts';
 import { buildSnapshot, summarize } from './snapshot.ts';
-import type { Entry, Library, LibraryAction, LibraryOptions, Settings } from './types.ts';
+import type {
+  ActivePipelines,
+  Entry,
+  Library,
+  LibraryAction,
+  LibraryOptions,
+  Settings,
+} from './types.ts';
 
 function toText(value: unknown): string {
   return `${JSON.stringify(value, null, 2)}\n`;
 }
 
 export async function openLibrary(options: LibraryOptions): Promise<Library> {
-  const { dataDir, trash, onChange } = options;
+  const { dataDir, trash, onChange, activityOf, monitorError } = options;
   const settingsPath = join(dataDir, 'settings.json');
   const pipelineFolder = join(dataDir, 'pipelines');
 
@@ -32,10 +39,33 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
     state = reduce(state, action);
   }
 
-  function nextSnapshot() {
+  async function nextSnapshot() {
     version += 1;
 
-    return buildSnapshot(state, version);
+    const snapshot = await buildSnapshot(state, version);
+    const pipelines = snapshot.pipelines.map((summary) => {
+      const activity = activityOf?.(summary.id);
+
+      return activity === undefined ? summary : { ...summary, activity };
+    });
+
+    return { ...snapshot, pipelines, monitorError };
+  }
+
+  async function active(): Promise<ActivePipelines> {
+    const { allowedFolders, enabledPipelines } = state.settings;
+    const enabled = state.entries.filter((entry) => enabledPipelines.includes(entry.pipeline.id));
+    const pipelines: Pipeline[] = [];
+
+    for (const entry of enabled) {
+      const { missingFolders } = await summarize(entry, state);
+
+      if (missingFolders.length === 0) {
+        pipelines.push(entry.pipeline);
+      }
+    }
+
+    return { pipelines, allowedFolders };
   }
 
   function command(task: () => Promise<void>): Promise<void> {
@@ -86,6 +116,10 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
 
   return {
     snapshot: () => serial(nextSnapshot),
+
+    active: () => serial(active),
+
+    refresh: () => command(async () => undefined),
 
     create: (name, folder) =>
       command(async () => {

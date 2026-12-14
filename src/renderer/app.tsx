@@ -82,6 +82,12 @@ export function App() {
             </p>
           )}
 
+          {snapshot?.monitorError !== undefined && (
+            <p role="alert" className="border-b border-border px-4 py-2 text-destructive">
+              작업 로그를 열지 못해 파일을 처리하지 않습니다. ({snapshot.monitorError})
+            </p>
+          )}
+
           {snapshot === undefined && error === undefined && (
             <p className="p-4 text-muted-foreground">불러오는 중</p>
           )}

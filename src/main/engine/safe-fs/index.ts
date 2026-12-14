@@ -1,5 +1,5 @@
 export { copyFile } from './copy.ts';
-export { assertDirectory, prepareDirectory } from './directory.ts';
+export { assertDirectory, ensureDirectory, prepareDirectory } from './directory.ts';
 export { moveFile } from './move.ts';
 export { probeRead } from './probe.ts';
 export { numberedPath } from './reserve.ts';

@@ -104,6 +104,8 @@ export function openRunLog(databasePath: string): RunLog {
     'INSERT OR REPLACE INTO watches (pipeline_id, folder_key) VALUES (?, ?)',
   );
 
+  const deleteWatch = db.prepare('DELETE FROM watches WHERE pipeline_id = ?');
+
   const inheritOutput = db.prepare(
     'INSERT OR REPLACE INTO outputs (pipeline_id, path_key, size, modified_at) SELECT pipeline_id, ?, ?, ? FROM outputs WHERE path_key = ? AND size = ? AND ABS(modified_at - ?) <= ?',
   );
@@ -188,6 +190,10 @@ export function openRunLog(databasePath: string): RunLog {
 
         rememberWatch.run(pipelineId, folderKey);
       });
+    },
+
+    forgetWatch(pipelineId: string): void {
+      deleteWatch.run(pipelineId);
     },
 
     resumeRun(runId: number): void {

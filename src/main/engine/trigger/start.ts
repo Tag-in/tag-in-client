@@ -3,6 +3,7 @@ import type { Pipeline } from '../pipeline/index.ts';
 import { describeFile, type RunLog } from '../run-log/index.ts';
 import { watchFolder, type FolderWatcher } from '../watcher/index.ts';
 import { rememberQueued, type QueuedFiles } from './queued.ts';
+import type { TriggerWatcher } from './types.ts';
 
 async function catchUp(
   watcher: FolderWatcher,
@@ -45,7 +46,7 @@ export async function startTrigger(
   log: RunLog,
   onFile: (path: string) => void,
   onError: (error: Error) => void,
-): Promise<FolderWatcher> {
+): Promise<TriggerWatcher> {
   const trigger = pipeline.nodes.find((node) => node.type === 'watch');
 
   if (!trigger) {
@@ -85,5 +86,15 @@ export async function startTrigger(
     throw error;
   }
 
-  return watcher;
+  return {
+    async rescan(): Promise<void> {
+      const waiting = await rememberQueued(pipeline.id, log);
+
+      await catchUp(watcher, pipeline.id, folder, log, waiting);
+    },
+
+    close(): Promise<void> {
+      return watcher.close();
+    },
+  };
 }

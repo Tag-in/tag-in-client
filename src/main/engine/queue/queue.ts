@@ -3,7 +3,11 @@ import type { RunResult } from '../runner/index.ts';
 import { reduce } from './reducer.ts';
 import type { Job, QueueAction, QueueState, QueueStore } from './types.ts';
 
-export function createQueue(run: (job: Job) => Promise<RunResult>, store?: QueueStore) {
+export function createQueue(
+  run: (job: Job) => Promise<RunResult>,
+  store?: QueueStore,
+  onChange?: () => void,
+) {
   let state: QueueState = { jobs: [] };
   let draining: Promise<void> | undefined;
   let lastId = 0;
@@ -11,6 +15,7 @@ export function createQueue(run: (job: Job) => Promise<RunResult>, store?: Queue
 
   function dispatch(action: QueueAction): void {
     state = reduce(state, action);
+    onChange?.();
   }
 
   function nextWaiting(): Job | undefined {
@@ -55,6 +60,7 @@ export function createQueue(run: (job: Job) => Promise<RunResult>, store?: Queue
 
       store?.save(pipeline, path);
       state = next;
+      onChange?.();
 
       draining ??= drain();
     },
@@ -70,6 +76,16 @@ export function createQueue(run: (job: Job) => Promise<RunResult>, store?: Queue
       await store?.discard(job.pipeline, job.path);
 
       return true;
+    },
+
+    hold(pipelineId: string): void {
+      const held = state.jobs.filter(
+        (job) => job.pipeline.id === pipelineId && job.status === 'waiting',
+      );
+
+      for (const { id } of held) {
+        dispatch({ type: 'cancel', id });
+      }
     },
 
     async idle(): Promise<void> {

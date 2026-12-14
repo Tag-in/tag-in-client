@@ -10,6 +10,10 @@ export async function assertDirectory(path: string): Promise<void> {
   }
 }
 
+export async function ensureDirectory(path: string): Promise<void> {
+  await mkdir(path, { recursive: true });
+}
+
 export async function prepareDirectory(
   source: string,
   target: string,

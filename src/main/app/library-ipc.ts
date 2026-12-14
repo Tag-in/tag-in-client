@@ -14,6 +14,7 @@ import {
 import { openLibrary } from '../engine/library/index.ts';
 import { chooseFolder, confirmRemoval } from './dialogs.ts';
 import { handle } from './ipc.ts';
+import { openMonitoring } from './monitoring.ts';
 
 const NAME = z.string().trim().min(1).max(100);
 
@@ -26,13 +27,23 @@ function broadcast(snapshot: Snapshot): void {
 }
 
 export async function registerLibrary(): Promise<void> {
+  const dataDir = app.getPath('userData');
+  const monitoring = await openMonitoring(dataDir);
   const library = await openLibrary({
-    dataDir: app.getPath('userData'),
+    dataDir,
     trash: (path) => shell.trashItem(path),
     onChange: broadcast,
+    activityOf: monitoring.activity,
+    monitorError: monitoring.error,
   });
 
-  handle(ipcMain, SNAPSHOT_CHANNEL, z.tuple([]), () => library.snapshot());
+  monitoring.start(library);
+
+  handle(ipcMain, SNAPSHOT_CHANNEL, z.tuple([]), () => {
+    monitoring.sync().catch((error: unknown) => console.error(error));
+
+    return library.snapshot();
+  });
 
   handle(ipcMain, PIPELINE_CREATE_CHANNEL, z.tuple([NAME]), async (name) => {
     const folder = await chooseFolder('감시할 폴더 선택');
@@ -56,22 +67,31 @@ export async function registerLibrary(): Promise<void> {
 
     if (confirmed) {
       await library.remove(id);
+      await monitoring.disable(id);
     }
   });
 
-  handle(ipcMain, PIPELINE_ENABLE_CHANNEL, z.tuple([ID, z.boolean()]), (id, enabled) =>
-    library.setEnabled(id, enabled),
-  );
+  handle(ipcMain, PIPELINE_ENABLE_CHANNEL, z.tuple([ID, z.boolean()]), async (id, enabled) => {
+    await library.setEnabled(id, enabled);
+
+    if (!enabled) {
+      await monitoring.disable(id);
+    }
+
+    await monitoring.sync();
+  });
 
   handle(ipcMain, FOLDER_ADD_CHANNEL, z.tuple([]), async () => {
     const folder = await chooseFolder('허용할 폴더 선택');
 
     if (folder !== undefined) {
       await library.addFolder(folder);
+      await monitoring.sync();
     }
   });
 
-  handle(ipcMain, FOLDER_REMOVE_CHANNEL, z.tuple([z.string().min(1)]), (folder) =>
-    library.removeFolder(folder),
-  );
+  handle(ipcMain, FOLDER_REMOVE_CHANNEL, z.tuple([z.string().min(1)]), async (folder) => {
+    await library.removeFolder(folder);
+    await monitoring.sync();
+  });
 }

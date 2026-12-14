@@ -72,6 +72,7 @@ src/
 | `main/cli` | 터미널 실행. 인자를 읽고 아래 도메인을 연결한다 |
 | `engine/pipeline` | 파이프라인 JSON 읽기와 검증 |
 | `engine/library` | 파이프라인 목록과 앱 설정. 읽기, 저장, reducer, 스냅샷 |
+| `engine/monitor` | 켜진 파이프라인의 감시 시작·중지, 앱 전체의 대기열, 파이프라인별 상태 |
 | `engine/path-check` | 허용 폴더 검사, 경로 비교 키 |
 | `engine/safe-fs` | 파일을 바꾸는 유일한 곳. 덮어쓰기 방지, 잠금 재시도 |
 | `engine/template` | `${name}` 같은 변수 치환 |
@@ -83,5 +84,7 @@ src/
 | `engine/preview` | 파일을 바꾸지 않고 예상 결과 계산 |
 | `engine/undo` | 실행 하나를 단계의 역순으로 되돌리기 |
 | `engine/run-log` | SQLite 작업 로그 |
+
+앱은 `monitor`가 `trigger`와 `queue`를 묶는다. 로그는 `userData/logs.db`다.
 
 파일 하나는 `watcher` → `trigger` → `queue` → `runner` → `actions` → `safe-fs` 순서로 지나가고, `trigger`, `queue`, `runner`가 `run-log`에 기록한다. `preview`는 `actions`의 `plan`만 쓰고 로그를 열지 않으며, `undo`는 `run-log`를 읽어 `safe-fs`로 되돌린다.
