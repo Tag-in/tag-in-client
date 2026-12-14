@@ -1,4 +1,4 @@
-import type { Snapshot } from '../../../shared/ipc/index.ts';
+import type { Activity, Snapshot } from '../../../shared/ipc/index.ts';
 import type { Pipeline } from '../pipeline/index.ts';
 import type { Trash } from '../safe-fs/index.ts';
 
@@ -34,10 +34,19 @@ export interface LibraryOptions {
   dataDir: string;
   trash: Trash;
   onChange?: (snapshot: Snapshot) => void;
+  activityOf?: (pipelineId: string) => Activity | undefined;
+  monitorError?: string;
+}
+
+export interface ActivePipelines {
+  pipelines: Pipeline[];
+  allowedFolders: string[];
 }
 
 export interface Library {
   snapshot(): Promise<Snapshot>;
+  active(): Promise<ActivePipelines>;
+  refresh(): Promise<void>;
   create(name: string, folder: string): Promise<void>;
   duplicate(id: string): Promise<void>;
   remove(id: string): Promise<void>;

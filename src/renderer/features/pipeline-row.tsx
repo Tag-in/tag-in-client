@@ -30,7 +30,7 @@ function status({ enabled, missingFolders }: PipelineSummary) {
 }
 
 export function PipelineRow({ pipeline, run }: Props) {
-  const { id, name, watchFolder, enabled, missingFolders } = pipeline;
+  const { id, name, watchFolder, enabled, missingFolders, activity } = pipeline;
   const { label, Icon, color } = status(pipeline);
   const needsSetup = missingFolders.length > 0;
   const otherMissing = missingFolders.filter((folder) => folder !== watchFolder);
@@ -56,6 +56,17 @@ export function PipelineRow({ pipeline, run }: Props) {
           <Icon aria-hidden />
           {label}
         </Badge>
+        {activity !== undefined && (activity.running || activity.waiting > 0) && (
+          <p className="text-xs text-muted-foreground">
+            {activity.running && '처리 중 '}
+            {activity.waiting > 0 && `대기 ${activity.waiting}`}
+          </p>
+        )}
+        {activity?.problem !== undefined && (
+          <p className="truncate text-xs text-destructive" title={activity.problem}>
+            {activity.problem}
+          </p>
+        )}
       </TableCell>
       <TableCell>
         <Switch

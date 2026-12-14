@@ -53,7 +53,8 @@ export function PipelineList({ snapshot, run }: Props) {
 
       {pipelines.length > 0 && (
         <p className="px-4 py-2 text-xs text-muted-foreground">
-          지금은 켜짐 상태만 저장합니다. 폴더 감시와 실행은 다음 작업에서 연결합니다.
+          여기서 만든 파이프라인에는 아직 액션이 없어 파일이 바뀌지 않습니다. 액션은 노드 편집기에서
+          추가합니다.
         </p>
       )}
 

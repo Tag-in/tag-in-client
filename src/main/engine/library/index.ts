@@ -1,2 +1,2 @@
 export { openLibrary } from './library.ts';
-export type { Library, LibraryOptions } from './types.ts';
+export type { ActivePipelines, Library, LibraryOptions } from './types.ts';

@@ -5,12 +5,19 @@ export interface AppInfo {
   sqliteVersion: string;
 }
 
+export interface Activity {
+  waiting: number;
+  running: boolean;
+  problem?: string;
+}
+
 export interface PipelineSummary {
   id: string;
   name: string;
   watchFolder: string;
   enabled: boolean;
   missingFolders: string[];
+  activity?: Activity;
 }
 
 export interface Snapshot {
@@ -19,6 +26,7 @@ export interface Snapshot {
   brokenFiles: { file: string; reason: string }[];
   allowedFolders: string[];
   settingsError?: string;
+  monitorError?: string;
 }
 
 export interface TagInApi {

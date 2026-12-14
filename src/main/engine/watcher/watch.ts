@@ -1,14 +1,10 @@
-import { once } from 'node:events';
 import { stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
-import { watch } from 'chokidar';
 import { assertAllowed, realpathNative } from '../path-check/index.ts';
 import { waitUntilComplete } from './completion.ts';
 import { isCandidate, listCandidates } from './list.ts';
+import { subscribe } from './shared-watch.ts';
 import type { FolderWatcher } from './types.ts';
-
-const ARM_DELAY_MS = 500;
 
 export async function watchFolder(
   folder: string,
@@ -25,14 +21,6 @@ export async function watchFolder(
   }
 
   const location = await realpathNative(folder);
-  const watcher = watch(location, {
-    alwaysStat: true,
-    atomic: false,
-    depth: 0,
-    followSymlinks: false,
-    ignoreInitial: true,
-  });
-
   const pending = new Map<string, AbortController>();
 
   async function reportWhenComplete(path: string): Promise<void> {
@@ -57,17 +45,25 @@ export async function watchFolder(
     }
   }
 
-  watcher.on('add', (path, stats) => {
-    const name = basename(path);
+  const subscription = subscribe(location, {
+    onAdd(path, stats): void {
+      const name = basename(path);
 
-    if (stats?.isFile() && isCandidate(name)) {
-      void reportWhenComplete(path);
-    }
+      if (stats?.isFile() && isCandidate(name)) {
+        void reportWhenComplete(path);
+      }
+    },
+
+    onError,
   });
-  watcher.on('error', (error) => onError(error as Error));
 
-  await once(watcher, 'ready');
-  await delay(ARM_DELAY_MS);
+  try {
+    await subscription.ready;
+  } catch (error) {
+    await subscription.leave();
+
+    throw error;
+  }
 
   return {
     listFiles(): Promise<string[]> {
@@ -83,7 +79,7 @@ export async function watchFolder(
         controller.abort();
       }
 
-      return watcher.close();
+      return subscription.leave();
     },
   };
 }

@@ -59,6 +59,7 @@ export interface RunLog {
   hasSeen(pipelineId: string, file: SeenFile): boolean;
   watchedFolder(pipelineId: string): string | undefined;
   saveBaseline(pipelineId: string, folderKey: string, files: readonly SeenFile[]): void;
+  forgetWatch(pipelineId: string): void;
   resumeRun(runId: number): void;
   startStep(step: StepStart): number;
   planStep(stepId: number, result: StepResult): void;
