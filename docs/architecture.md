@@ -80,7 +80,7 @@ src/
 | `engine/safe-fs` | 파일을 바꾸는 유일한 곳. 덮어쓰기 방지, 잠금 재시도 |
 | `engine/template` | `${name}` 같은 변수 치환 |
 | `engine/condition` | 조건 규칙의 평가 |
-| `engine/actions` | 이름 변경, 이동, 복사 |
+| `engine/actions` | 이름 변경, 이동, 복사, ZIP 압축·해제 |
 | `engine/watcher` | 폴더 감시, 완료 감지, 임시·시스템 파일 제외 |
 | `engine/trigger` | 감시 시작, 놓친 파일 처리, 결과 파일 거르기 |
 | `engine/manual` | 수동 실행 대상 모으기. 폴더 펼치기, 허용 폴더 밖과 제외 파일 구분 |

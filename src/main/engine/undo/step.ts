@@ -1,7 +1,9 @@
 import { pathKey } from '../path-check/index.ts';
 import { describeFile, isSameContent, type RunLog, type StepRecord } from '../run-log/index.ts';
-import { moveFile, trashFile, type Trash } from '../safe-fs/index.ts';
+import { moveFile, trashFile, trashFolder, type Trash } from '../safe-fs/index.ts';
 import type { UndoResult } from './types.ts';
+
+const KEEPS_SOURCE = new Set(['copy', 'zip', 'unzip']);
 
 export interface UndoContext {
   pipelineId: string;
@@ -37,8 +39,10 @@ async function revert(step: StepRecord, current: string, context: UndoContext): 
   const { allowedDirs, log, trash, result } = context;
   const { operation, from } = step;
 
-  if (operation === 'copy') {
-    await trashFile(current, allowedDirs, trash);
+  if (KEEPS_SOURCE.has(operation)) {
+    const discardResult = operation === 'unzip' ? trashFolder : trashFile;
+
+    await discardResult(current, allowedDirs, trash);
     log.markStepUndone(step);
     result.undone.push({ operation, from: current });
 
@@ -82,7 +86,7 @@ export async function undoStep(step: StepRecord, context: UndoContext): Promise<
     return;
   }
 
-  const isMove = operation !== 'copy';
+  const isMove = !KEEPS_SOURCE.has(operation);
   const current = await describeFile(to);
   const hasOriginal = await matches(from, step);
 

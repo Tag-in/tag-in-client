@@ -61,6 +61,8 @@ export const NODE_TYPES: Record<string, NodeType> = {
   },
   move: { label: '이동', outputs: ['out'], options: transfer },
   copy: { label: '복사', outputs: ['out'], options: transfer },
+  zip: { label: '압축', outputs: ['out'], options: transfer },
+  unzip: { label: '해제', outputs: [], options: transfer },
   trash: { label: '휴지통', outputs: [], options: {} },
 };
 

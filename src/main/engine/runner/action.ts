@@ -2,6 +2,8 @@ import {
   executeCopy,
   executeMove,
   executeRename,
+  executeUnzip,
+  executeZip,
   type ActionResult,
   type TransferOptions,
 } from '../actions/index.ts';
@@ -26,6 +28,14 @@ export async function executeNode(
 
   if (type === 'copy') {
     return executeCopy(source, options as unknown as TransferOptions, allowedDirs, onPlace);
+  }
+
+  if (type === 'zip') {
+    return executeZip(source, options as unknown as TransferOptions, allowedDirs, onPlace);
+  }
+
+  if (type === 'unzip') {
+    return executeUnzip(source, options as unknown as TransferOptions, allowedDirs, onPlace);
   }
 
   throw new Error(`실행할 수 없는 노드 종류: ${type}`);

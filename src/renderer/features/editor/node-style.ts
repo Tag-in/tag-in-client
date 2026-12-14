@@ -1,4 +1,14 @@
-import { Copy, Eye, FolderInput, PencilLine, Split, Trash2, type LucideIcon } from 'lucide-react';
+import {
+  FileArchive,
+  FolderOutput,
+  Copy,
+  Eye,
+  FolderInput,
+  PencilLine,
+  Split,
+  Trash2,
+  type LucideIcon,
+} from 'lucide-react';
 
 export const NODE_ICONS: Record<string, LucideIcon> = {
   watch: Eye,
@@ -6,6 +16,8 @@ export const NODE_ICONS: Record<string, LucideIcon> = {
   rename: PencilLine,
   move: FolderInput,
   copy: Copy,
+  zip: FileArchive,
+  unzip: FolderOutput,
   trash: Trash2,
 };
 

@@ -1,8 +1,21 @@
-import { dirname } from 'node:path';
-import { planRename, planTransfer, type TransferOptions } from '../actions/index.ts';
+import { dirname, extname } from 'node:path';
+import {
+  openArchive,
+  planRename,
+  planTransfer,
+  planUnzip,
+  planZip,
+  type TransferOptions,
+} from '../actions/index.ts';
 import { assertAllowed } from '../path-check/index.ts';
 import type { PipelineNode } from '../pipeline/index.ts';
-import { assertDirectory, codeOf, numberedPath, type Candidate } from '../safe-fs/index.ts';
+import {
+  assertDirectory,
+  codeOf,
+  numberedFolder,
+  numberedPath,
+  type Candidate,
+} from '../safe-fs/index.ts';
 import type { VirtualFiles } from './virtual-files.ts';
 
 async function planCandidate(
@@ -23,6 +36,18 @@ async function planCandidate(
     return (number) => numberedPath(target, number);
   }
 
+  if (type === 'zip') {
+    const target = await planZip(current, options as unknown as TransferOptions, original);
+
+    return (number) => numberedPath(target, number);
+  }
+
+  if (type === 'unzip') {
+    const target = await planUnzip(current, options as unknown as TransferOptions, original);
+
+    return (number) => numberedFolder(target, number);
+  }
+
   throw new Error(`실행할 수 없는 노드 종류: ${type}`);
 }
 
@@ -36,6 +61,18 @@ async function assertCreatable(directory: string): Promise<void> {
 
     await assertCreatable(dirname(directory));
   }
+}
+
+async function inspectArchive(current: string, original: string): Promise<void> {
+  const isZip = (path: string) => extname(path).toLowerCase() === '.zip';
+
+  if (isZip(current) && !isZip(original)) {
+    return;
+  }
+
+  const archive = await openArchive(original);
+
+  archive.close();
 }
 
 export async function previewNode(
@@ -53,7 +90,7 @@ export async function previewNode(
   }
 
   const candidate = await planCandidate(node, current, original);
-  const keepsSource = node.type === 'copy';
+  const keepsSource = ['copy', 'zip', 'unzip'].includes(node.type);
 
   await assertAllowed(current, allowedDirs);
   await assertAllowed(candidate(0), allowedDirs);
@@ -61,6 +98,10 @@ export async function previewNode(
   if (node.type !== 'rename') {
     await assertDirectory(node.options.folder as string);
     await assertCreatable(dirname(candidate(0)));
+  }
+
+  if (node.type === 'unzip') {
+    await inspectArchive(current, original);
   }
 
   const to = await files.freePath(candidate, keepsSource ? undefined : current);
