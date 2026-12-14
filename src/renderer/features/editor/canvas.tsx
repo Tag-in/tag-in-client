@@ -82,7 +82,7 @@ export function Canvas(props: Props) {
       sourceHandle: fromPort,
       target: to,
       selected: id === selectedEdge,
-      ariaLabel: `${names.get(from)}의 ${PORT_LABELS[fromPort]}에서 ${names.get(to)}로 가는 선`,
+      ariaLabel: `${names.get(from)}의 ${PORT_LABELS[fromPort]}에서 ${names.get(to)}까지 가는 선`,
     };
   });
 
