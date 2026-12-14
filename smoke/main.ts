@@ -38,6 +38,25 @@ async function checkScreen(): Promise<void> {
   );
   assert.equal(empty, true);
 
+  const styles = await evaluate(
+    window,
+    `(() => {
+      const nonce = document.querySelector('meta[name="csp-nonce"]').content;
+      const apply = (name, value) => {
+        const style = document.createElement('style');
+        style.nonce = value;
+        style.textContent = 'body { ' + name + ': 1; }';
+        document.head.append(style);
+        return getComputedStyle(document.body).getPropertyValue(name);
+      };
+      const script = document.createElement('script');
+      script.textContent = 'window.inlineScriptRan = true';
+      document.head.append(script);
+      return [apply('--allowed', nonce), apply('--blocked', ''), window.inlineScriptRan ?? false];
+    })()`,
+  );
+  assert.deepEqual(styles, ['1', '', false]);
+
   const evaluation = await evaluate(
     window,
     `fetch('https://example.com').then(() => 'loaded', () => 'blocked')`,
