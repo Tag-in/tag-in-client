@@ -1,4 +1,4 @@
-import { Trash2, X } from 'lucide-react';
+import { CopyPlus, Trash2, X } from 'lucide-react';
 import type { ProgramSummary } from '../../../shared/ipc/index.ts';
 import { NODE_TYPES, type Pipeline } from '../../../shared/pipeline/index.ts';
 import { Button } from '@/components/ui/button';
@@ -14,12 +14,15 @@ interface Props {
   nodeId?: string;
   onClose: () => void;
   onRemove: (id: string) => void;
+  onDuplicate: (id: string) => void;
+  duplicateShortcut: string;
   onChange: (update: (current: Pipeline) => Pipeline) => void;
   run: (command: () => Promise<void>) => void;
 }
 
 export function OptionPanel(props: Props) {
   const { pipeline, programs, nodeId, onClose, onRemove, onChange, run } = props;
+  const { onDuplicate, duplicateShortcut } = props;
   const node = pipeline.nodes.find((candidate) => candidate.id === nodeId);
 
   if (node === undefined) {
@@ -96,10 +99,21 @@ export function OptionPanel(props: Props) {
       })}
 
       {!trigger && (
-        <Button onClick={() => onRemove(id)} variant="outline">
-          <Trash2 aria-hidden className="size-4" />
-          노드 삭제
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            className="flex-1"
+            onClick={() => onDuplicate(id)}
+            title={`복제 (${duplicateShortcut})`}
+            variant="outline"
+          >
+            <CopyPlus aria-hidden className="size-4" />
+            복제
+          </Button>
+          <Button className="flex-1" onClick={() => onRemove(id)} variant="outline">
+            <Trash2 aria-hidden className="size-4" />
+            노드 삭제
+          </Button>
+        </div>
       )}
     </div>
   );

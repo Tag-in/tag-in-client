@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactFlowInstance } from '@xyflow/react';
-import { ArrowLeft, Play, Plus, Redo2, Save, TriangleAlert, Undo2 } from 'lucide-react';
+import { ArrowLeft, Network, Play, Plus, Redo2, Save, TriangleAlert, Undo2 } from 'lucide-react';
 import type { PipelineSummary, PreviewResult, ProgramSummary } from '../../../shared/ipc/index.ts';
 import type { Pipeline } from '../../../shared/pipeline/index.ts';
 import { AddNodeDialog } from './add-node-dialog.tsx';
@@ -8,10 +8,11 @@ import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Canvas } from './canvas.tsx';
-import { addNode, removeNode } from './draft.ts';
+import { addNode, duplicateNode, removeNode } from './draft.ts';
 import type { StepNode } from './flow-node.tsx';
 import { endGroup, record, redo, startHistory, undo, type History } from './history.ts';
 import { nodeNames } from './names.ts';
+import { arrange } from './layout.ts';
 import { NodeInspector } from './node-inspector.tsx';
 import { OptionPanel } from './option-panel.tsx';
 import { PreviewPanel } from './preview-panel.tsx';
@@ -48,6 +49,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
   const [shownId, setShownId] = useState<string>();
   const [dismissedId, setDismissedId] = useState<string>();
   const [isAdding, setAdding] = useState(false);
+  const [motionKey, setMotionKey] = useState(0);
   const addedId = useRef<string>(undefined);
   const addButton = useRef<HTMLButtonElement>(null);
   const canvasBox = useRef<HTMLDivElement>(null);
@@ -122,8 +124,10 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
 
       event.preventDefault();
 
-      if (command !== 'save') {
-        travel(command === 'undo' ? undo : redo);
+      if (command === 'duplicate') {
+        duplicate(nodeId);
+      } else if (command !== 'save') {
+        step(command === 'undo' ? undo : redo);
       } else if (isDirty && !hasProblems) {
         save();
       }
@@ -143,6 +147,15 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
         </Button>
       </div>
     );
+  }
+
+  function glide(): void {
+    setMotionKey((current) => current + 1);
+  }
+
+  function step(move: (current: History) => History): void {
+    glide();
+    travel(move);
   }
 
   function travel(step: (current: History) => History): void {
@@ -227,6 +240,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
   function add(type: string): void {
     const added = addNode(draft!, type, selected);
 
+    glide();
     change(() => added.pipeline);
     setRefusal(added.notice);
     setSelected(added.id);
@@ -234,6 +248,25 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
     setAdding(false);
     addedId.current = added.id;
     setTimeout(() => flow.current?.fitView({ maxZoom: 1, duration: 200 }), 220);
+  }
+
+  function duplicate(id?: string): void {
+    const copy = id === undefined ? undefined : duplicateNode(draft!, id);
+
+    if (copy === undefined) {
+      return;
+    }
+
+    change(() => copy.pipeline);
+    setSelected(copy.id);
+    setDismissedId(undefined);
+    setTimeout(() => reveal(copy.id), 220);
+  }
+
+  function arrangeNodes(): void {
+    glide();
+    change(arrange);
+    setTimeout(() => flow.current?.fitView({ maxZoom: 1, duration: 200 }), 260);
   }
 
   function save(): void {
@@ -274,7 +307,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
             aria-label="실행 취소"
             size="icon"
             disabled={history!.past.length === 0}
-            onClick={() => travel(undo)}
+            onClick={() => step(undo)}
             title={`실행 취소 (${SHORTCUTS.undo})`}
             variant="ghost"
           >
@@ -284,7 +317,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
             aria-label="다시 실행"
             size="icon"
             disabled={history!.future.length === 0}
-            onClick={() => travel(redo)}
+            onClick={() => step(redo)}
             title={`다시 실행 (${SHORTCUTS.redo})`}
             variant="ghost"
           >
@@ -348,6 +381,10 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
               <Plus aria-hidden />
               노드 추가
             </Button>
+            <Button onClick={arrangeNodes} size="sm" variant="ghost">
+              <Network aria-hidden className="-rotate-90" />
+              자동 정렬
+            </Button>
           </div>
           <Canvas
             onChange={change}
@@ -360,6 +397,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
             onSelect={setSelected}
             pipeline={draft}
             problems={problems}
+            motionKey={motionKey}
             selected={selected}
           />
         </div>
@@ -378,6 +416,8 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
               focusNode(shownId);
             }}
             onRemove={remove}
+            onDuplicate={duplicate}
+            duplicateShortcut={SHORTCUTS.duplicate}
             pipeline={draft}
             programs={programs}
             run={run}

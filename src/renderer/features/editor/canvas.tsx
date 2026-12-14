@@ -5,6 +5,7 @@ import '@xyflow/react/dist/style.css';
 import { NODE_TYPES, type Pipeline } from '../../../shared/pipeline/index.ts';
 import { connect, disconnect, moveNode, reconnectProblem, removeNode } from './draft.ts';
 import { FlowNode, type StepNode } from './flow-node.tsx';
+import { useGlide } from './use-glide.ts';
 import { nodeNames } from './names.ts';
 import { PORT_LABELS } from './node-style.ts';
 import type { Problem } from './problems.ts';
@@ -26,6 +27,7 @@ interface Props {
   pipeline: Pipeline;
   selected?: string;
   problems: readonly Problem[];
+  motionKey: number;
   onSelect: Dispatch<SetStateAction<string | undefined>>;
   onChange: (update: (current: Pipeline) => Pipeline, group?: unknown) => void;
   onGroupEnd: () => void;
@@ -39,6 +41,7 @@ export function Canvas(props: Props) {
     pipeline,
     selected,
     problems,
+    motionKey,
     onSelect,
     onChange,
     onGroupEnd,
@@ -48,6 +51,7 @@ export function Canvas(props: Props) {
   } = props;
   const [sizes, setSizes] = useState<Record<string, Size>>({});
   const [selectedEdge, setSelectedEdge] = useState<string>();
+  const positionOf = useGlide(pipeline.nodes, motionKey);
 
   const names = nodeNames(pipeline);
   const troubled = new Set(problems.map((problem) => problem.nodeId));
@@ -59,7 +63,7 @@ export function Canvas(props: Props) {
     return {
       id: node.id,
       type: 'step',
-      position: node.position,
+      position: positionOf(node),
       data: { node, name, hasProblem },
       measured: sizes[node.id],
       selected: node.id === selected,

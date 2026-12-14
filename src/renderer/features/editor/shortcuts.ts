@@ -1,4 +1,4 @@
-export type Command = 'save' | 'undo' | 'redo';
+export type Command = 'save' | 'undo' | 'redo' | 'duplicate';
 
 export interface KeyPress {
   key: string;
@@ -11,10 +11,10 @@ export interface KeyPress {
 
 export function shortcutLabels(isMac: boolean): Record<Command, string> {
   if (isMac) {
-    return { save: '⌘S', undo: '⌘Z', redo: '⇧⌘Z' };
+    return { save: '⌘S', undo: '⌘Z', redo: '⇧⌘Z', duplicate: '⌘D' };
   }
 
-  return { save: 'Ctrl+S', undo: 'Ctrl+Z', redo: 'Ctrl+Y' };
+  return { save: 'Ctrl+S', undo: 'Ctrl+Z', redo: 'Ctrl+Y', duplicate: 'Ctrl+D' };
 }
 
 export function commandOf(press: KeyPress, isMac: boolean): Command | undefined {
@@ -38,6 +38,10 @@ export function commandOf(press: KeyPress, isMac: boolean): Command | undefined 
 
   if (key === 's' && !press.shiftKey) {
     return 'save';
+  }
+
+  if (key === 'd' && !press.shiftKey) {
+    return 'duplicate';
   }
 
   return undefined;

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parsePipeline, type Pipeline } from '../src/shared/pipeline/index.ts';
-import { addNode } from '../src/renderer/features/editor/draft.ts';
+import { addNode, duplicateNode } from '../src/renderer/features/editor/draft.ts';
+import { arrange } from '../src/renderer/features/editor/layout.ts';
 import { nodeNames } from '../src/renderer/features/editor/names.ts';
 import { problemsOf } from '../src/renderer/features/editor/problems.ts';
 import { describeRule } from '../src/renderer/features/editor/rule-summary.ts';
@@ -105,4 +106,33 @@ test('조건 규칙을 한 줄로 요약한다', () => {
     describeRule({ op: 'not', rule: { op: 'or', rules: [...either.rules] } }),
     '(크기 2MB 이상 또는 종류가 문서) 아님',
   );
+});
+
+test('복제는 옵션만 옮기고 연결하지 않는다', () => {
+  const first = addNode(START, 'rename');
+  const copy = duplicateNode(first.pipeline, 'rename-1')!;
+
+  assert.equal(copy.id, 'rename-2');
+  assert.deepEqual(copy.pipeline.nodes[2].options, first.pipeline.nodes[1].options);
+  assert.notDeepEqual(copy.pipeline.nodes[2].position, first.pipeline.nodes[1].position);
+  assert.deepEqual(copy.pipeline.edges, first.pipeline.edges);
+  assert.equal(duplicateNode(START, 'watch'), undefined);
+});
+
+test('자동 정렬은 단계를 열로, 갈래를 행으로 놓고 겹치지 않는다', () => {
+  const condition = addNode(START, 'condition');
+  const yes = addNode(condition.pipeline, 'rename', condition.id);
+  const no = addNode(yes.pipeline, 'rename', condition.id);
+  const loose = duplicateNode(no.pipeline, 'rename-1')!;
+  const places = arrange(loose.pipeline).nodes.map(({ id, position }) => {
+    return `${id} ${position.x / 240},${position.y / 130}`;
+  });
+
+  assert.deepEqual(places, [
+    'watch 0,0',
+    'condition-1 1,0',
+    'rename-1 2,0',
+    'rename-2 2,1',
+    'rename-3 0,2',
+  ]);
 });

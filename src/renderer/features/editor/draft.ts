@@ -142,6 +142,22 @@ export function addNode(pipeline: Pipeline, type: string, baseId?: string): Adde
   return { id, pipeline: connect(joined, id, output, oldTarget) };
 }
 
+export function duplicateNode(pipeline: Pipeline, id: string): Added | undefined {
+  const original = pipeline.nodes.find((node) => node.id === id);
+
+  if (original === undefined || NODE_TYPES[original.type].trigger) {
+    return undefined;
+  }
+
+  const copyId = nextId(pipeline, original.type);
+  const { x: left, y: top } = original.position;
+  const position = freePosition(pipeline, { x: left, y: top + ROW_HEIGHT });
+  const options = structuredClone(original.options);
+  const node = { id: copyId, type: original.type, options, position };
+
+  return { id: copyId, pipeline: { ...pipeline, nodes: [...pipeline.nodes, node] } };
+}
+
 export function removeNode(pipeline: Pipeline, id: string): Pipeline {
   const target = pipeline.nodes.find((node) => node.id === id);
 
