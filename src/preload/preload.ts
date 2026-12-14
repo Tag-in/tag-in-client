@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import {
   APP_INFO_CHANNEL,
   FOLDER_ADD_CHANNEL,
@@ -14,6 +14,8 @@ import {
   SNAPSHOT_CHANGED_CHANNEL,
   SNAPSHOT_CHANNEL,
   QUEUE_CANCEL_CHANNEL,
+  RUN_CHOOSE_CHANNEL,
+  RUN_FILES_CHANNEL,
   RUN_LIST_CHANNEL,
   RUN_RETRY_CHANNEL,
   RUN_STEPS_CHANNEL,
@@ -39,6 +41,12 @@ const api: TagInApi = {
   removeFolder: (folder) => ipcRenderer.invoke(FOLDER_REMOVE_CHANNEL, folder),
   listRuns: (limit) => ipcRenderer.invoke(RUN_LIST_CHANNEL, limit),
   runSteps: (runId) => ipcRenderer.invoke(RUN_STEPS_CHANNEL, runId),
+  runFiles: (pipelineId, files) => {
+    const paths = files.map((file) => webUtils.getPathForFile(file));
+
+    return ipcRenderer.invoke(RUN_FILES_CHANNEL, pipelineId, paths);
+  },
+  chooseAndRun: (pipelineId, kind) => ipcRenderer.invoke(RUN_CHOOSE_CHANNEL, pipelineId, kind),
   cancelQueued: (jobId) => ipcRenderer.invoke(QUEUE_CANCEL_CHANNEL, jobId),
   retryRun: (runId) => ipcRenderer.invoke(RUN_RETRY_CHANNEL, runId),
   undoRuns: (runIds) => ipcRenderer.invoke(RUN_UNDO_CHANNEL, runIds),

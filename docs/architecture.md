@@ -65,7 +65,7 @@ src/
 
 | 폴더 | 담당 |
 | --- | --- |
-| `main/app` | Electron 진입점. 창, `app://` 화면 제공과 CSP, IPC 등록 함수, 폴더 선택·삭제·되돌리기 확인 대화상자 |
+| `main/app` | Electron 진입점. 창, `app://` 화면 제공과 CSP, IPC 등록 함수, 폴더 선택·삭제·되돌리기 확인 대화상자, 수동 실행의 허용 폴더 확인 |
 | `shared/ipc` | IPC 채널 이름과 타입 |
 | `shared/pipeline` | 파이프라인 형식, 노드 정의, 검증. 편집기, 저장, 실행이 함께 쓴다 |
 | `shared/condition` | 조건 규칙의 형식과 검증 |
@@ -83,6 +83,7 @@ src/
 | `engine/actions` | 이름 변경, 이동, 복사 |
 | `engine/watcher` | 폴더 감시, 완료 감지, 임시·시스템 파일 제외 |
 | `engine/trigger` | 감시 시작, 놓친 파일 처리, 결과 파일 거르기 |
+| `engine/manual` | 수동 실행 대상 모으기. 폴더 펼치기, 허용 폴더 밖과 제외 파일 구분 |
 | `engine/queue` | 대기열. reducer로 상태를 바꾸고 하나씩 실행한다. 대기 항목의 저장, 재개, 취소 |
 | `engine/runner` | 액션 노드를 차례로 실행, 실패한 실행의 재시도, 실행 횟수 상한 |
 | `engine/preview` | 파일을 바꾸지 않고 예상 결과 계산 |

@@ -54,7 +54,8 @@ export function PipelineList({ snapshot, run, onEdit }: Props) {
 
       {pipelines.length > 0 && (
         <p className="px-4 py-2 text-xs text-muted-foreground">
-          이름을 눌러 편집기에서 액션을 추가해야 파일이 바뀝니다.
+          이름을 눌러 편집기에서 액션을 추가해야 파일이 바뀝니다. 파일이나 폴더를 행에 끌어다 놓으면
+          바로 실행합니다.
         </p>
       )}
 

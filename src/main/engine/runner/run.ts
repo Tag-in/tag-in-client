@@ -13,7 +13,7 @@ import { executeNode } from './action.ts';
 import { RunLimitError } from './run-limit-error.ts';
 import type { RunResult } from './types.ts';
 
-const RUN_LIMIT = 1000;
+export const RUN_LIMIT = 1000;
 const RUN_WINDOW_MS = 10 * 60 * 1000;
 
 function assertWithinLimit(pipelineId: string, log: RunLog): void {

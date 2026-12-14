@@ -71,6 +71,8 @@ export interface UndoOutcome {
   error?: string;
 }
 
+export type RunTarget = 'file' | 'folder';
+
 export interface Snapshot {
   queue: QueuedJob[];
   version: number;
@@ -97,6 +99,8 @@ export interface TagInApi {
   removeFolder(folder: string): Promise<void>;
   listRuns(limit: number): Promise<RunItem[]>;
   runSteps(runId: number): Promise<StepItem[]>;
+  runFiles(pipelineId: string, files: File[]): Promise<void>;
+  chooseAndRun(pipelineId: string, kind: RunTarget): Promise<void>;
   cancelQueued(jobId: number): Promise<void>;
   retryRun(runId: number): Promise<void>;
   undoRuns(runIds: number[]): Promise<UndoOutcome[]>;
