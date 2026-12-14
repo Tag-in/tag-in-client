@@ -3,6 +3,8 @@ import {
   APP_INFO_CHANNEL,
   FOLDER_ADD_CHANNEL,
   FOLDER_REMOVE_CHANNEL,
+  PROGRAM_ADD_CHANNEL,
+  PROGRAM_REMOVE_CHANNEL,
   PIPELINE_CREATE_CHANNEL,
   PIPELINE_DUPLICATE_CHANNEL,
   NODE_FOLDER_CHOOSE_CHANNEL,
@@ -40,6 +42,8 @@ const api: TagInApi = {
   setPipelineEnabled: (id, enabled) => ipcRenderer.invoke(PIPELINE_ENABLE_CHANNEL, id, enabled),
   addFolder: () => ipcRenderer.invoke(FOLDER_ADD_CHANNEL),
   removeFolder: (folder) => ipcRenderer.invoke(FOLDER_REMOVE_CHANNEL, folder),
+  addProgram: () => ipcRenderer.invoke(PROGRAM_ADD_CHANNEL),
+  removeProgram: (id) => ipcRenderer.invoke(PROGRAM_REMOVE_CHANNEL, id),
   listRuns: (limit, filter) => ipcRenderer.invoke(RUN_LIST_CHANNEL, limit, filter),
   runSteps: (runId) => ipcRenderer.invoke(RUN_STEPS_CHANNEL, runId),
   runFiles: (pipelineId, files) => {

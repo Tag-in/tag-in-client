@@ -11,6 +11,8 @@ import {
   PIPELINE_READ_CHANNEL,
   PIPELINE_REMOVE_CHANNEL,
   PIPELINE_SAVE_CHANNEL,
+  PROGRAM_ADD_CHANNEL,
+  PROGRAM_REMOVE_CHANNEL,
   SNAPSHOT_CHANGED_CHANNEL,
   SNAPSHOT_CHANNEL,
   type Snapshot,
@@ -19,9 +21,12 @@ import { openLibrary } from '../engine/library/index.ts';
 import { assertAllowed, realpathNative } from '../engine/path-check/index.ts';
 import { parsePipeline } from '../engine/pipeline/index.ts';
 import { listSources, previewPipeline } from '../engine/preview/index.ts';
+import { inspectProgram, isInterpreter } from '../engine/program/index.ts';
 import {
   chooseFolder,
+  chooseProgram,
   confirmFolderRemoval,
+  confirmInterpreter,
   confirmRemoval,
   confirmWatchFolder,
 } from './dialogs.ts';
@@ -185,6 +190,25 @@ export async function registerLibrary(): Promise<Monitoring> {
     await library.removeFolder(folder);
     await monitoring.sync();
   });
+
+  handle(ipcMain, PROGRAM_ADD_CHANNEL, z.tuple([]), async () => {
+    const path = await chooseProgram();
+
+    if (path === undefined) {
+      return;
+    }
+
+    const program = await inspectProgram(path);
+    const needsConfirmation = await isInterpreter(path);
+
+    if (needsConfirmation && !(await confirmInterpreter(path))) {
+      return;
+    }
+
+    await library.addProgram(program);
+  });
+
+  handle(ipcMain, PROGRAM_REMOVE_CHANNEL, z.tuple([ID]), (id) => library.removeProgram(id));
 
   return monitoring;
 }

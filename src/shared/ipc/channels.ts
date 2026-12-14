@@ -39,3 +39,7 @@ export const RUN_FILES_CHANNEL = 'runs:files';
 export const RUN_CHOOSE_CHANNEL = 'runs:choose';
 
 export const RUN_REVEAL_CHANNEL = 'runs:reveal';
+
+export const PROGRAM_ADD_CHANNEL = 'programs:add';
+
+export const PROGRAM_REMOVE_CHANNEL = 'programs:remove';

@@ -60,7 +60,7 @@ Electron 프로세스 구성, 보안 설정, 화면, 트레이, 저장소, 패�
 - 자동 시작은 `app.setLoginItemSettings`를 쓴다. 중복 실행은 `requestSingleInstanceLock`으로 막는다.
 
 **저장소**
-- `userData` 아래에 `pipelines/*.json`, `settings.json`, `logs.db`를 둔다.
+- `userData` 아래에 `pipelines/*.json`, `settings.json`, `programs.json`, `logs.db`를 둔다.
 - `settings.json`은 `{ schemaVersion: 1, allowedFolders, enabledPipelines }`다. 모르는 필드는 거부한다.
 - 두 파일 모두 옆의 `.tmp` 파일에 쓰고 `fsync`한 뒤 이름을 바꾼다. 읽지 못하는 파일은 덮어쓰지 않고 화면에 알린다.
 - 파이프라인 삭제는 파일을 휴지통으로 보낸다.

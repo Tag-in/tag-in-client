@@ -82,6 +82,13 @@ export interface UndoOutcome {
 
 export type RunTarget = 'file' | 'folder';
 
+export interface ProgramSummary {
+  id: string;
+  name: string;
+  path: string;
+  isInterpreter: boolean;
+}
+
 export interface Snapshot {
   queue: QueuedJob[];
   version: number;
@@ -89,6 +96,8 @@ export interface Snapshot {
   brokenFiles: { file: string; reason: string }[];
   allowedFolders: string[];
   settingsError?: string;
+  programs: ProgramSummary[];
+  programsError?: string;
   monitorError?: string;
   paused?: boolean;
 }
@@ -107,6 +116,8 @@ export interface TagInApi {
   setPipelineEnabled(id: string, enabled: boolean): Promise<void>;
   addFolder(): Promise<void>;
   removeFolder(folder: string): Promise<void>;
+  addProgram(): Promise<void>;
+  removeProgram(id: string): Promise<void>;
   listRuns(limit: number, filter: RunFilter): Promise<RunItem[]>;
   runSteps(runId: number): Promise<StepItem[]>;
   runFiles(pipelineId: string, files: File[]): Promise<void>;

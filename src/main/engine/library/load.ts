@@ -2,6 +2,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { readPipeline } from '../pipeline/index.ts';
+import type { Program } from '../program/index.ts';
 import { codeOf } from '../safe-fs/index.ts';
 import type { LibraryState, Settings } from './types.ts';
 
@@ -13,19 +14,32 @@ const SETTINGS = z.strictObject({
 
 const EMPTY_SETTINGS: Settings = { schemaVersion: 1, allowedFolders: [], enabledPipelines: [] };
 
-async function loadSettings(path: string): Promise<Settings> {
+const PROGRAMS = z.strictObject({
+  schemaVersion: z.literal(1),
+  programs: z.array(
+    z.strictObject({ id: z.string(), name: z.string(), path: z.string(), sha256: z.string() }),
+  ),
+});
+
+async function loadJson<Value>(path: string, schema: z.ZodType<Value>, empty: Value) {
   try {
     const text = await readFile(path, 'utf8');
     const json: unknown = JSON.parse(text);
 
-    return SETTINGS.parse(json);
+    return schema.parse(json);
   } catch (error) {
     if (codeOf(error) === 'ENOENT') {
-      return EMPTY_SETTINGS;
+      return empty;
     }
 
     throw error;
   }
+}
+
+async function loadPrograms(path: string): Promise<Program[]> {
+  const stored = await loadJson(path, PROGRAMS, { schemaVersion: 1, programs: [] });
+
+  return stored.programs;
 }
 
 async function listPipelineFiles(folder: string): Promise<string[]> {
@@ -46,13 +60,25 @@ async function listPipelineFiles(folder: string): Promise<string[]> {
 export async function loadState(
   settingsPath: string,
   pipelineFolder: string,
+  programsPath: string,
 ): Promise<LibraryState> {
-  const state: LibraryState = { entries: [], brokenFiles: [], settings: EMPTY_SETTINGS };
+  const state: LibraryState = {
+    entries: [],
+    brokenFiles: [],
+    settings: EMPTY_SETTINGS,
+    programs: [],
+  };
 
   try {
-    state.settings = await loadSettings(settingsPath);
+    state.settings = await loadJson(settingsPath, SETTINGS, EMPTY_SETTINGS);
   } catch (error) {
     state.settingsError = `${settingsPath}: ${(error as Error).message}`;
+  }
+
+  try {
+    state.programs = await loadPrograms(programsPath);
+  } catch (error) {
+    state.programsError = `${programsPath}: ${(error as Error).message}`;
   }
 
   const files = await listPipelineFiles(pipelineFolder);

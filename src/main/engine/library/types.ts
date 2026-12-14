@@ -1,5 +1,6 @@
 import type { Activity, QueuedJob, Snapshot } from '../../../shared/ipc/index.ts';
 import type { Pipeline } from '../pipeline/index.ts';
+import type { InspectedProgram, Program } from '../program/index.ts';
 import type { Trash } from '../safe-fs/index.ts';
 
 export interface Settings {
@@ -23,13 +24,16 @@ export interface LibraryState {
   brokenFiles: BrokenFile[];
   settings: Settings;
   settingsError?: string;
+  programs: Program[];
+  programsError?: string;
 }
 
 export type LibraryAction =
   | { type: 'pipelineAdded'; entry: Entry }
   | { type: 'pipelineUpdated'; pipeline: Pipeline }
   | { type: 'pipelineRemoved'; id: string }
-  | { type: 'settingsSaved'; settings: Settings };
+  | { type: 'settingsSaved'; settings: Settings }
+  | { type: 'programsSaved'; programs: Program[] };
 
 export interface LibraryOptions {
   dataDir: string;
@@ -59,4 +63,6 @@ export interface Library {
   addFolder(folder: string): Promise<void>;
   removeFolder(folder: string): Promise<void>;
   stoppedByRemoving(folder: string): Promise<string[]>;
+  addProgram(program: InspectedProgram): Promise<void>;
+  removeProgram(id: string): Promise<void>;
 }
