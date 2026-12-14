@@ -104,6 +104,19 @@ export function createQueue(
       return true;
     },
 
+    async cancelWaiting(ids: readonly number[]): Promise<void> {
+      const wanted = new Set(ids);
+      const cancelled = state.jobs.filter((job) => job.status === 'waiting' && wanted.has(job.id));
+
+      for (const { id } of cancelled) {
+        dispatch({ type: 'cancel', id });
+      }
+
+      for (const { pipeline, path } of cancelled) {
+        await store?.discard(pipeline, path);
+      }
+    },
+
     hold(pipelineId: string): void {
       const held = state.jobs.filter(
         (job) => job.pipeline.id === pipelineId && job.status === 'waiting',

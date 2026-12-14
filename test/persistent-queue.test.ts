@@ -159,6 +159,33 @@ test('취소한 항목은 실행하지 않고 다시 켜도 처리하지 않는�
   assert.deepEqual(restarted.left, []);
 });
 
+test('대기 항목만 한 번에 취소하고 실행 중인 항목은 계속한다', async () => {
+  const { root, input, database, pipeline } = setup();
+  const paths = ['a.txt', 'b.txt', 'c.txt'].map((name) => join(input, name));
+  const ran: string[] = [];
+  const log = openRunLog(database);
+
+  for (const path of paths) {
+    writeFileSync(path, 'x');
+  }
+
+  const queue = queueOf(root, log, ran);
+
+  for (const path of paths) {
+    queue.enqueue(pipeline, path);
+  }
+
+  await queue.cancelWaiting([1, 2, 3]);
+  await queue.idle();
+  log.close();
+
+  const restarted = await restart(root, database, pipeline);
+
+  assert.deepEqual(ran, [paths[0]]);
+  assert.deepEqual(restarted.ran, []);
+  assert.deepEqual(restarted.left, []);
+});
+
 test('실행을 시작한 항목은 꺼져도 다시 실행하지 않는다', async () => {
   const { root, input, database, pipeline } = setup();
   const source = join(input, 'a.txt');

@@ -309,6 +309,8 @@ export function createMonitor(options: MonitorOptions): Monitor {
       await queue.cancel(jobId);
     },
 
+    cancelWaiting: (jobIds) => queue.cancelWaiting(jobIds),
+
     cancelRun(runId) {
       if (current?.runId === runId) {
         current.cancel();

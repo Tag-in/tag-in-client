@@ -2,6 +2,7 @@ import { ipcMain, shell } from 'electron';
 import { z } from 'zod';
 import {
   QUEUE_CANCEL_CHANNEL,
+  QUEUE_CANCEL_WAITING_CHANNEL,
   RUN_CANCEL_CHANNEL,
   RUN_CHOOSE_CHANNEL,
   RUN_FILES_CHANNEL,
@@ -32,6 +33,7 @@ const LIMIT = z.number().int().min(1).max(10_000);
 
 const FILTER = z
   .object({
+    id: NUMBER_ID,
     name: z.string().max(255),
     status: z.enum(['running', 'succeeded', 'failed', 'undone']),
     pipelineId: PIPELINE_ID,
@@ -71,6 +73,12 @@ export function registerRuns(library: Library, monitoring: Monitoring): void {
 
   handle(ipcMain, QUEUE_CANCEL_CHANNEL, z.tuple([NUMBER_ID]), (jobId) =>
     monitoring.runs().cancel(jobId),
+  );
+
+  const jobIds = z.array(NUMBER_ID).min(1).max(100_000);
+
+  handle(ipcMain, QUEUE_CANCEL_WAITING_CHANNEL, z.tuple([jobIds]), (ids) =>
+    monitoring.runs().cancelWaiting(ids),
   );
 
   handle(ipcMain, RUN_CANCEL_CHANNEL, z.tuple([NUMBER_ID]), (runId) =>
