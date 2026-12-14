@@ -21,7 +21,7 @@ export function SidebarGroup({ label, children }: { label: string; children: Rea
 
 export function SidebarItem({ className, ...props }: ComponentProps<'button'>) {
   const classes = cn(
-    'flex h-8 items-center gap-2 rounded-md px-2 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-accent aria-[current=page]:font-medium [&>svg]:size-4',
+    'flex h-8 items-center gap-2 rounded-md px-2 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-accent [&>svg]:size-4',
     className,
   );
 

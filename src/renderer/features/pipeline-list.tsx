@@ -23,7 +23,7 @@ export function PipelineList({ snapshot, run }: Props) {
       {pipelines.length === 0 && (
         <Empty className="border-b border-border" data-testid="empty-pipelines">
           <Workflow aria-hidden />
-          <p className="font-medium text-foreground">아직 파이프라인이 없습니다.</p>
+          <p className="text-foreground">아직 파이프라인이 없습니다.</p>
           <p>이름을 적고 감시할 폴더를 골라 만들어 주세요.</p>
         </Empty>
       )}
@@ -59,7 +59,7 @@ export function PipelineList({ snapshot, run }: Props) {
 
       {brokenFiles.length > 0 && (
         <div role="alert" className="flex flex-col gap-1 border-y border-border px-4 py-3">
-          <h2 className="font-medium text-destructive">읽지 못한 파이프라인 파일</h2>
+          <h2 className="text-destructive">읽지 못한 파이프라인 파일</h2>
           <p className="text-muted-foreground">
             파일은 바꾸지 않았습니다. 내용을 고치고 앱을 다시 켜 주세요.
           </p>

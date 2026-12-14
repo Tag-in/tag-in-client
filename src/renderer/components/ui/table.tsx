@@ -18,7 +18,7 @@ export function TableRow({ className, ...props }: ComponentProps<'tr'>) {
 }
 
 export function TableHead({ className, ...props }: ComponentProps<'th'>) {
-  const classes = cn('h-8 px-3 font-medium first:pl-4', className);
+  const classes = cn('h-8 px-3 font-normal first:pl-4', className);
 
   return <th data-slot="table-head" className={classes} {...props} />;
 }

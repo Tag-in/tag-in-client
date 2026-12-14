@@ -43,7 +43,7 @@ export function App() {
   return (
     <div className="flex h-screen flex-col">
       <header className="flex h-11 shrink-0 items-center gap-2 border-b border-border px-4">
-        <span className="font-semibold">Tag-in</span>
+        <span>Tag-in</span>
         <span aria-hidden className="text-muted-foreground">
           /
         </span>

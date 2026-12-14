@@ -28,7 +28,7 @@ export function Settings({ snapshot, run }: Props) {
       </PageHeader>
 
       <div className="border-b border-border px-4 py-3">
-        <h2 className="font-medium">허용 폴더</h2>
+        <h2>허용 폴더</h2>
         <p className="text-muted-foreground">
           파이프라인은 여기에 등록한 폴더와 그 하위 폴더의 파일만 다룹니다.
         </p>

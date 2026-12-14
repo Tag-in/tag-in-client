@@ -37,7 +37,7 @@ export function PipelineRow({ pipeline, run }: Props) {
 
   return (
     <TableRow className="hover:bg-muted/50">
-      <TableCell className="truncate font-medium" title={name}>
+      <TableCell className="truncate" title={name}>
         {name}
       </TableCell>
       <TableCell>
