@@ -1,18 +1,15 @@
 import { app, BrowserWindow } from 'electron';
 import { prepareApp } from './prepare.ts';
 import { registerAppScheme } from './protocol.ts';
+import { createTray } from './tray.ts';
 import { createWindow } from './window.ts';
 
-async function start(): Promise<void> {
-  await app.whenReady();
-  await prepareApp();
-  await createWindow();
-}
-
-function focusWindow(): void {
+async function openWindow(): Promise<void> {
   const [window] = BrowserWindow.getAllWindows();
 
   if (window === undefined) {
+    await createWindow();
+
     return;
   }
 
@@ -20,11 +17,28 @@ function focusWindow(): void {
     window.restore();
   }
 
+  window.show();
   window.focus();
 }
 
+function showWindow(): void {
+  openWindow().catch((error: unknown) => console.error(error));
+}
+
+async function start(): Promise<void> {
+  await app.whenReady();
+
+  const monitoring = await prepareApp();
+
+  createTray(monitoring, showWindow);
+  app.on('second-instance', showWindow);
+  app.on('activate', showWindow);
+
+  await openWindow();
+}
+
 function launch(): void {
-  app.on('second-instance', focusWindow);
+  app.on('window-all-closed', () => {});
   registerAppScheme();
 
   start().catch((error: unknown) => {

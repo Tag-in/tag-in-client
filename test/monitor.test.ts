@@ -211,3 +211,23 @@ test('되돌리는 동안에는 새 파일을 처리하지 않는다', async (co
   await undoing;
   await until(() => existsSync(join(first, 'b.txt')));
 });
+
+test('모두 멈춘 동안 들어온 파일은 다시 시작하면 처리한다', async (context) => {
+  const { root, input, first, monitor } = setup(context);
+  const pipeline = pipelineOf('one', input, first);
+
+  await monitor.sync([pipeline], [root]);
+  writeFileSync(join(input, 'a.txt'), 'a');
+  await until(() => existsSync(join(first, 'a.txt')));
+
+  await monitor.sync([], [root]);
+  writeFileSync(join(input, 'b.txt'), 'b');
+  await delay(3_000);
+
+  assert.equal(existsSync(join(first, 'b.txt')), false);
+
+  await monitor.sync([pipeline], [root]);
+  await until(() => existsSync(join(first, 'b.txt')));
+
+  assert.deepEqual(readdirSync(first).sort(), ['a.txt', 'b.txt']);
+});

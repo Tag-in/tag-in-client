@@ -37,6 +37,7 @@ export interface LibraryOptions {
   onChange?: (snapshot: Snapshot) => void;
   activityOf?: (pipelineId: string) => Activity | undefined;
   queueOf?: () => QueuedJob[];
+  isPaused?: () => boolean;
   monitorError?: string;
 }
 

@@ -32,7 +32,7 @@ function assertNewName(name: string): void {
 }
 
 export async function openLibrary(options: LibraryOptions): Promise<Library> {
-  const { dataDir, trash, onChange, activityOf, queueOf, monitorError } = options;
+  const { dataDir, trash, onChange, activityOf, queueOf, isPaused, monitorError } = options;
   const settingsPath = join(dataDir, 'settings.json');
   const pipelineFolder = join(dataDir, 'pipelines');
 
@@ -65,7 +65,9 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
 
     const queue = queueOf?.() ?? [];
 
-    return { ...snapshot, pipelines, queue, monitorError };
+    const paused = isPaused?.() ?? false;
+
+    return { ...snapshot, pipelines, queue, paused, monitorError };
   }
 
   async function active(): Promise<ActivePipelines> {

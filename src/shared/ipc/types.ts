@@ -90,6 +90,7 @@ export interface Snapshot {
   allowedFolders: string[];
   settingsError?: string;
   monitorError?: string;
+  paused?: boolean;
 }
 
 export interface TagInApi {

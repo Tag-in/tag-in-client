@@ -5,6 +5,7 @@ import { readAppInfo } from './info.ts';
 import { handle } from './ipc.ts';
 import { registerLibrary } from './library-ipc.ts';
 import { setAppMenu } from './menu.ts';
+import type { Monitoring } from './monitoring.ts';
 import { serveRenderer } from './protocol.ts';
 
 function blockNavigation(): void {
@@ -15,10 +16,11 @@ function blockNavigation(): void {
   });
 }
 
-export async function prepareApp(): Promise<void> {
+export async function prepareApp(): Promise<Monitoring> {
   blockNavigation();
   setAppMenu();
   serveRenderer();
   handle(ipcMain, APP_INFO_CHANNEL, z.tuple([]), readAppInfo);
-  await registerLibrary();
+
+  return registerLibrary();
 }
