@@ -36,7 +36,7 @@ test('올바른 파이프라인은 그대로 돌려준다', () => {
 const invalid: [string, (draft: Draft) => unknown, RegExp][] = [
   ['새 버전', (draft) => Object.assign(draft, { schemaVersion: 2, extra: 1 }), /schemaVersion/],
   ['모르는 필드', (draft) => (draft.enabled = true), /모르는 필드 'enabled'/],
-  ['빈 이름', (draft) => (draft.name = ' '), /name/],
+  ['빈 이름', (draft) => (draft.name = ' '), /이름을 입력/],
   ['모르는 노드 종류', (draft) => (draft.nodes[1].type = 'constructor'), /모르는 종류/],
   [
     '모르는 옵션',
