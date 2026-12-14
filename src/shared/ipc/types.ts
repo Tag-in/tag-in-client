@@ -56,6 +56,14 @@ export interface RunItem {
   runningStep?: string;
 }
 
+export interface RunFilter {
+  name?: string;
+  status?: RunItem['status'];
+  pipelineId?: string;
+  since?: string;
+  until?: string;
+}
+
 export interface StepItem {
   id: number;
   operation: string;
@@ -97,7 +105,7 @@ export interface TagInApi {
   setPipelineEnabled(id: string, enabled: boolean): Promise<void>;
   addFolder(): Promise<void>;
   removeFolder(folder: string): Promise<void>;
-  listRuns(limit: number): Promise<RunItem[]>;
+  listRuns(limit: number, filter: RunFilter): Promise<RunItem[]>;
   runSteps(runId: number): Promise<StepItem[]>;
   runFiles(pipelineId: string, files: File[]): Promise<void>;
   chooseAndRun(pipelineId: string, kind: RunTarget): Promise<void>;

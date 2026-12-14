@@ -61,6 +61,8 @@ const CREATE_QUEUE_TABLES = `
   );
 `;
 
+const CREATE_INDEXES = 'CREATE INDEX IF NOT EXISTS steps_run_id ON steps (run_id)';
+
 const MIGRATIONS = [
   CREATE_RUN_TABLES,
   CREATE_SEEN_TABLES,
@@ -83,4 +85,6 @@ export function prepareSchema(db: DatabaseSync): void {
 
     db.exec(`BEGIN; ${tables} PRAGMA user_version = ${SCHEMA_VERSION}; COMMIT;`);
   }
+
+  db.exec(CREATE_INDEXES);
 }

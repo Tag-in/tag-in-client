@@ -39,7 +39,7 @@ const api: TagInApi = {
   setPipelineEnabled: (id, enabled) => ipcRenderer.invoke(PIPELINE_ENABLE_CHANNEL, id, enabled),
   addFolder: () => ipcRenderer.invoke(FOLDER_ADD_CHANNEL),
   removeFolder: (folder) => ipcRenderer.invoke(FOLDER_REMOVE_CHANNEL, folder),
-  listRuns: (limit) => ipcRenderer.invoke(RUN_LIST_CHANNEL, limit),
+  listRuns: (limit, filter) => ipcRenderer.invoke(RUN_LIST_CHANNEL, limit, filter),
   runSteps: (runId) => ipcRenderer.invoke(RUN_STEPS_CHANNEL, runId),
   runFiles: (pipelineId, files) => {
     const paths = files.map((file) => webUtils.getPathForFile(file));

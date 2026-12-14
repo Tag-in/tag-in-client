@@ -1,6 +1,7 @@
 import type {
   Activity,
   QueuedJob,
+  RunFilter,
   RunItem,
   StepItem,
   UndoOutcome,
@@ -39,7 +40,7 @@ export interface Monitor {
   run(pipeline: Pipeline, paths: readonly string[]): Promise<void>;
   queued(): QueuedJob[];
   cancel(jobId: number): Promise<void>;
-  history(limit: number): RunItem[];
+  history(limit: number, filter?: RunFilter): RunItem[];
   steps(runId: number): StepItem[];
   retry(
     runId: number,

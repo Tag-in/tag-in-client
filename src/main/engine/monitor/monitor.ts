@@ -253,7 +253,7 @@ export function createMonitor(options: MonitorOptions): Monitor {
       await queue.cancel(jobId);
     },
 
-    history: (limit) => log.listRuns(limit),
+    history: (limit, filter) => log.listRuns(limit, filter),
 
     steps: (runId) => log.stepsOf(runId),
 
