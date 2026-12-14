@@ -42,7 +42,7 @@ export function NodeInspector({ isNarrow, isOpen, onClose, onReturnFocus, childr
       aria-label="옵션"
       className={cn(
         'shrink-0 overflow-hidden bg-card duration-200 ease-out motion-reduce:transition-none',
-        isOpen ? 'visible w-90 border-l transition-[width]' : 'invisible w-0 transition-all',
+        isOpen ? 'visible w-90 border-l transition-[width]' : 'invisible w-0 transition-[width,visibility]',
       )}
       onKeyDown={(event) => {
         if (event.key === 'Escape' && !event.defaultPrevented) {

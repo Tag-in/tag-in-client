@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PipelineNode } from '../../../shared/pipeline/index.ts';
 import { prefersReducedMotion } from '@/lib/motion';
 
-const GLIDE_MS = 240;
+const GLIDE_MS = 200;
 
 type Position = PipelineNode['position'];
 
