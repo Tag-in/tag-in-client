@@ -279,6 +279,17 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
 
     stoppedByRemoving: (folder) => serial(() => stoppedByRemoving(folder)),
 
+    pipelinesUsing: (programId) =>
+      serial(async () => {
+        const using = state.entries.filter((entry) => {
+          return entry.pipeline.nodes.some(({ type, options }) => {
+            return type === 'command' && options.program === programId;
+          });
+        });
+
+        return using.map((entry) => entry.pipeline.name);
+      }),
+
     addProgram: (inspected) =>
       command(async () => {
         const same = state.programs.find((program) => program.path === inspected.path);

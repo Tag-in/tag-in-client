@@ -8,7 +8,7 @@ import {
 } from '../condition/index.ts';
 import { assertAllowed } from '../path-check/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
-import { previewNode } from './step.ts';
+import { previewCommand, previewNode } from './step.ts';
 import type { FilePreview, PreviewStep } from './types.ts';
 import { VirtualFiles } from './virtual-files.ts';
 
@@ -56,6 +56,7 @@ export async function previewPipeline(
     let node = start;
     let isCopy = false;
     let isZipped = false;
+    let isCommandOutput = false;
 
     try {
       await assertSource(source, files);
@@ -66,10 +67,25 @@ export async function previewPipeline(
             throw new Error('압축 뒤의 조건 결과는 실행해야 알 수 있습니다');
           }
 
+          if (isCommandOutput) {
+            throw new Error('명령 결과의 조건은 실행해야 알 수 있습니다');
+          }
+
           const port = await previewCondition(node, current, source, allowedDirs, isCopy);
 
           steps.push({ operation: conditionOperation(port), to: current });
           node = nextNode(pipeline, node, port);
+
+          continue;
+        }
+
+        if (node.type === 'command') {
+          const step = await previewCommand(node, current, source, allowedDirs, files);
+
+          isCommandOutput = isCommandOutput || step.to !== current;
+          current = step.to;
+          steps.push(step);
+          node = nextNode(pipeline, node);
 
           continue;
         }

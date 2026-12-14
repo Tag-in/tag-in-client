@@ -12,6 +12,7 @@ const ROW_HEIGHT = 120;
 const DEFAULT_OPTIONS: Record<string, Record<string, unknown>> = {
   condition: { rule: { op: 'match', field: 'kind', cmp: 'is', value: '이미지' } },
   rename: { template: '${name}' },
+  command: { name: '${name}' },
 };
 
 function nextId(pipeline: Pipeline, type: string): string {

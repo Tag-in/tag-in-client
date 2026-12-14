@@ -63,6 +63,7 @@ export interface Library {
   addFolder(folder: string): Promise<void>;
   removeFolder(folder: string): Promise<void>;
   stoppedByRemoving(folder: string): Promise<string[]>;
+  pipelinesUsing(programId: string): Promise<string[]>;
   addProgram(program: InspectedProgram): Promise<void>;
   removeProgram(id: string): Promise<void>;
 }

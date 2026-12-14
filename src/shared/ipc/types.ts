@@ -3,6 +3,7 @@ import type { Pipeline } from '../pipeline/index.ts';
 export interface PreviewStep {
   operation: string;
   to: string;
+  arguments?: string[];
 }
 
 export interface FilePreview {

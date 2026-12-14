@@ -70,6 +70,7 @@ src/
 | `shared/pipeline` | 파이프라인 형식, 노드 정의, 검증. 편집기, 저장, 실행이 함께 쓴다 |
 | `shared/condition` | 조건 규칙의 형식과 검증 |
 | `shared/template` | 변수 이름, 템플릿 검증, 파일 종류 |
+| `shared/command` | 명령 인자 나누기와 변수 치환 |
 | `preload` | `window.tagIn`에 기능별 함수 노출 |
 | `renderer` | React 화면. 노드 편집기는 `features/editor/`, 실행 기록은 `features/history/`, shadcn/ui 구성 요소는 `components/ui/` |
 | `main/cli` | 터미널 실행. 인자를 읽고 아래 도메인을 연결한다 |

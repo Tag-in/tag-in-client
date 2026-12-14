@@ -8,7 +8,7 @@ const PORT_LABELS = { true: '참', false: '거짓' };
 function print({ source, steps, error }: FilePreview): void {
   console.log(source);
 
-  for (const { operation, to } of steps) {
+  for (const { operation, to, arguments: filled } of steps) {
     const port = conditionPort(operation);
 
     if (operation === 'trash') {
@@ -17,6 +17,10 @@ function print({ source, steps, error }: FilePreview): void {
       console.log(`  ${operation} → ${to}`);
     } else {
       console.log(`  조건: ${PORT_LABELS[port]}`);
+    }
+
+    for (const argument of filled ?? []) {
+      console.log(`    인자: ${JSON.stringify(argument)}`);
     }
   }
 
