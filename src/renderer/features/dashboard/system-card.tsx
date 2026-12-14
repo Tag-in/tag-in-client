@@ -43,7 +43,7 @@ export function SystemCard({ snapshot, onOpen }: Props) {
         </CardAction>
       </CardHeader>
       <CardContent>
-        <dl className="grid grid-cols-2 gap-3 @3xl/main:grid-cols-5">
+        <dl className="grid grid-cols-2 gap-3 @2xl/card:grid-cols-5">
           {facts.map(({ label, value }) => (
             <div key={label}>
               <dt className="text-xs text-muted-foreground">{label}</dt>

@@ -61,7 +61,7 @@ Electron 프로세스 구성, 보안 설정, 화면, 트레이, 저장소, 패�
 
 **저장소**
 - `userData` 아래에 `pipelines/*.json`, `settings.json`, `programs.json`, `preferences.json`, `logs.db`를 둔다.
-- 화면 설정은 `preferences.json`에 `{ schemaVersion: 1, theme, window: { rememberSize, startView, size } }`로 저장한다. 값은 모두 생략할 수 있다. 읽지 못하면 기본값으로 켜고 덮어쓰지 않는다.
+- 화면 설정은 `preferences.json`에 `{ schemaVersion: 1, theme, window: { rememberSize, startView, size }, dashboard: [{ id, size, hidden }] }`로 저장한다. 값은 모두 생략할 수 있다. 읽지 못하면 기본값으로 켜고 덮어쓰지 않는다.
 - 테마는 메인이 `nativeTheme.themeSource`에 적용하고, 화면은 `prefers-color-scheme`을 따라 `.dark`를 붙인다.
 - `settings.json`은 `{ schemaVersion: 1, allowedFolders, enabledPipelines }`다. 모르는 필드는 거부한다.
 - 두 파일 모두 옆의 `.tmp` 파일에 쓰고 `fsync`한 뒤 이름을 바꾼다. 읽지 못하는 파일은 덮어쓰지 않고 화면에 알린다.

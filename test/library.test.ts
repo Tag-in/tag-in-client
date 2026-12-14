@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { openLibrary } from '../src/main/engine/library/index.ts';
+import { DEFAULT_LAYOUT } from '../src/shared/dashboard/index.ts';
 
 async function prepare(context: TestContext) {
   const root = await mkdtemp(join(tmpdir(), 'library-'));
@@ -261,16 +262,32 @@ test('화면 설정은 다시 열어도 남고 창 크기는 기억을 켠 때�
 
   await library.changePreferences({ theme: 'dark', rememberWindowSize: true });
   await library.changePreferences({ startView: 'history' });
+  await library.changePreferences({
+    dashboard: [
+      { id: 'recent', size: 'medium', hidden: false },
+      { id: 'metrics', size: 'small', hidden: true },
+      { id: 'removed-card', size: 'wide', hidden: false },
+    ],
+  });
+  await library.changePreferences({ theme: 'dark' });
   await library.saveWindowSize({ width: 1000, height: 700 });
 
   const reopened = await open();
   const snapshot = await reopened.snapshot();
 
-  assert.deepEqual(snapshot.preferences, {
+  const { dashboard, ...rest } = snapshot.preferences;
+
+  assert.deepEqual(rest, {
     theme: 'dark',
     startView: 'history',
     rememberWindowSize: true,
   });
+  assert.deepEqual(dashboard.slice(0, 3), [
+    { id: 'recent', size: 'medium', hidden: false },
+    { id: 'metrics', size: 'wide', hidden: true },
+    { id: 'trend', size: 'wide', hidden: false },
+  ]);
+  assert.equal(dashboard.length, DEFAULT_LAYOUT.length);
   assert.deepEqual(reopened.windowSize(), { width: 1000, height: 700 });
   await assert.rejects(reopened.saveWindowSize({ width: 10, height: 700 }));
 });

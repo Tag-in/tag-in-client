@@ -1,4 +1,10 @@
-import type { Activity, Preferences, QueuedJob, Snapshot } from '../../../shared/ipc/index.ts';
+import type {
+  Activity,
+  Preferences,
+  PreferencesChange,
+  QueuedJob,
+  Snapshot,
+} from '../../../shared/ipc/index.ts';
 import type { AuthorizedProgram, CommandOptions } from '../actions/index.ts';
 import type { Pipeline } from '../pipeline/index.ts';
 import type { InspectedProgram, Program } from '../program/index.ts';
@@ -82,7 +88,7 @@ export interface Library {
   pendingCommands(pipelineId: string): Promise<PendingCommand[]>;
   approve(hashes: readonly string[]): Promise<void>;
   preferences(): Preferences;
-  changePreferences(change: Partial<Preferences>): Promise<void>;
+  changePreferences(change: PreferencesChange): Promise<void>;
   windowSize(): WindowSize | undefined;
   saveWindowSize(size: WindowSize): Promise<void>;
 }

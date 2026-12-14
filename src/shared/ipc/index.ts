@@ -6,6 +6,7 @@ export type {
   FilePreview,
   LoginItem,
   Preferences,
+  PreferencesChange,
   StartView,
   ThemeMode,
   PipelineSummary,
