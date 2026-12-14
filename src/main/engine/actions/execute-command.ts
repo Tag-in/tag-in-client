@@ -13,6 +13,8 @@ import {
 import { planCommand } from './command.ts';
 import type { CommandHost, CommandOptions, CommandOutput } from './types.ts';
 
+export const CANCELLED = '사용자가 취소했습니다';
+
 const MINUTE_MS = 60 * 1000;
 
 export const refuseCommand: CommandHost = {
@@ -21,11 +23,19 @@ export const refuseCommand: CommandHost = {
   },
 };
 
-function failureOf(result: ProcessResult, minutes: number): string | undefined {
+function failureOf(
+  result: ProcessResult,
+  minutes: number,
+  abortReason: unknown,
+): string | undefined {
   const { exitCode, exitSignal, interruption } = result;
 
   if (interruption === 'timeout') {
     return `시간 제한 ${minutes}분을 넘어 종료했습니다`;
+  }
+
+  if (interruption === 'aborted' && abortReason === CANCELLED) {
+    return CANCELLED;
   }
 
   if (interruption === 'aborted') {
@@ -84,7 +94,7 @@ export async function executeCommand(
 
     onOutput({ stdout, stderr });
 
-    const failure = failureOf(result, timeout);
+    const failure = failureOf(result, timeout, host.signal?.reason);
 
     if (failure !== undefined) {
       throw new Error(failure);

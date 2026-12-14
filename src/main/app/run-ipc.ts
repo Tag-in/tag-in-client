@@ -2,6 +2,7 @@ import { ipcMain, shell } from 'electron';
 import { z } from 'zod';
 import {
   QUEUE_CANCEL_CHANNEL,
+  RUN_CANCEL_CHANNEL,
   RUN_CHOOSE_CHANNEL,
   RUN_FILES_CHANNEL,
   RUN_LIST_CHANNEL,
@@ -13,6 +14,7 @@ import {
   RUN_REVEAL_CHANNEL,
 } from '../../shared/ipc/index.ts';
 import type { Library } from '../engine/library/index.ts';
+import { CANCELLED } from '../engine/runner/index.ts';
 import { chooseRunTargets, confirmUndo } from './dialogs.ts';
 import { handle } from './ipc.ts';
 import { runManually } from './manual-run.ts';
@@ -71,11 +73,15 @@ export function registerRuns(library: Library, monitoring: Monitoring): void {
     monitoring.runs().cancel(jobId),
   );
 
+  handle(ipcMain, RUN_CANCEL_CHANNEL, z.tuple([NUMBER_ID]), (runId) =>
+    monitoring.runs().cancelRun(runId),
+  );
+
   handle(ipcMain, RUN_RETRY_CHANNEL, z.tuple([NUMBER_ID]), async (runId) => {
     const { allowedFolders } = await library.active();
     const { status, error } = await monitoring.runs().retry(runId, library.read, allowedFolders);
 
-    if (status === 'failed') {
+    if (status === 'failed' && error !== CANCELLED) {
       throw new Error(`재시도에 실패했습니다: ${error}`);
     }
   });

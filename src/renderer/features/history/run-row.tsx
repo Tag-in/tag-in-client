@@ -3,6 +3,7 @@ import type { RunItem } from '../../../shared/ipc/index.ts';
 import { PathText } from '@/components/path-text';
 import { Button } from '@/components/ui/button';
 import { TableCell, TableRow } from '@/components/ui/table';
+import { CancelButton } from './cancel-button.tsx';
 import { RunResult } from './run-result.tsx';
 import { RunSteps } from './run-steps.tsx';
 import { StatusBadge } from './status-badge.tsx';
@@ -67,6 +68,12 @@ export function RunRow(props: Props) {
           {isPartlyUndone && <p className="text-xs text-warning">일부 되돌림</p>}
         </TableCell>
         <TableCell className="text-right">
+          {status === 'running' && (
+            <CancelButton
+              label={`실행 ${id} 취소`}
+              onCancel={() => run(() => window.tagIn.cancelRun(id))}
+            />
+          )}
           {canRetry(item) && (
             <Button
               aria-label={`실행 ${id} 재시도`}

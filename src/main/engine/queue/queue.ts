@@ -1,10 +1,11 @@
+import { CANCELLED } from '../actions/index.ts';
 import type { Pipeline } from '../pipeline/index.ts';
 import type { RunResult } from '../runner/index.ts';
 import { reduce } from './reducer.ts';
 import type { Job, QueueAction, QueueState, QueueStore } from './types.ts';
 
 export function createQueue(
-  run: (job: Job) => Promise<RunResult>,
+  run: (job: Job, signal: AbortSignal) => Promise<RunResult>,
   store?: QueueStore,
   onChange?: () => void,
 ) {
@@ -12,6 +13,7 @@ export function createQueue(
   let draining: Promise<void> | undefined;
   let lastId = 0;
   let stopped = false;
+  let active: { id: number; controller: AbortController } | undefined;
 
   function dispatch(action: QueueAction): void {
     state = reduce(state, action);
@@ -26,18 +28,33 @@ export function createQueue(
     return state.jobs.find((job) => job.status === 'waiting');
   }
 
+  async function attempt(job: Job, signal: AbortSignal): Promise<RunResult> {
+    try {
+      return await run(job, signal);
+    } catch (error) {
+      return { status: 'failed', error: (error as Error).message };
+    }
+  }
+
   async function execute(job: Job): Promise<void> {
     const { id } = job;
+    const controller = new AbortController();
 
+    active = { id, controller };
     dispatch({ type: 'start', id });
 
-    try {
-      const { status, error } = await run(job);
+    const { status, error } = await attempt(job, controller.signal);
+    const isCancelled = controller.signal.aborted && status === 'failed';
 
-      dispatch({ type: 'finish', id, status, error });
-    } catch (error) {
-      dispatch({ type: 'finish', id, status: 'failed', error: (error as Error).message });
+    active = undefined;
+
+    if (isCancelled) {
+      dispatch({ type: 'cancel', id });
+
+      return;
     }
+
+    dispatch({ type: 'finish', id, status, error });
   }
 
   async function drain(): Promise<void> {
@@ -69,6 +86,12 @@ export function createQueue(
     },
 
     async cancel(id: number): Promise<boolean> {
+      if (active?.id === id) {
+        active.controller.abort(CANCELLED);
+
+        return true;
+      }
+
       const job = state.jobs.find((other) => other.id === id);
 
       if (job?.status !== 'waiting') {

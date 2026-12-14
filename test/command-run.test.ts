@@ -23,7 +23,7 @@ import { parsePipeline } from '../src/main/engine/pipeline/index.ts';
 import { createCapture, KEPT_BYTES, runProcess } from '../src/main/engine/process/index.ts';
 import { ApprovalError, inspectProgram } from '../src/main/engine/program/index.ts';
 import { openRunLog } from '../src/main/engine/run-log/index.ts';
-import { retryRun, runPipeline } from '../src/main/engine/runner/index.ts';
+import { CANCELLED, retryRun, runPipeline } from '../src/main/engine/runner/index.ts';
 import { undoRun } from '../src/main/engine/undo/index.ts';
 
 const base = mkdtempSync(join(tmpdir(), 'tag-in-command-run-'));
@@ -277,6 +277,109 @@ test('종료하면 실행 중인 명령을 중단하고 기다리지 않는다',
   await monitor.stop();
 
   assert.match(log.stepsOf(1)[0].error ?? '', /중단했습니다/);
+  assert.deepEqual(readdirSync(output), []);
+  log.close();
+});
+
+async function waitFor(isDone: () => boolean): Promise<void> {
+  while (!isDone()) {
+    await delay(20);
+  }
+}
+
+function hangingCommand(marker: string): string {
+  const late = `setTimeout(() => require('node:fs').writeFileSync(process.argv[1], ''), 1500)`;
+  const script = `
+    const fs = require('node:fs');
+    const [input, output] = process.argv.slice(2);
+
+    if (fs.readFileSync(input, 'utf8') !== 'wait') {
+      fs.copyFileSync(input, output);
+      process.exit(0);
+    }
+
+    require('node:child_process').spawn(process.execPath, ['-e', ${JSON.stringify(late)}, ${JSON.stringify(marker)}], { stdio: 'inherit' });
+    fs.writeFileSync(${JSON.stringify(`${marker}.started`)}, '');
+    setInterval(() => {}, 1000);
+  `;
+  const file = `${marker}.js`;
+
+  writeFileSync(file, script);
+
+  return `${JSON.stringify(file)} \${input} \${output}`;
+}
+
+test(
+  '처리 중인 파일을 취소하면 자식의 자식까지 끝내고 다음 파일을 처리한다',
+  { timeout: 20_000 },
+  async () => {
+    const { root, input, output, source, log, allowed, pipelineOf } = setup();
+    const next = join(input, 'b.txt');
+    const marker = join(root, 'late');
+    const monitor = createMonitor({ log, dataDir: root, trash: unlink, commands: NODE });
+
+    writeFileSync(source, 'wait');
+    writeFileSync(next, 'content');
+    await monitor.sync([], allowed);
+    await monitor.run(pipelineOf(hangingCommand(marker)), [source, next]);
+    await waitFor(() => existsSync(`${marker}.started`));
+
+    const [running] = monitor.queued();
+
+    await monitor.cancel(running.id);
+    await waitFor(() => monitor.queued().length === 0);
+    await delay(2000);
+
+    assert.equal(log.stepsOf(1)[0].error, CANCELLED);
+    assert.deepEqual(readdirSync(output), ['b.out']);
+    assert.equal(monitor.activity('p').problem, undefined);
+    assert.ok(!existsSync(marker));
+    await monitor.stop();
+    log.close();
+  },
+);
+
+test(
+  '재시도를 취소할 수 있고, 차례를 기다리던 파일은 기록 없이 뺀다',
+  { timeout: 20_000 },
+  async () => {
+    const { root, input, output, source, log, allowed, pipelineOf, run } = setup();
+    const next = join(input, 'b.txt');
+    const marker = join(root, 'late');
+    const monitor = createMonitor({ log, dataDir: root, trash: unlink, commands: NODE });
+    const pipeline = pipelineOf(hangingCommand(marker));
+
+    await run(pipelineOf('-e "process.exit(1)" ${output}'));
+    writeFileSync(source, 'wait');
+    writeFileSync(next, 'content');
+    await monitor.sync([], allowed);
+
+    const retried = monitor.retry(1, async () => pipeline, allowed);
+
+    await waitFor(() => existsSync(`${marker}.started`));
+    await monitor.run(pipeline, [next]);
+    await monitor.cancel(monitor.queued()[0].id);
+    await waitFor(() => monitor.queued().length === 0);
+
+    assert.equal(log.listRuns(10).length, 1);
+
+    monitor.cancelRun(1);
+
+    assert.deepEqual(await retried, { status: 'failed', error: CANCELLED });
+    assert.deepEqual(readdirSync(output), []);
+    await monitor.stop();
+    log.close();
+  },
+);
+
+test('단계를 시작하기 전에 취소됐으면 파일을 건드리지 않는다', async () => {
+  const { output, source, log, allowed, pipelineOf } = setup();
+  const controller = new AbortController();
+  const control = { signal: controller.signal, onStart: () => controller.abort() };
+
+  const result = await runPipeline(pipelineOf(COPY), source, allowed, log, unlink, NODE, control);
+
+  assert.deepEqual(result, { status: 'failed', error: CANCELLED });
   assert.deepEqual(readdirSync(output), []);
   log.close();
 });

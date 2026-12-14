@@ -1,5 +1,5 @@
 export { planCommand } from './command.ts';
-export { executeCommand, refuseCommand } from './execute-command.ts';
+export { executeCommand, CANCELLED, refuseCommand } from './execute-command.ts';
 export { executeRename, planRename } from './rename.ts';
 export { executeCopy, executeMove, planTransfer } from './transfer.ts';
 export { executeUnzip } from './unzip.ts';

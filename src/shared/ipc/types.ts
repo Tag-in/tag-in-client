@@ -146,6 +146,7 @@ export interface TagInApi {
   runFiles(pipelineId: string, files: File[]): Promise<void>;
   chooseAndRun(pipelineId: string, kind: RunTarget): Promise<void>;
   cancelQueued(jobId: number): Promise<void>;
+  cancelRun(runId: number): Promise<void>;
   retryRun(runId: number): Promise<void>;
   undoRuns(runIds: number[]): Promise<UndoOutcome[] | undefined>;
   revealRun(runId: number): Promise<void>;
