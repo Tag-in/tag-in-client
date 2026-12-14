@@ -25,8 +25,20 @@ const TARGET = z.enum(['file', 'folder']);
 
 const LIMIT = z.number().int().min(1).max(10_000);
 
+const FILTER = z
+  .object({
+    name: z.string().max(255),
+    status: z.enum(['running', 'succeeded', 'failed', 'undone']),
+    pipelineId: PIPELINE_ID,
+    since: z.string().datetime(),
+    until: z.string().datetime(),
+  })
+  .partial();
+
 export function registerRuns(library: Library, monitoring: Monitoring): void {
-  handle(ipcMain, RUN_LIST_CHANNEL, z.tuple([LIMIT]), (limit) => monitoring.runs().history(limit));
+  handle(ipcMain, RUN_LIST_CHANNEL, z.tuple([LIMIT, FILTER]), (limit, filter) =>
+    monitoring.runs().history(limit, filter),
+  );
 
   handle(ipcMain, RUN_STEPS_CHANNEL, z.tuple([NUMBER_ID]), (runId) =>
     monitoring.runs().steps(runId),

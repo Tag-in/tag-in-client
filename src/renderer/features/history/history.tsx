@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { History as HistoryIcon } from 'lucide-react';
+import { History as HistoryIcon, SearchX } from 'lucide-react';
 import type { RunItem, Snapshot, UndoOutcome } from '../../../shared/ipc/index.ts';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Empty } from '@/components/ui/empty';
 import { Table, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { EMPTY_FILTER, RunFilterBar, toRunFilter, type FilterValues } from './run-filter.tsx';
 import { QueueList } from './queue-list.tsx';
 import { RunRow } from './run-row.tsx';
 import { UndoReport } from './undo-report.tsx';
@@ -25,10 +26,11 @@ export function History({ snapshot, run }: Props) {
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
   const [outcomes, setOutcomes] = useState<UndoOutcome[]>([]);
   const [isBusy, setBusy] = useState(false);
+  const [filter, setFilter] = useState(EMPTY_FILTER);
 
   useEffect(() => {
-    run(async () => setRuns(await window.tagIn.listRuns(limit)));
-  }, [limit, version, run]);
+    run(async () => setRuns(await window.tagIn.listRuns(limit, toRunFilter(filter))));
+  }, [limit, filter, version, run]);
 
   const names = new Map(pipelines.map(({ id, name }) => [id, name]));
   const nameOf = (id: string) => names.get(id) ?? '삭제된 파이프라인';
@@ -36,6 +38,13 @@ export function History({ snapshot, run }: Props) {
   const undoable = (runs ?? []).filter(canUndo);
   const selectedIds = undoable.filter(({ id }) => selected.has(id)).map(({ id }) => id);
   const isAllSelected = undoable.length > 0 && selectedIds.length === undoable.length;
+  const isFiltered = Object.keys(toRunFilter(filter)).length > 0;
+
+  function changeFilter(next: FilterValues): void {
+    setFilter(next);
+    setLimit(PAGE_SIZE);
+    setSelected(new Set());
+  }
 
   function work(command: () => Promise<void>): void {
     setBusy(true);
@@ -89,13 +98,23 @@ export function History({ snapshot, run }: Props) {
 
       <h2 className="border-y border-border px-4 py-2 text-xs text-muted-foreground">기록</h2>
 
+      <RunFilterBar values={filter} pipelines={pipelines} onChange={changeFilter} />
+
       {runs === undefined && <p className="px-4 py-3 text-muted-foreground">불러오는 중</p>}
 
-      {runs?.length === 0 && (
+      {runs?.length === 0 && !isFiltered && (
         <Empty className="border-b border-border" data-testid="empty-runs">
           <HistoryIcon aria-hidden />
           <p className="text-foreground">아직 실행 기록이 없습니다.</p>
           <p>파이프라인을 켜고 감시 폴더에 파일을 넣어 주세요.</p>
+        </Empty>
+      )}
+
+      {runs?.length === 0 && isFiltered && (
+        <Empty className="border-b border-border" data-testid="no-matching-runs">
+          <SearchX aria-hidden />
+          <p className="text-foreground">조건에 맞는 기록이 없습니다.</p>
+          <p>검색어나 필터를 바꿔 주세요.</p>
         </Empty>
       )}
 

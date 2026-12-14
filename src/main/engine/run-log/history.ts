@@ -1,4 +1,6 @@
+import { basename } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
+import type { RunFilter } from '../../../shared/ipc/index.ts';
 import type { RunRecord, RunSummary, StepRecord, StoredStatus } from './types.ts';
 
 const LIST_RUNS = `
@@ -16,9 +18,29 @@ const LIST_RUNS = `
     EXISTS (SELECT 1 FROM steps WHERE run_id = runs.id AND status = 'undone') AS has_undone,
     (SELECT operation FROM steps WHERE run_id = runs.id AND status = 'running' ORDER BY id DESC LIMIT 1) AS running_step
   FROM runs
-  ORDER BY id DESC
-  LIMIT ?
 `;
+
+const FILTER_RUNS = `
+  SELECT * FROM (${LIST_RUNS})
+  WHERE (:status IS NULL OR status = :status)
+    AND (:pipelineId IS NULL OR pipeline_id = :pipelineId)
+    AND (:since IS NULL OR started_at >= :since)
+    AND (:until IS NULL OR started_at < :until)
+    AND (:name IS NULL OR name_includes(source_path, :name) OR name_includes(current_path, :name))
+  ORDER BY id DESC
+  LIMIT :limit
+`;
+
+function foldName(name: string): string {
+  return name.normalize('NFC').toLowerCase();
+}
+
+function nameIncludes(path: unknown, query: unknown): number {
+  const name = foldName(basename(path as string));
+  const isIncluded = name.includes(foldName(query as string));
+
+  return Number(isIncluded);
+}
 
 function toRun(row: Record<string, unknown>): RunRecord {
   return {
@@ -57,10 +79,12 @@ function toStep(row: Record<string, unknown>): StepRecord {
 }
 
 export function prepareHistory(db: DatabaseSync) {
+  db.function('name_includes', { deterministic: true }, nameIncludes);
+
   const selectRun = db.prepare(
     'SELECT id, pipeline_id, source_path, status FROM runs WHERE id = ?',
   );
-  const selectRuns = db.prepare(LIST_RUNS);
+  const selectRuns = db.prepare(FILTER_RUNS);
   const selectSteps = db.prepare('SELECT * FROM steps WHERE run_id = ? ORDER BY id');
   const relocatePrevious = db.prepare(
     'UPDATE steps SET to_path = ? WHERE id = (SELECT MAX(id) FROM steps WHERE run_id = ? AND id < ? AND to_path = ?)',
@@ -75,8 +99,19 @@ export function prepareHistory(db: DatabaseSync) {
       return row ? toRun(row) : undefined;
     },
 
-    listRuns(limit: number): RunSummary[] {
-      return selectRuns.all(limit).map(toSummary);
+    listRuns(limit: number, filter: RunFilter = {}): RunSummary[] {
+      const { name, status, pipelineId, since, until } = filter;
+
+      const rows = selectRuns.all({
+        limit,
+        name: name ?? null,
+        status: status ?? null,
+        pipelineId: pipelineId ?? null,
+        since: since ?? null,
+        until: until ?? null,
+      });
+
+      return rows.map(toSummary);
     },
 
     stepsOf(runId: number): StepRecord[] {

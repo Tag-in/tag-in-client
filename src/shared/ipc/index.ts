@@ -7,6 +7,7 @@ export type {
   PreviewResult,
   PreviewStep,
   QueuedJob,
+  RunFilter,
   RunItem,
   RunTarget,
   Snapshot,
