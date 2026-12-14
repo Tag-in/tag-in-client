@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import type { CardId } from '../../../shared/dashboard/index.ts';
-import { cardsIn, prefersReducedMotion } from './card-motion.ts';
+import { prefersReducedMotion } from '@/lib/motion';
+import { cardsIn } from './card-motion.ts';
 
 const START_DISTANCE = 4;
 

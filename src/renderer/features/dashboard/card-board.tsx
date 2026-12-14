@@ -12,7 +12,8 @@ import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { useCardDrag } from './card-drag.ts';
-import { leave, useCardMotion } from './card-motion.ts';
+import { leave } from '@/lib/motion';
+import { useCardMotion } from './card-motion.ts';
 
 const SPANS: Record<CardSize, string> = {
   small: '@xl/main:col-span-3',

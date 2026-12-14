@@ -1,28 +1,10 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { prefersReducedMotion } from '@/lib/motion';
 
 const MOVE: KeyframeAnimationOptions = { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
 
-const LEAVE_MS = 150;
-
-export function prefersReducedMotion(): boolean {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
 export function cardsIn(grid: HTMLElement): HTMLElement[] {
   return [...grid.querySelectorAll<HTMLElement>(':scope > [data-card]')];
-}
-
-export async function leave(element: Element): Promise<void> {
-  if (prefersReducedMotion()) {
-    return;
-  }
-
-  const animation = element.animate(
-    { opacity: [1, 0], transform: ['scale(1)', 'scale(0.95)'] },
-    { duration: LEAVE_MS, easing: 'ease-in', fill: 'forwards' },
-  );
-
-  await animation.finished;
 }
 
 export function useCardMotion(grid: RefObject<HTMLElement | null>, layoutKey: string): () => void {
