@@ -63,7 +63,7 @@ export function registerRuns(library: Library, monitoring: Monitoring): void {
     const confirmed = await confirmUndo(ids.length);
 
     if (!confirmed) {
-      return [];
+      return undefined;
     }
 
     const { allowedFolders } = await library.active();

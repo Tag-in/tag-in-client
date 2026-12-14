@@ -103,5 +103,5 @@ export interface TagInApi {
   chooseAndRun(pipelineId: string, kind: RunTarget): Promise<void>;
   cancelQueued(jobId: number): Promise<void>;
   retryRun(runId: number): Promise<void>;
-  undoRuns(runIds: number[]): Promise<UndoOutcome[]>;
+  undoRuns(runIds: number[]): Promise<UndoOutcome[] | undefined>;
 }

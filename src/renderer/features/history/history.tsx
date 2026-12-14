@@ -47,6 +47,10 @@ export function History({ snapshot, run }: Props) {
     work(async () => {
       const results = await window.tagIn.undoRuns(ids);
 
+      if (results === undefined) {
+        return;
+      }
+
       setOutcomes(results);
       setSelected(new Set());
     });
