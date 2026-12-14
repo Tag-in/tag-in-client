@@ -4,6 +4,7 @@ import { NODE_TYPES, type Pipeline } from '../../../shared/pipeline/index.ts';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { connect, disconnect, reconnectProblem, setOption } from './draft.ts';
+import { nodeNames } from './names.ts';
 import { NODE_ICONS, PORT_LABELS } from './node-style.ts';
 import { OptionField } from './option-field.tsx';
 
@@ -26,8 +27,9 @@ export function OptionPanel(props: Props) {
   }
 
   const { id } = node;
-  const { label, trigger, outputs, options } = NODE_TYPES[node.type];
+  const { trigger, outputs, options } = NODE_TYPES[node.type];
   const targets = pipeline.nodes.filter((other) => !NODE_TYPES[other.type].trigger);
+  const names = nodeNames(pipeline);
 
   const Icon = NODE_ICONS[node.type];
 
@@ -42,7 +44,7 @@ export function OptionPanel(props: Props) {
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="font-semibold outline-none" data-node-heading tabIndex={-1}>
-            {label}
+            {names.get(id)}
           </h2>
           <p className="truncate font-mono text-xs text-muted-foreground">{id}</p>
         </div>
@@ -81,7 +83,7 @@ export function OptionPanel(props: Props) {
                 { value: '', label: '연결 없음' },
                 ...targets.map((target) => {
                   const problem = reconnectProblem(pipeline, id, port, target.id);
-                  const name = `${NODE_TYPES[target.type].label} (${target.id})`;
+                  const name = names.get(target.id)!;
                   const label = problem === undefined ? name : `${name}: ${problem}`;
 
                   return { value: target.id, label, disabled: problem !== undefined };

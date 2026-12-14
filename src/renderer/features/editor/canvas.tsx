@@ -5,7 +5,9 @@ import '@xyflow/react/dist/style.css';
 import { NODE_TYPES, type Pipeline } from '../../../shared/pipeline/index.ts';
 import { connect, disconnect, moveNode, reconnectProblem, removeNode } from './draft.ts';
 import { FlowNode, type StepNode } from './flow-node.tsx';
+import { nodeNames } from './names.ts';
 import { PORT_LABELS } from './node-style.ts';
+import type { Problem } from './problems.ts';
 
 const FLOW_NODE_TYPES = { step: FlowNode };
 
@@ -23,6 +25,7 @@ type Size = { width: number; height: number };
 interface Props {
   pipeline: Pipeline;
   selected?: string;
+  problems: readonly Problem[];
   onSelect: Dispatch<SetStateAction<string | undefined>>;
   onChange: (update: (current: Pipeline) => Pipeline, group?: unknown) => void;
   onGroupEnd: () => void;
@@ -32,20 +35,38 @@ interface Props {
 }
 
 export function Canvas(props: Props) {
-  const { pipeline, selected, onSelect, onChange, onGroupEnd, onRefuse, onOpen, onReady } = props;
+  const {
+    pipeline,
+    selected,
+    problems,
+    onSelect,
+    onChange,
+    onGroupEnd,
+    onRefuse,
+    onOpen,
+    onReady,
+  } = props;
   const [sizes, setSizes] = useState<Record<string, Size>>({});
   const [selectedEdge, setSelectedEdge] = useState<string>();
 
-  const nodes: StepNode[] = pipeline.nodes.map((node) => ({
-    id: node.id,
-    type: 'step',
-    position: node.position,
-    data: { node },
-    measured: sizes[node.id],
-    selected: node.id === selected,
-    deletable: !NODE_TYPES[node.type].trigger,
-    ariaLabel: `${NODE_TYPES[node.type].label} ${node.id}`,
-  }));
+  const names = nodeNames(pipeline);
+  const troubled = new Set(problems.map((problem) => problem.nodeId));
+
+  const nodes: StepNode[] = pipeline.nodes.map((node) => {
+    const name = names.get(node.id)!;
+    const hasProblem = troubled.has(node.id);
+
+    return {
+      id: node.id,
+      type: 'step',
+      position: node.position,
+      data: { node, name, hasProblem },
+      measured: sizes[node.id],
+      selected: node.id === selected,
+      deletable: !NODE_TYPES[node.type].trigger,
+      ariaLabel: hasProblem ? `${name}, 문제 있음` : name,
+    };
+  });
 
   const edges: Edge[] = pipeline.edges.map(({ from, fromPort, to }) => {
     const id = JSON.stringify([from, fromPort]);
@@ -56,7 +77,7 @@ export function Canvas(props: Props) {
       sourceHandle: fromPort,
       target: to,
       selected: id === selectedEdge,
-      ariaLabel: `${from}의 ${PORT_LABELS[fromPort]}에서 ${to}로 가는 선`,
+      ariaLabel: `${names.get(from)}의 ${PORT_LABELS[fromPort]}에서 ${names.get(to)}로 가는 선`,
     };
   });
 

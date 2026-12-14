@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { changeOp, matchRule } from './rule-draft.ts';
+import { FIELD_LABELS } from './rule-summary.ts';
 
 const BYTES_PER_MB = 1024 * 1024;
 
@@ -14,15 +15,6 @@ const OP_LABELS: Record<Rule['op'], string> = {
   and: '모두 맞음',
   or: '하나라도 맞음',
   not: '맞지 않음',
-};
-
-const FIELD_LABELS: Record<Field, string> = {
-  name: '이름',
-  extension: '확장자',
-  kind: '종류',
-  size: '크기',
-  createdAt: '생성일',
-  modifiedAt: '수정일',
 };
 
 const COMPARATOR_LABELS: Record<Comparator, string> = {

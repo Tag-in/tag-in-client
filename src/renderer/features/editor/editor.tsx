@@ -2,19 +2,21 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactFlowInstance } from '@xyflow/react';
 import { ArrowLeft, Play, Plus, Redo2, Save, TriangleAlert, Undo2 } from 'lucide-react';
 import type { PipelineSummary, PreviewResult, ProgramSummary } from '../../../shared/ipc/index.ts';
-import { NODE_TYPES, parsePipeline, type Pipeline } from '../../../shared/pipeline/index.ts';
+import type { Pipeline } from '../../../shared/pipeline/index.ts';
 import { AddNodeDialog } from './add-node-dialog.tsx';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { errorMessage } from '@/lib/error';
 import { Canvas } from './canvas.tsx';
 import { addNode, removeNode } from './draft.ts';
 import type { StepNode } from './flow-node.tsx';
 import { endGroup, record, redo, startHistory, undo, type History } from './history.ts';
+import { nodeNames } from './names.ts';
 import { NodeInspector } from './node-inspector.tsx';
 import { OptionPanel } from './option-panel.tsx';
 import { PreviewPanel } from './preview-panel.tsx';
+import { ProblemList } from './problem-list.tsx';
+import { problemsOf } from './problems.ts';
 import { commandOf, shortcutLabels } from './shortcuts.ts';
 
 const NARROW_WIDTH = 900;
@@ -36,34 +38,6 @@ interface Props {
   onDirty: (isDirty: boolean) => void;
 }
 
-function problemOf(pipeline: Pipeline): string | undefined {
-  if (pipeline.name.trim() === '') {
-    return '파이프라인 이름을 입력해 주세요';
-  }
-
-  try {
-    parsePipeline(pipeline);
-
-    return undefined;
-  } catch (error) {
-    return errorMessage(error);
-  }
-}
-
-function missingProgramOf(
-  pipeline: Pipeline,
-  programs: readonly ProgramSummary[],
-): string | undefined {
-  const registered = new Set(programs.map((program) => program.id));
-  const node = pipeline.nodes.find(({ type, options }) => {
-    const isChosen = type === 'command' && typeof options.program === 'string';
-
-    return isChosen && !registered.has(options.program as string);
-  });
-
-  return node && `${node.id}: 등록 해제된 프로그램입니다. 다시 골라 주세요`;
-}
-
 export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) {
   const [saved, setSaved] = useState<Pipeline>();
   const [history, setHistory] = useState<History>();
@@ -80,8 +54,9 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
   const flow = useRef<ReactFlowInstance<StepNode>>(null);
 
   const draft = history?.present;
-  const problem = draft && problemOf(draft);
-  const missingProgram = draft && missingProgramOf(draft, programs);
+  const problems = draft ? problemsOf(draft, programs) : [];
+  const hasProblems = problems.length > 0;
+  const names = draft ? nodeNames(draft) : new Map<string, string>();
   const isDirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const node = draft?.nodes.find((candidate) => candidate.id === selected);
   const nodeId = node?.id;
@@ -149,7 +124,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
 
       if (command !== 'save') {
         travel(command === 'undo' ? undo : redo);
-      } else if (isDirty && problem === undefined) {
+      } else if (isDirty && !hasProblems) {
         save();
       }
     }
@@ -207,6 +182,15 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
     );
 
     element?.focus();
+  }
+
+  function show(id: string): void {
+    setSelected(id);
+    setDismissedId(undefined);
+    requestAnimationFrame(() => {
+      reveal(id);
+      focusNode(id);
+    });
   }
 
   function deselect(): void {
@@ -307,7 +291,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
             <Redo2 aria-hidden className="size-4" />
           </Button>
           <Button
-            disabled={problem !== undefined}
+            disabled={hasProblems}
             onClick={() => run(async () => setPreview(await window.tagIn.previewPipeline(draft)))}
             variant="outline"
           >
@@ -315,7 +299,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
             미리보기
           </Button>
           <Button
-            disabled={!isDirty || problem !== undefined}
+            disabled={!isDirty || hasProblems}
             onClick={save}
             title={`저장 (${SHORTCUTS.save})`}
           >
@@ -326,18 +310,13 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
       </PageHeader>
 
       <div aria-live="polite">
-        {[refusal, problem, missingProgram].map(
-          (message) =>
-            message !== undefined && (
-              <p
-                key={message}
-                className="flex items-center gap-2 border-b border-border px-4 py-1 text-warning"
-              >
-                <TriangleAlert aria-hidden className="size-4 shrink-0" />
-                {message}
-              </p>
-            ),
+        {refusal !== undefined && (
+          <p className="flex items-center gap-2 border-b border-border px-4 py-1 text-warning">
+            <TriangleAlert aria-hidden className="size-4 shrink-0" />
+            {refusal}
+          </p>
         )}
+        {hasProblems && <ProblemList names={names} onShow={show} problems={problems} />}
         {!isDirty && summary !== undefined && summary.missingFolders.length > 0 && (
           <p className="border-b border-border px-4 py-1 text-warning">
             허용 폴더가 아닌 폴더가 있습니다. 설정에서 추가해야 켤 수 있습니다.
@@ -380,6 +359,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
             onRefuse={setRefusal}
             onSelect={setSelected}
             pipeline={draft}
+            problems={problems}
             selected={selected}
           />
         </div>
@@ -406,7 +386,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
       </div>
 
       <AddNodeDialog
-        after={node && NODE_TYPES[node.type].label}
+        after={nodeId && names.get(nodeId)}
         isOpen={isAdding}
         onClose={() => setAdding(false)}
         onCloseAutoFocus={focusAdded}

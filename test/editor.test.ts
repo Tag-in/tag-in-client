@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parsePipeline, type Pipeline } from '../src/shared/pipeline/index.ts';
 import { addNode } from '../src/renderer/features/editor/draft.ts';
+import { nodeNames } from '../src/renderer/features/editor/names.ts';
+import { problemsOf } from '../src/renderer/features/editor/problems.ts';
+import { describeRule } from '../src/renderer/features/editor/rule-summary.ts';
 import { insertVariable } from '../src/renderer/features/editor/variables.ts';
 
 test('변수는 커서 위치에 넣고 고른 글자를 바꾼다', () => {
@@ -65,4 +68,41 @@ test('선택이 없으면 끝이 하나일 때만 잇는다', () => {
 
   assert.equal(addNode(START, 'rename').pipeline.edges.length, 1);
   assert.deepEqual(loose.pipeline.edges, condition.pipeline.edges);
+});
+
+test('문제는 모두 노드별로 찾아 화면 말로 알린다', () => {
+  const first = addNode(START, 'move');
+  const second = addNode(first.pipeline, 'command', 'move-1');
+  const loose = addNode(second.pipeline, 'copy', 'watch');
+  const pipeline = { ...loose.pipeline, edges: second.pipeline.edges };
+  const messages = problemsOf(pipeline, []).map(({ nodeId, message }) => `${nodeId} ${message}`);
+
+  assert.deepEqual(messages, [
+    'move-1 대상 폴더를 골라 주세요',
+    'command-1 프로그램을 골라 주세요',
+    'command-1 인자: 값을 입력해 주세요',
+    'copy-1 대상 폴더를 골라 주세요',
+    'copy-1 앞 단계와 연결되지 않았습니다',
+  ]);
+  assert.deepEqual(problemsOf(START, []), []);
+});
+
+test('같은 종류가 여럿이면 번호를 붙인다', () => {
+  const first = addNode(START, 'rename');
+  const second = addNode(first.pipeline, 'rename', 'rename-1');
+
+  assert.equal(nodeNames(first.pipeline).get('rename-1'), '이름 변경');
+  assert.equal(nodeNames(second.pipeline).get('rename-2'), '이름 변경 2');
+});
+
+test('조건 규칙을 한 줄로 요약한다', () => {
+  const size = { op: 'match', field: 'size', cmp: 'atLeast', value: 2 * 1024 * 1024 } as const;
+  const kind = { op: 'match', field: 'kind', cmp: 'is', value: '문서' } as const;
+  const either = { op: 'or', rules: [size, kind] } as const;
+
+  assert.equal(describeRule(kind), '종류가 문서');
+  assert.equal(
+    describeRule({ op: 'not', rule: { op: 'or', rules: [...either.rules] } }),
+    '(크기 2MB 이상 또는 종류가 문서) 아님',
+  );
 });
