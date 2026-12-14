@@ -55,12 +55,17 @@ export async function previewPipeline(
     let current = source;
     let node = start;
     let isCopy = false;
+    let isZipped = false;
 
     try {
       await assertSource(source, files);
 
       while (node) {
         if (node.type === 'condition') {
+          if (isZipped) {
+            throw new Error('압축 뒤의 조건 결과는 실행해야 알 수 있습니다');
+          }
+
           const port = await previewCondition(node, current, source, allowedDirs, isCopy);
 
           steps.push({ operation: conditionOperation(port), to: current });
@@ -71,6 +76,7 @@ export async function previewPipeline(
 
         current = await previewNode(node, current, source, allowedDirs, files);
         isCopy = isCopy || node.type === 'copy';
+        isZipped = isZipped || node.type === 'zip';
         steps.push({ operation: node.type, to: current });
         node = nextNode(pipeline, node);
       }

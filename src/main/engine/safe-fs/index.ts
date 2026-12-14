@@ -1,9 +1,12 @@
 export { copyFile } from './copy.ts';
 export { assertDirectory, ensureDirectory, prepareDirectory } from './directory.ts';
+export { createFolder, fillFolder, removeCreated } from './folder.ts';
 export { moveFile } from './move.ts';
 export { probeRead } from './probe.ts';
-export { numberedPath } from './reserve.ts';
+export { numberedFolder, numberedPath } from './reserve.ts';
 export { codeOf, isLockError } from './retry.ts';
-export { trashFile } from './trash.ts';
-export type { Candidate, OnPlace, Trash } from './types.ts';
+export { keepTimes, writeTemporary } from './stream.ts';
+export { discard } from './transfer.ts';
+export { trashFile, trashFolder } from './trash.ts';
+export type { Candidate, FolderItem, OnPlace, Trash } from './types.ts';
 export { writeAtomic } from './write.ts';

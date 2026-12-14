@@ -32,6 +32,14 @@ export function numberedPath(target: string, number: number): string {
   return join(dir, `${name} (${number})${ext}`);
 }
 
+export function numberedFolder(target: string, number: number): string {
+  if (number === 0) {
+    return target;
+  }
+
+  return `${target} (${number})`;
+}
+
 async function createEmpty(path: string): Promise<void> {
   const handle = await retry(() => open(path, 'wx'));
 

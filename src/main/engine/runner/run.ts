@@ -1,4 +1,3 @@
-import { lstat } from 'node:fs/promises';
 import {
   conditionOperation,
   evaluate,
@@ -31,19 +30,21 @@ async function recordPlacement(
   stepId: number,
   from: string,
   to: string,
+  content: string,
   log: RunLog,
 ): Promise<void> {
   const source = await describeFile(from);
+  const placed = content === from ? source : await describeFile(content);
 
-  if (!source) {
+  if (!source || !placed) {
     throw new Error(`원본이 없습니다: ${from}`);
   }
 
   const key = await pathKey(to);
 
-  const { size, modifiedAt } = source;
+  const { size, modifiedAt } = placed;
 
-  log.recordOutput(pipelineId, source, { ...source, key });
+  log.recordOutput(pipelineId, source, { key, size, modifiedAt });
   log.planStep(stepId, { to, size, modifiedAt });
 }
 
@@ -117,12 +118,18 @@ export async function runSteps(
         continue;
       }
 
-      const { to } = await executeNode(node, from, allowedDirs, (path) =>
-        recordPlacement(pipeline.id, stepId, from, path, log),
+      const { to } = await executeNode(node, from, allowedDirs, (path, content = from) =>
+        recordPlacement(pipeline.id, stepId, from, path, content, log),
       );
-      const { size, mtimeMs } = await lstat(to);
+      const result = await describeFile(to);
 
-      log.finishStep(stepId, { to, size, modifiedAt: mtimeMs });
+      if (!result) {
+        throw new Error(`결과 파일이 없습니다: ${to}`);
+      }
+
+      const { size, modifiedAt } = result;
+
+      log.finishStep(stepId, { to, size, modifiedAt });
       currentPath = to;
       node = nextNode(pipeline, node);
     } catch (error) {
