@@ -40,6 +40,8 @@ export const RUN_UNDO_CHANNEL = 'runs:undo';
 
 export const QUEUE_CANCEL_CHANNEL = 'queue:cancel';
 
+export const QUEUE_CANCEL_WAITING_CHANNEL = 'queue:cancel-waiting';
+
 export const RUN_CANCEL_CHANNEL = 'runs:cancel';
 
 export const RUN_FILES_CHANNEL = 'runs:files';

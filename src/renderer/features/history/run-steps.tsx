@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { StepItem } from '../../../shared/ipc/index.ts';
 import { PathText } from '@/components/path-text';
 import { StatusBadge } from './status-badge.tsx';
+import { formatBytes } from '@/lib/size';
 import { operationLabel, STATUSES } from './status.ts';
 
 interface Props {
@@ -40,11 +41,14 @@ export function RunSteps({ runId, version, run }: Props) {
 
   return (
     <ol className="flex flex-col gap-2">
-      {steps.map(({ id, operation, from, to, status, error, stdout, stderr }) => (
+      {steps.map(({ id, operation, from, to, size, status, error, stdout, stderr }) => (
         <li key={id} className="flex flex-col gap-1">
           <div className="flex items-center gap-2">
             <span>{operationLabel(operation)}</span>
             <StatusBadge status={STATUSES[status]} />
+            {to !== undefined && status === 'succeeded' && (
+              <span className="text-xs text-muted-foreground">{formatBytes(size)}</span>
+            )}
           </div>
           <PathText path={from} />
           {to !== undefined && (

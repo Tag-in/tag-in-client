@@ -22,7 +22,8 @@ const LIST_RUNS = `
 
 const FILTER_RUNS = `
   SELECT * FROM (${LIST_RUNS})
-  WHERE (:status IS NULL OR status = :status)
+  WHERE (:id IS NULL OR id = :id)
+    AND (:status IS NULL OR status = :status)
     AND (:pipelineId IS NULL OR pipeline_id = :pipelineId)
     AND (:since IS NULL OR started_at >= :since)
     AND (:until IS NULL OR started_at < :until)
@@ -114,10 +115,11 @@ export function prepareHistory(db: DatabaseSync) {
     },
 
     listRuns(limit: number, filter: RunFilter = {}): RunSummary[] {
-      const { name, status, pipelineId, since, until } = filter;
+      const { id, name, status, pipelineId, since, until } = filter;
 
       const rows = selectRuns.all({
         limit,
+        id: id ?? null,
         name: name ?? null,
         status: status ?? null,
         pipelineId: pipelineId ?? null,

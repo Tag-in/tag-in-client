@@ -14,11 +14,8 @@ import {
 import type { RunStats, Snapshot, StatusCounts } from '../../../shared/ipc/index.ts';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { formatBytes } from '@/lib/size';
 import { isBlocked } from '../pipeline-status.ts';
-
-const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
-
-const UNIT_SIZE = 1024;
 
 interface Metric {
   label: string;
@@ -42,18 +39,6 @@ function successRate(counts: StatusCounts): number | undefined {
   const finished = counts.succeeded + counts.failed;
 
   return finished === 0 ? undefined : (counts.succeeded / finished) * 100;
-}
-
-function formatBytes(bytes: number): string {
-  let size = bytes;
-  let unit = 0;
-
-  while (size >= UNIT_SIZE && unit < BYTE_UNITS.length - 1) {
-    size /= UNIT_SIZE;
-    unit += 1;
-  }
-
-  return `${size.toLocaleString('ko-KR', { maximumFractionDigits: 1 })} ${BYTE_UNITS[unit]}`;
 }
 
 function changeOf(current: number, previous: number, unit: string, isRiseBad = false) {

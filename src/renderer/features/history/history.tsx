@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
 import { History as HistoryIcon, SearchX } from 'lucide-react';
-import type { RunItem, Snapshot, UndoOutcome } from '../../../shared/ipc/index.ts';
+import type { RunItem, Snapshot } from '../../../shared/ipc/index.ts';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Empty } from '@/components/ui/empty';
 import { Table, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { errorMessage } from '@/lib/error';
 import { EMPTY_FILTER, RunFilterBar, toRunFilter, type FilterValues } from './run-filter.tsx';
 import { QueueList } from './queue-list.tsx';
 import { RunRow } from './run-row.tsx';
-import { UndoReport } from './undo-report.tsx';
-import { canUndo } from './status.ts';
+import { RunDetail } from './run-detail.tsx';
+import { RunReport, type Report } from './run-report.tsx';
+import { canRetry, canUndo } from './status.ts';
 
 const PAGE_SIZE = 100;
 
@@ -23,9 +25,9 @@ export function History({ snapshot, run, initialPipelineId = '' }: Props) {
   const { version, queue, pipelines } = snapshot;
   const [runs, setRuns] = useState<RunItem[]>();
   const [limit, setLimit] = useState(PAGE_SIZE);
-  const [openId, setOpenId] = useState<number>();
+  const [detail, setDetail] = useState<{ runId: number; opener: HTMLElement }>();
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
-  const [outcomes, setOutcomes] = useState<UndoOutcome[]>([]);
+  const [report, setReport] = useState<Report>();
   const [isBusy, setBusy] = useState(false);
   const [filter, setFilter] = useState({ ...EMPTY_FILTER, pipelineId: initialPipelineId });
 
@@ -37,7 +39,11 @@ export function History({ snapshot, run, initialPipelineId = '' }: Props) {
   const nameOf = (id: string) => names.get(id) ?? '삭제된 파이프라인';
 
   const undoable = (runs ?? []).filter(canUndo);
-  const selectedIds = undoable.filter(({ id }) => selected.has(id)).map(({ id }) => id);
+  const selectedRuns = undoable.filter(({ id }) => selected.has(id));
+  const selectedIds = selectedRuns.map(({ id }) => id);
+  const retryableIds = selectedRuns
+    .filter((item) => canRetry(item) && names.has(item.pipelineId))
+    .map(({ id }) => id);
   const isAllSelected = undoable.length > 0 && selectedIds.length === undoable.length;
   const isFiltered = Object.keys(toRunFilter(filter)).length > 0;
 
@@ -49,19 +55,44 @@ export function History({ snapshot, run, initialPipelineId = '' }: Props) {
 
   function work(command: () => Promise<void>): void {
     setBusy(true);
-    setOutcomes([]);
+    setReport(undefined);
     run(() => command().finally(() => setBusy(false)));
   }
 
   function undo(ids: number[]): void {
     work(async () => {
-      const results = await window.tagIn.undoRuns(ids);
+      try {
+        const outcomes = await window.tagIn.undoRuns(ids);
 
-      if (results === undefined) {
-        return;
+        if (outcomes === undefined) {
+          return;
+        }
+
+        setReport({ action: 'undo', outcomes });
+        setSelected(new Set());
+      } catch (reason) {
+        const error = errorMessage(reason);
+        const outcomes = ids.map((runId) => ({ runId, notices: [], error }));
+
+        setReport({ action: 'undo', outcomes });
+      }
+    });
+  }
+
+  function retry(ids: number[]): void {
+    work(async () => {
+      const outcomes = [];
+
+      for (const runId of ids) {
+        try {
+          await window.tagIn.retryRun(runId);
+          outcomes.push({ runId, notices: [] });
+        } catch (reason) {
+          outcomes.push({ runId, notices: [], error: errorMessage(reason) });
+        }
       }
 
-      setOutcomes(results);
+      setReport({ action: 'retry', outcomes });
       setSelected(new Set());
     });
   }
@@ -87,12 +118,25 @@ export function History({ snapshot, run, initialPipelineId = '' }: Props) {
   return (
     <section className="flex flex-col">
       <PageHeader title="실행 기록">
-        <Button disabled={isBusy || selectedIds.length === 0} onClick={() => undo(selectedIds)}>
-          선택한 실행 {selectedIds.length}개 되돌리기
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            disabled={isBusy || retryableIds.length === 0}
+            onClick={() => retry(retryableIds)}
+            variant="outline"
+          >
+            선택한 실행 {retryableIds.length}개 재시도
+          </Button>
+          <Button disabled={isBusy || selectedIds.length === 0} onClick={() => undo(selectedIds)}>
+            선택한 실행 {selectedIds.length}개 되돌리기
+          </Button>
+        </div>
       </PageHeader>
 
-      <UndoReport outcomes={outcomes} />
+      {report !== undefined && (
+        <div className="border-b border-border px-4 py-3">
+          <RunReport report={report} />
+        </div>
+      )}
 
       <h2 className="border-b border-border px-4 py-2 text-xs text-muted-foreground">대기열</h2>
       <QueueList queue={queue} nameOf={nameOf} run={run} />
@@ -151,12 +195,10 @@ export function History({ snapshot, run, initialPipelineId = '' }: Props) {
                   name={nameOf(item.pipelineId)}
                   isDeleted={!names.has(item.pipelineId)}
                   isBusy={isBusy}
-                  isOpen={openId === item.id}
                   isSelected={selected.has(item.id)}
-                  version={version}
-                  onToggle={() => setOpenId(openId === item.id ? undefined : item.id)}
+                  onOpen={(opener) => setDetail({ runId: item.id, opener })}
                   onSelect={(isSelected) => select(item.id, isSelected)}
-                  onRetry={() => work(() => window.tagIn.retryRun(item.id))}
+                  onRetry={() => retry([item.id])}
                   onUndo={() => undo([item.id])}
                   run={run}
                 />
@@ -174,6 +216,20 @@ export function History({ snapshot, run, initialPipelineId = '' }: Props) {
         >
           더 보기
         </Button>
+      )}
+
+      {detail !== undefined && (
+        <RunDetail
+          runId={detail.runId}
+          opener={detail.opener}
+          names={names}
+          version={version}
+          isBusy={isBusy}
+          report={report}
+          onRetry={() => retry([detail.runId])}
+          onUndo={() => undo([detail.runId])}
+          onClose={() => setDetail(undefined)}
+        />
       )}
     </section>
   );

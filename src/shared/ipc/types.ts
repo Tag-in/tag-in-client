@@ -61,6 +61,7 @@ export interface RunItem {
 }
 
 export interface RunFilter {
+  id?: number;
   name?: string;
   status?: RunItem['status'];
   pipelineId?: string;
@@ -88,6 +89,7 @@ export interface StepItem {
   operation: string;
   from: string;
   to?: string;
+  size: number;
   status: 'running' | 'succeeded' | 'failed' | 'undone';
   error?: string;
   stdout?: string;
@@ -146,6 +148,7 @@ export interface TagInApi {
   runFiles(pipelineId: string, files: File[]): Promise<void>;
   chooseAndRun(pipelineId: string, kind: RunTarget): Promise<void>;
   cancelQueued(jobId: number): Promise<void>;
+  cancelWaiting(jobIds: number[]): Promise<void>;
   cancelRun(runId: number): Promise<void>;
   retryRun(runId: number): Promise<void>;
   undoRuns(runIds: number[]): Promise<UndoOutcome[] | undefined>;
