@@ -64,6 +64,7 @@ export interface RunLog {
   startStep(step: StepStart): number;
   planStep(stepId: number, result: StepResult): void;
   finishStep(stepId: number, result: StepResult): void;
+  passStep(stepId: number, operation: string): void;
   failStep(stepId: number, error: string): void;
   finishRun(runId: number, status: RunStatus): void;
   recordOutput(pipelineId: string, source: SeenFile, output: SeenFile): void;

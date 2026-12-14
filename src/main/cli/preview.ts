@@ -1,12 +1,21 @@
+import { conditionPort } from '../engine/condition/index.ts';
 import { readPipeline } from '../engine/pipeline/index.ts';
 import { listSources, previewPipeline, type FilePreview } from '../engine/preview/index.ts';
 import type { PreviewOptions } from './types.ts';
+
+const PORT_LABELS = { true: '참', false: '거짓' };
 
 function print({ source, steps, error }: FilePreview): void {
   console.log(source);
 
   for (const { operation, to } of steps) {
-    console.log(`  ${operation} → ${to}`);
+    const port = conditionPort(operation);
+
+    if (port === undefined) {
+      console.log(`  ${operation} → ${to}`);
+    } else {
+      console.log(`  조건: ${PORT_LABELS[port]}`);
+    }
   }
 
   if (error !== undefined) {

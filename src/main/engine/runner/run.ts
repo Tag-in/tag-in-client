@@ -1,6 +1,13 @@
 import { lstat } from 'node:fs/promises';
-import { pathKey } from '../path-check/index.ts';
-import { actionNodes, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
+import {
+  conditionOperation,
+  evaluate,
+  readFacts,
+  type Port,
+  type Rule,
+} from '../condition/index.ts';
+import { assertAllowed, pathKey } from '../path-check/index.ts';
+import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
 import { describeFile, type RunLog } from '../run-log/index.ts';
 import { executeNode } from './action.ts';
 import { RunLimitError } from './run-limit-error.ts';
@@ -38,6 +45,19 @@ async function recordPlacement(
   log.planStep(stepId, { to, size, modifiedAt });
 }
 
+async function testCondition(
+  node: PipelineNode,
+  path: string,
+  allowedDirs: readonly string[],
+): Promise<Port> {
+  await assertAllowed(path, allowedDirs);
+
+  const facts = await readFacts(path);
+  const isMet = evaluate(node.options.rule as Rule, facts);
+
+  return isMet ? 'true' : 'false';
+}
+
 export async function runPipeline(
   pipeline: Pipeline,
   sourcePath: string,
@@ -50,22 +70,23 @@ export async function runPipeline(
 
   const source = await describeFile(sourcePath).catch(() => undefined);
   const runId = log.startRun(snapshot.id, sourcePath, source);
-  const nodes = actionNodes(snapshot);
+  const start = firstNode(snapshot);
 
-  return runSteps(snapshot.id, nodes, runId, sourcePath, allowedDirs, log);
+  return runSteps(snapshot, start, runId, sourcePath, allowedDirs, log);
 }
 
 export async function runSteps(
-  pipelineId: string,
-  nodes: readonly PipelineNode[],
+  pipeline: Pipeline,
+  start: PipelineNode | undefined,
   runId: number,
   startPath: string,
   allowedDirs: readonly string[],
   log: RunLog,
 ): Promise<RunResult> {
+  let node = start;
   let currentPath = startPath;
 
-  for (const node of nodes) {
+  while (node) {
     const stepId = log.startStep({
       runId,
       nodeId: node.id,
@@ -75,13 +96,24 @@ export async function runSteps(
 
     try {
       const from = currentPath;
+
+      if (node.type === 'condition') {
+        const port = await testCondition(node, from, allowedDirs);
+
+        log.passStep(stepId, conditionOperation(port));
+        node = nextNode(pipeline, node, port);
+
+        continue;
+      }
+
       const { to } = await executeNode(node, from, allowedDirs, (path) =>
-        recordPlacement(pipelineId, stepId, from, path, log),
+        recordPlacement(pipeline.id, stepId, from, path, log),
       );
       const { size, mtimeMs } = await lstat(to);
 
       log.finishStep(stepId, { to, size, modifiedAt: mtimeMs });
       currentPath = to;
+      node = nextNode(pipeline, node);
     } catch (error) {
       const reason = (error as Error).message;
 

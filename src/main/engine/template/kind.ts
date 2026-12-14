@@ -8,6 +8,8 @@ const EXTENSIONS_BY_KIND: Record<string, string> = {
 
 const OTHER_KIND = '기타';
 
+export const KINDS = [...Object.keys(EXTENSIONS_BY_KIND), OTHER_KIND];
+
 export function kindOf(extension: string): string {
   const lowerExtension = extension.toLowerCase();
 
