@@ -13,7 +13,7 @@ export function parsePipeline(value: unknown): Pipeline {
   const pipeline = fields(value, ['schemaVersion', 'id', 'name', 'nodes', 'edges'], '파이프라인');
 
   ensure(isText(pipeline.id), '파이프라인: id가 없습니다');
-  ensure(isText(pipeline.name), '파이프라인: name이 없습니다');
+  ensure(isText(pipeline.name), '파이프라인 이름을 입력해 주세요');
 
   const hasLists = Array.isArray(pipeline.nodes) && Array.isArray(pipeline.edges);
 

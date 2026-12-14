@@ -5,6 +5,7 @@ import type { PipelineSummary, PreviewResult } from '../../../shared/ipc/index.t
 import { NODE_TYPES, parsePipeline, type Pipeline } from '../../../shared/pipeline/index.ts';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { errorMessage } from '@/lib/error';
 import { Canvas } from './canvas.tsx';
 import { addNode } from './draft.ts';
@@ -24,6 +25,10 @@ interface Props {
 }
 
 function problemOf(pipeline: Pipeline): string | undefined {
+  if (pipeline.name.trim() === '') {
+    return '파이프라인 이름을 입력해 주세요';
+  }
+
   try {
     parsePipeline(pipeline);
 
@@ -104,8 +109,9 @@ export function Editor({ id, summary, run, onClose, onDirty }: Props) {
   }
 
   function save(): void {
-    const sent = draft!;
+    const sent = { ...draft!, name: draft!.name.trim() };
 
+    setDraft(sent);
     run(async () => {
       await window.tagIn.savePipeline(sent);
       setSaved(sent);
@@ -114,7 +120,23 @@ export function Editor({ id, summary, run, onClose, onDirty }: Props) {
 
   return (
     <section className="flex h-full min-h-0 flex-col">
-      <PageHeader title={draft.name}>
+      <PageHeader
+        title={
+          <Input
+            aria-invalid={draft.name.trim() === ''}
+            aria-label="파이프라인 이름"
+            className="-ml-2.5 w-72 max-w-full border-transparent text-lg aria-invalid:border-input hover:border-input focus-visible:border-input"
+            maxLength={100}
+            onChange={(event) => {
+              const name = event.target.value;
+
+              change((current) => ({ ...current, name }));
+            }}
+            placeholder="파이프라인 이름"
+            value={draft.name}
+          />
+        }
+      >
         <div className="flex flex-wrap items-center gap-2">
           <Button onClick={onClose} variant="ghost">
             <ArrowLeft aria-hidden className="size-4" />
