@@ -106,3 +106,9 @@ export function isRule(value: unknown): value is Rule {
 
   return rule.op === 'match' && hasOnly(rule, ['op', 'field', 'cmp', 'value']) && isMatch(rule);
 }
+
+export const FIELDS = Object.keys(COMPARATORS) as Field[];
+
+export function comparatorsOf(field: Field): Comparator[] {
+  return Object.keys(COMPARATORS[field]) as Comparator[];
+}

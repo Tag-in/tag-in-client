@@ -9,6 +9,19 @@ export async function chooseFolder(title: string): Promise<string | undefined> {
   return canceled ? undefined : filePaths[0];
 }
 
+export function confirmDiscard(window: BrowserWindow): boolean {
+  const response = dialog.showMessageBoxSync(window, {
+    type: 'warning',
+    message: '저장하지 않은 변경이 있습니다.',
+    detail: '창을 닫으면 변경 내용이 사라집니다.',
+    buttons: ['계속 편집', '버리고 닫기'],
+    defaultId: 0,
+    cancelId: 0,
+  });
+
+  return response === 1;
+}
+
 export async function confirmRemoval(name: string): Promise<boolean> {
   const { response } = await dialog.showMessageBox({
     type: 'warning',

@@ -15,6 +15,7 @@ import { TableCell, TableRow } from '@/components/ui/table';
 interface Props {
   pipeline: PipelineSummary;
   run: (command: () => Promise<void>) => void;
+  onEdit: (id: string) => void;
 }
 
 function status({ enabled, missingFolders }: PipelineSummary) {
@@ -29,7 +30,7 @@ function status({ enabled, missingFolders }: PipelineSummary) {
   return { label: '꺼짐', Icon: CircleDashed, color: 'text-muted-foreground' };
 }
 
-export function PipelineRow({ pipeline, run }: Props) {
+export function PipelineRow({ pipeline, run, onEdit }: Props) {
   const { id, name, watchFolder, enabled, missingFolders, activity } = pipeline;
   const { label, Icon, color } = status(pipeline);
   const needsSetup = missingFolders.length > 0;
@@ -37,8 +38,15 @@ export function PipelineRow({ pipeline, run }: Props) {
 
   return (
     <TableRow className="hover:bg-muted/50">
-      <TableCell className="truncate" title={name}>
-        {name}
+      <TableCell title={name}>
+        <button
+          aria-label={`${name} 편집`}
+          className="block max-w-full truncate rounded-sm text-left underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={() => onEdit(id)}
+          type="button"
+        >
+          {name}
+        </button>
       </TableCell>
       <TableCell>
         <PathText path={watchFolder} />

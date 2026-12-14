@@ -1,3 +1,3 @@
-export type Variable = 'name' | 'ext' | 'date' | 'year' | 'month' | 'kind' | 'counter';
+import type { Variable } from '../../../shared/template/index.ts';
 
 export type TemplateValues = Record<Variable, string>;

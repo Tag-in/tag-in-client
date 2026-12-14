@@ -3,15 +3,21 @@ import { z } from 'zod';
 import {
   FOLDER_ADD_CHANNEL,
   FOLDER_REMOVE_CHANNEL,
+  NODE_FOLDER_CHOOSE_CHANNEL,
   PIPELINE_CREATE_CHANNEL,
   PIPELINE_DUPLICATE_CHANNEL,
   PIPELINE_ENABLE_CHANNEL,
+  PIPELINE_PREVIEW_CHANNEL,
+  PIPELINE_READ_CHANNEL,
   PIPELINE_REMOVE_CHANNEL,
+  PIPELINE_SAVE_CHANNEL,
   SNAPSHOT_CHANGED_CHANNEL,
   SNAPSHOT_CHANNEL,
   type Snapshot,
 } from '../../shared/ipc/index.ts';
 import { openLibrary } from '../engine/library/index.ts';
+import { parsePipeline } from '../engine/pipeline/index.ts';
+import { listSources, previewPipeline } from '../engine/preview/index.ts';
 import { chooseFolder, confirmRemoval } from './dialogs.ts';
 import { handle } from './ipc.ts';
 import { openMonitoring } from './monitoring.ts';
@@ -19,6 +25,10 @@ import { openMonitoring } from './monitoring.ts';
 const NAME = z.string().trim().min(1).max(100);
 
 const ID = z.string().min(1);
+
+const PIPELINE = z.record(z.string(), z.unknown());
+
+const PREVIEW_LIMIT = 100;
 
 function broadcast(snapshot: Snapshot): void {
   for (const window of BrowserWindow.getAllWindows()) {
@@ -37,6 +47,8 @@ export async function registerLibrary(): Promise<void> {
     monitorError: monitoring.error,
   });
 
+  const pickedFolders = new Set<string>();
+
   monitoring.start(library);
 
   handle(ipcMain, SNAPSHOT_CHANNEL, z.tuple([]), () => {
@@ -54,6 +66,33 @@ export async function registerLibrary(): Promise<void> {
   });
 
   handle(ipcMain, PIPELINE_DUPLICATE_CHANNEL, z.tuple([ID]), (id) => library.duplicate(id));
+
+  handle(ipcMain, PIPELINE_READ_CHANNEL, z.tuple([ID]), (id) => library.read(id));
+
+  handle(ipcMain, PIPELINE_SAVE_CHANNEL, z.tuple([PIPELINE]), async (pipeline) => {
+    await library.save(pipeline, pickedFolders);
+    await monitoring.sync();
+  });
+
+  handle(ipcMain, PIPELINE_PREVIEW_CHANNEL, z.tuple([PIPELINE]), async (value) => {
+    const pipeline = parsePipeline(value);
+    const { allowedFolders } = await library.active();
+    const sources = await listSources(pipeline, allowedFolders);
+    const shown = sources.slice(0, PREVIEW_LIMIT);
+    const files = await previewPipeline(pipeline, shown, allowedFolders);
+
+    return { total: sources.length, files };
+  });
+
+  handle(ipcMain, NODE_FOLDER_CHOOSE_CHANNEL, z.tuple([]), async () => {
+    const folder = await chooseFolder('폴더 선택');
+
+    if (folder !== undefined) {
+      pickedFolders.add(folder);
+    }
+
+    return folder;
+  });
 
   handle(ipcMain, PIPELINE_REMOVE_CHANNEL, z.tuple([ID]), async (id) => {
     const { pipelines } = await library.snapshot();

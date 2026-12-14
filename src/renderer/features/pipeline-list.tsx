@@ -9,9 +9,10 @@ import { PipelineRow } from './pipeline-row.tsx';
 interface Props {
   snapshot: Snapshot;
   run: (command: () => Promise<void>) => void;
+  onEdit: (id: string) => void;
 }
 
-export function PipelineList({ snapshot, run }: Props) {
+export function PipelineList({ snapshot, run, onEdit }: Props) {
   const { pipelines, brokenFiles } = snapshot;
 
   return (
@@ -44,7 +45,7 @@ export function PipelineList({ snapshot, run }: Props) {
             </TableHeader>
             <tbody>
               {pipelines.map((pipeline) => (
-                <PipelineRow key={pipeline.id} pipeline={pipeline} run={run} />
+                <PipelineRow key={pipeline.id} pipeline={pipeline} run={run} onEdit={onEdit} />
               ))}
             </tbody>
           </Table>
@@ -53,8 +54,7 @@ export function PipelineList({ snapshot, run }: Props) {
 
       {pipelines.length > 0 && (
         <p className="px-4 py-2 text-xs text-muted-foreground">
-          여기서 만든 파이프라인에는 아직 액션이 없어 파일이 바뀌지 않습니다. 액션은 노드 편집기에서
-          추가합니다.
+          이름을 눌러 편집기에서 액션을 추가해야 파일이 바뀝니다.
         </p>
       )}
 

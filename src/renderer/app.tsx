@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ListChecks, Settings as SettingsIcon, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sidebar, SidebarGroup, SidebarItem } from '@/components/ui/sidebar';
 import { errorMessage } from '@/lib/error';
+import { Editor } from './features/editor/editor.tsx';
 import { PipelineList } from './features/pipeline-list.tsx';
 import { Settings } from './features/settings.tsx';
 import { refresh, useSnapshot } from './store.ts';
@@ -25,6 +26,8 @@ export function App() {
   const snapshot = useSnapshot();
   const [view, setView] = useState<View>('pipelines');
   const [error, setError] = useState<string>();
+  const [editing, setEditing] = useState<string>();
+  const isDirty = useRef(false);
 
   const run = useCallback((command: () => Promise<void>) => {
     setError(undefined);
@@ -33,7 +36,26 @@ export function App() {
 
   useEffect(() => run(refresh), [run]);
 
+  const markDirty = useCallback((next: boolean) => {
+    isDirty.current = next;
+  }, []);
+
+  function leaveEditor(): boolean {
+    if (isDirty.current && !window.confirm('저장하지 않은 변경이 있습니다. 버릴까요?')) {
+      return false;
+    }
+
+    isDirty.current = false;
+    setEditing(undefined);
+
+    return true;
+  }
+
   function open(next: View): void {
+    if (!leaveEditor()) {
+      return;
+    }
+
     setView(next);
     run(refresh);
   }
@@ -98,8 +120,18 @@ export function App() {
             </Button>
           )}
 
-          {snapshot !== undefined && view === 'pipelines' && (
-            <PipelineList snapshot={snapshot} run={run} />
+          {snapshot !== undefined && view === 'pipelines' && editing === undefined && (
+            <PipelineList snapshot={snapshot} run={run} onEdit={setEditing} />
+          )}
+
+          {snapshot !== undefined && view === 'pipelines' && editing !== undefined && (
+            <Editor
+              id={editing}
+              onClose={leaveEditor}
+              onDirty={markDirty}
+              run={run}
+              summary={snapshot.pipelines.find((pipeline) => pipeline.id === editing)}
+            />
           )}
 
           {snapshot !== undefined && view === 'settings' && (

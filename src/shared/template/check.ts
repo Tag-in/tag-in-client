@@ -1,0 +1,21 @@
+import type { Variable } from './types.ts';
+
+const VARIABLES: readonly Variable[] = ['name', 'ext', 'date', 'year', 'month', 'kind', 'counter'];
+
+export const PLACEHOLDER = /\$\{(\w+)\}/g;
+
+export function isVariable(name: string): name is Variable {
+  return (VARIABLES as readonly string[]).includes(name);
+}
+
+export function isTemplate(value: unknown): boolean {
+  if (typeof value !== 'string' || value.trim() === '') {
+    return false;
+  }
+
+  const rest = value.replace(PLACEHOLDER, (placeholder, name: string) => {
+    return isVariable(name) ? '' : placeholder;
+  });
+
+  return !rest.includes('${');
+}

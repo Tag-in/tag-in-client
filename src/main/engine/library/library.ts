@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
+import { folderOptions } from '../../../shared/pipeline/index.ts';
 import { parsePipeline, type Pipeline } from '../pipeline/index.ts';
 import { assertDirectory, writeAtomic } from '../safe-fs/index.ts';
 import { loadState } from './load.ts';
@@ -142,6 +143,24 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
         const { pipeline } = find(id);
 
         await savePipeline({ ...pipeline, id: randomUUID(), name: `${pipeline.name} 복사본` });
+      }),
+
+    read: (id) => serial(async () => find(id).pipeline),
+
+    save: (value, pickedFolders) =>
+      command(async () => {
+        const pipeline = parsePipeline(value);
+        const { file, pipeline: saved } = find(pipeline.id);
+        const trusted = new Set([...folderOptions(saved), ...pickedFolders]);
+        const unpicked = folderOptions(pipeline).find((folder) => !trusted.has(folder));
+
+        if (unpicked !== undefined) {
+          throw new Error(`폴더 선택 창에서 고른 폴더가 아닙니다: ${unpicked}`);
+        }
+
+        await writeAtomic(file, toText(pipeline));
+
+        dispatch({ type: 'pipelineUpdated', pipeline });
       }),
 
     remove: (id) =>

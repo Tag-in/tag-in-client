@@ -9,6 +9,7 @@ export type ProblemAction =
   { type: 'reported'; id: string; message: string } | { type: 'cleared'; id: string };
 
 export interface Session {
+  definition: string;
   resumption: AbortController;
   watcher?: TriggerWatcher;
 }

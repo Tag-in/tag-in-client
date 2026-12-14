@@ -27,6 +27,7 @@ export interface LibraryState {
 
 export type LibraryAction =
   | { type: 'pipelineAdded'; entry: Entry }
+  | { type: 'pipelineUpdated'; pipeline: Pipeline }
   | { type: 'pipelineRemoved'; id: string }
   | { type: 'settingsSaved'; settings: Settings };
 
@@ -49,6 +50,8 @@ export interface Library {
   refresh(): Promise<void>;
   create(name: string, folder: string): Promise<void>;
   duplicate(id: string): Promise<void>;
+  read(id: string): Promise<Pipeline>;
+  save(pipeline: unknown, pickedFolders: ReadonlySet<string>): Promise<void>;
   remove(id: string): Promise<void>;
   setEnabled(id: string, enabled: boolean): Promise<void>;
   addFolder(folder: string): Promise<void>;
