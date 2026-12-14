@@ -67,3 +67,31 @@ test('기간의 끝은 포함하지 않고 조건은 모두 만족해야 한다'
   assert.deepEqual(idsOf({ name: 'failed', until: startedAt }), []);
   assert.deepEqual(idsOf({ name: 'failed', status: 'succeeded' }), []);
 });
+
+test('파이프라인마다 마지막 실행 하나를 로그를 다시 열어도 찾는다', () => {
+  const database = join(base, 'last-run.db');
+  const source = join(base, 'input.txt');
+  const first = openRunLog(database);
+
+  const older = first.startRun('a', source);
+  first.finishRun(older, 'succeeded');
+  const newer = first.startRun('a', source);
+  first.finishRun(newer, 'failed');
+  const undone = first.startRun('b', source);
+  first.finishRun(undone, 'succeeded');
+  first.markRunUndone(undone);
+
+  assert.equal(first.lastRun('a')?.status, 'failed');
+  assert.equal(first.lastRun('b')?.status, 'undone');
+  assert.equal(first.lastRun('none'), undefined);
+
+  const expected = first.lastRun('a');
+  first.close();
+
+  const reopened = openRunLog(database);
+
+  assert.deepEqual(reopened.lastRun('a'), expected);
+  assert.equal(expected?.startedAt, reopened.listRuns(1, { pipelineId: 'a' })[0]?.startedAt);
+
+  reopened.close();
+});

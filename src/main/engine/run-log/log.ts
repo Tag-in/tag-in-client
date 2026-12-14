@@ -261,6 +261,7 @@ export function openRunLog(databasePath: string): RunLog {
     findRun: history.findRun,
     listRuns: history.listRuns,
     stepsOf: history.stepsOf,
+    lastRun: history.lastRun,
     markRunUndone: history.markRunUndone,
 
     markStepUndone(step: StepRecord, restoredPath?: string): void {
