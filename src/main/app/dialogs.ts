@@ -66,7 +66,8 @@ export async function confirmUndo(count: number): Promise<boolean> {
   const { response } = await dialog.showMessageBox({
     type: 'warning',
     message: `실행 ${count}개를 되돌릴까요?`,
-    detail: '옮기거나 이름을 바꾼 파일은 원래 자리로 돌리고, 복사본은 휴지통으로 보냅니다.',
+    detail:
+      '옮기거나 이름을 바꾼 파일은 원래 자리로 돌리고, 복사본은 휴지통으로 보냅니다. 휴지통에 버린 파일은 직접 복원해야 합니다.',
     buttons: ['취소', `실행 ${count}개 되돌리기`],
     defaultId: 0,
     cancelId: 0,

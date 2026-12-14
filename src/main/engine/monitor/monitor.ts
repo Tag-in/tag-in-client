@@ -18,7 +18,7 @@ import { reduce } from './reducer.ts';
 import type { Monitor, MonitorOptions, ProblemAction, Problems, Session } from './types.ts';
 
 export function createMonitor(options: MonitorOptions): Monitor {
-  const { log, dataDir, onChange, onLimit } = options;
+  const { log, dataDir, onChange, onLimit, trash: discard } = options;
   const sessions = new Map<string, Session>();
   const queue = createQueue(runJob, logStore(log), onChange);
 
@@ -96,7 +96,7 @@ export function createMonitor(options: MonitorOptions): Monitor {
 
   async function runJob(job: Job): Promise<RunResult> {
     try {
-      return await exclusive(() => runPipeline(job.pipeline, job.path, allowedDirs, log));
+      return await exclusive(() => runPipeline(job.pipeline, job.path, allowedDirs, log, discard));
     } catch (error) {
       if (error instanceof RunLimitError) {
         const { id } = job.pipeline;
@@ -268,7 +268,7 @@ export function createMonitor(options: MonitorOptions): Monitor {
         const pipeline = await pipelineOf(run.pipelineId);
 
         try {
-          const result = await retryRun(runId, pipeline, folders, log);
+          const result = await retryRun(runId, pipeline, folders, log, discard);
 
           if (result.status === 'succeeded') {
             forgetFailure(runId);

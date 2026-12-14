@@ -9,8 +9,10 @@ import {
 import { assertAllowed, pathKey } from '../path-check/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
 import { describeFile, type RunLog } from '../run-log/index.ts';
+import type { Trash } from '../safe-fs/index.ts';
 import { executeNode } from './action.ts';
 import { RunLimitError } from './run-limit-error.ts';
+import { refuseTrash, runTrashStep } from './trash-step.ts';
 import type { RunResult } from './types.ts';
 
 export const RUN_LIMIT = 1000;
@@ -63,6 +65,7 @@ export async function runPipeline(
   sourcePath: string,
   allowedDirs: readonly string[],
   log: RunLog,
+  trash: Trash = refuseTrash,
 ): Promise<RunResult> {
   const snapshot = structuredClone(pipeline);
 
@@ -72,7 +75,7 @@ export async function runPipeline(
   const runId = log.startRun(snapshot.id, sourcePath, source);
   const start = firstNode(snapshot);
 
-  return runSteps(snapshot, start, runId, sourcePath, allowedDirs, log);
+  return runSteps(snapshot, start, runId, sourcePath, allowedDirs, log, trash);
 }
 
 export async function runSteps(
@@ -82,6 +85,7 @@ export async function runSteps(
   startPath: string,
   allowedDirs: readonly string[],
   log: RunLog,
+  trash: Trash,
 ): Promise<RunResult> {
   let node = start;
   let currentPath = startPath;
@@ -102,6 +106,13 @@ export async function runSteps(
 
         log.passStep(stepId, conditionOperation(port));
         node = nextNode(pipeline, node, port);
+
+        continue;
+      }
+
+      if (node.type === 'trash') {
+        await runTrashStep(pipeline.id, stepId, from, allowedDirs, log, trash);
+        node = nextNode(pipeline, node);
 
         continue;
       }

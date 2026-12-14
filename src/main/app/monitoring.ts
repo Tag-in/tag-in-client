@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { app, powerMonitor } from 'electron';
+import { app, powerMonitor, shell } from 'electron';
 import type { Activity, QueuedJob } from '../../shared/ipc/index.ts';
 import type { Library } from '../engine/library/index.ts';
 import { createMonitor, type Monitor } from '../engine/monitor/index.ts';
@@ -97,6 +97,7 @@ export async function openMonitoring(dataDir: string): Promise<Monitoring> {
   const monitor = createMonitor({
     log,
     dataDir,
+    trash: (path) => shell.trashItem(path),
     onChange: scheduleRefresh,
     onLimit: (pipelineId) => {
       turnOff(pipelineId).catch((error: unknown) => console.error(error));

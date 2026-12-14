@@ -5,6 +5,7 @@ import { createQueue, logStore, resumeQueued, type Job } from '../engine/queue/i
 import { openRunLog, type RunLog } from '../engine/run-log/index.ts';
 import { RunLimitError, runPipeline, type RunResult } from '../engine/runner/index.ts';
 import { startTrigger } from '../engine/trigger/index.ts';
+import { moveToTrash } from './trash.ts';
 import type { RunOptions } from './types.ts';
 
 async function assertDatabaseOutside(folder: string, databasePath: string): Promise<void> {
@@ -19,7 +20,7 @@ async function assertDatabaseOutside(folder: string, databasePath: string): Prom
 async function runJob(job: Job, allowedDirs: string[], log: RunLog): Promise<RunResult> {
   console.log(`시작: ${job.path}`);
 
-  const result = await runPipeline(job.pipeline, job.path, allowedDirs, log);
+  const result = await runPipeline(job.pipeline, job.path, allowedDirs, log, moveToTrash);
 
   if (result.status === 'succeeded') {
     console.log(`성공: ${job.path}`);

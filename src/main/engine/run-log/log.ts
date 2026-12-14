@@ -210,11 +210,11 @@ export function openRunLog(databasePath: string): RunLog {
     },
 
     planStep(stepId: number, { to, size, modifiedAt }: StepResult): void {
-      planResult.run(to, size, modifiedAt, stepId);
+      planResult.run(to ?? null, size, modifiedAt, stepId);
     },
 
     finishStep(stepId: number, { to, size, modifiedAt }: StepResult): void {
-      succeedStep.run(to, size, modifiedAt, now(), stepId);
+      succeedStep.run(to ?? null, size, modifiedAt, now(), stepId);
     },
 
     passStep(stepId: number, operation: string): void {

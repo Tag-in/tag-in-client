@@ -11,7 +11,9 @@ function print({ source, steps, error }: FilePreview): void {
   for (const { operation, to } of steps) {
     const port = conditionPort(operation);
 
-    if (port === undefined) {
+    if (operation === 'trash') {
+      console.log(`  휴지통으로: ${to}`);
+    } else if (port === undefined) {
       console.log(`  ${operation} → ${to}`);
     } else {
       console.log(`  조건: ${PORT_LABELS[port]}`);

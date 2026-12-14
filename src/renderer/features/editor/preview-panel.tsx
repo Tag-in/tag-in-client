@@ -4,13 +4,14 @@ import { NODE_TYPES } from '../../../shared/pipeline/index.ts';
 import { PathText } from '@/components/path-text';
 import { Button } from '@/components/ui/button';
 
-const CONDITION_LABELS: Record<string, string> = {
+const STEP_LABELS: Record<string, string> = {
   'condition-true': '조건: 참',
   'condition-false': '조건: 거짓',
+  trash: '휴지통으로',
 };
 
 function stepLabel({ operation }: PreviewStep): string {
-  return CONDITION_LABELS[operation] ?? NODE_TYPES[operation].label;
+  return STEP_LABELS[operation] ?? NODE_TYPES[operation].label;
 }
 
 export function PreviewPanel({ result, onClose }: { result: PreviewResult; onClose: () => void }) {

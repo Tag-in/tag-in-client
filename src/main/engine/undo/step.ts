@@ -51,9 +51,26 @@ async function revert(step: StepRecord, current: string, context: UndoContext): 
   result.undone.push({ operation, from: current, to: restored });
 }
 
+async function confirmRestored(step: StepRecord, { log }: UndoContext): Promise<void> {
+  const { from, status } = step;
+  const isNeverTrashed = status === 'failed' && (await describeFile(from)) !== undefined;
+
+  if (!isNeverTrashed && !(await matches(from, step))) {
+    throw new Error(`휴지통에서 직접 복원한 뒤 다시 되돌려 주세요: ${from}`);
+  }
+
+  log.markStepUndone(step);
+}
+
 export async function undoStep(step: StepRecord, context: UndoContext): Promise<void> {
   const { log, result } = context;
   const { operation, from, to, status } = step;
+
+  if (operation === 'trash') {
+    await confirmRestored(step, context);
+
+    return;
+  }
 
   if (to === undefined) {
     return;

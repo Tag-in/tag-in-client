@@ -73,7 +73,7 @@ test('꺼진 파이프라인도 수동 실행하고 대기 항목은 저장하�
     edges: [{ from: 'watch', fromPort: 'out', to: 'copy' }],
   });
   const log = openRunLog(join(data, 'logs.db'));
-  const monitor = createMonitor({ log, dataDir: data });
+  const monitor = createMonitor({ log, dataDir: data, trash: async () => {} });
 
   context.after(async () => {
     await monitor.stop();
