@@ -294,3 +294,26 @@ test('로그 파일이 없으면 history는 만들지 않고 실패한다', asyn
   assert.equal(code, 1);
   assert.ok(!existsSync(database));
 });
+
+test('실패한 실행을 retry 명령으로 이어서 실행한다', async () => {
+  const { root, input, output, database, pipelinePath, args } = setup('move', undefined);
+  const source = join(input, 'a.txt');
+
+  rmSync(output, { recursive: true });
+
+  const first = start(args);
+
+  await waitFor(first, '감시 시작');
+  writeFileSync(source, 'content');
+  await waitFor(first, '실패:');
+  await stop(first);
+  mkdirSync(output);
+
+  const retry = start(['retry', '1', pipelinePath, '--allow', root, '--db', database]);
+
+  await waitFor(retry, '재시도를 마쳤습니다.');
+  await retry.closed;
+
+  assert.ok(existsSync(join(output, 'a.txt')));
+  assert.deepEqual(runStatuses(database), ['succeeded']);
+});

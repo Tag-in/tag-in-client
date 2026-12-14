@@ -8,7 +8,18 @@ const USAGE = [
   '  node src/main/cli/main.ts preview <pipeline.json> --allow <폴더> [--allow <폴더>...] [파일...]',
   '  node src/main/cli/main.ts history --db <로그 파일>',
   '  node src/main/cli/main.ts undo <실행 번호> --allow <폴더> [--allow <폴더>...] --db <로그 파일>',
+  '  node src/main/cli/main.ts retry <실행 번호> <pipeline.json> --allow <폴더> [--allow <폴더>...] --db <로그 파일>',
 ].join('\n');
+
+function parseRunId(text: string | undefined): number {
+  const runId = Number(text);
+
+  if (!Number.isSafeInteger(runId) || runId < 1) {
+    throw new Error(USAGE);
+  }
+
+  return runId;
+}
 
 export function parseCliArgs(args: string[]): CliOptions {
   const { positionals, values } = parseArgs({
@@ -31,15 +42,32 @@ export function parseCliArgs(args: string[]): CliOptions {
 
   if (positionals[0] === 'undo') {
     const [, id, ...others] = positionals;
-    const runId = Number(id);
+    const runId = parseRunId(id);
 
-    if (!Number.isSafeInteger(runId) || runId < 1 || others.length > 0 || !allow || !db) {
+    if (others.length > 0 || !allow || !db) {
       throw new Error(USAGE);
     }
 
     const allowedDirs = allow.map((folder) => resolve(folder));
 
     return { command: 'undo', runId, allowedDirs, databasePath: resolve(db) };
+  }
+
+  if (positionals[0] === 'retry') {
+    const [, id, pipelinePath, ...others] = positionals;
+    const runId = parseRunId(id);
+
+    if (!pipelinePath || others.length > 0 || !allow || !db) {
+      throw new Error(USAGE);
+    }
+
+    return {
+      command: 'retry',
+      runId,
+      pipelinePath: resolve(pipelinePath),
+      allowedDirs: allow.map((folder) => resolve(folder)),
+      databasePath: resolve(db),
+    };
   }
 
   const isPreview = positionals[0] === 'preview';

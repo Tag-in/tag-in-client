@@ -294,7 +294,7 @@ async function lock(path: string, milliseconds: number) {
   const script = [
     "$handle = [IO.File]::Open($env:LOCK_PATH, 'Open', 'Read', 'None')",
     "'locked'",
-    `Start-Sleep -Milliseconds ${milliseconds}`,
+    `[Threading.Thread]::Sleep(${milliseconds})`,
     '$handle.Close()',
   ].join('\n');
 

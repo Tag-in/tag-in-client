@@ -24,12 +24,12 @@ export type StoredStatus = RunStatus | 'running' | 'undone';
 export interface RunRecord {
   id: number;
   pipelineId: string;
+  sourcePath: string;
   status: StoredStatus;
 }
 
 export interface RunSummary extends RunRecord {
   startedAt: string;
-  sourcePath: string;
   currentPath: string;
   isPartlyUndone: boolean;
 }
@@ -37,6 +37,7 @@ export interface RunSummary extends RunRecord {
 export interface StepRecord {
   id: number;
   runId: number;
+  nodeId: string;
   operation: string;
   from: string;
   to?: string;
@@ -58,6 +59,7 @@ export interface RunLog {
   hasSeen(pipelineId: string, file: SeenFile): boolean;
   watchedFolder(pipelineId: string): string | undefined;
   saveBaseline(pipelineId: string, folderKey: string, files: readonly SeenFile[]): void;
+  resumeRun(runId: number): void;
   startStep(step: StepStart): number;
   planStep(stepId: number, result: StepResult): void;
   finishStep(stepId: number, result: StepResult): void;

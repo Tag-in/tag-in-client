@@ -23,6 +23,7 @@ function toRun(row: Record<string, unknown>): RunRecord {
   return {
     id: Number(row.id),
     pipelineId: row.pipeline_id as string,
+    sourcePath: row.source_path as string,
     status: row.status as StoredStatus,
   };
 }
@@ -33,7 +34,6 @@ function toSummary(row: Record<string, unknown>): RunSummary {
   return {
     ...run,
     startedAt: row.started_at as string,
-    sourcePath: row.source_path as string,
     currentPath: row.current_path as string,
     isPartlyUndone: run.status !== 'undone' && Number(row.has_undone) === 1,
   };
@@ -43,6 +43,7 @@ function toStep(row: Record<string, unknown>): StepRecord {
   return {
     id: Number(row.id),
     runId: Number(row.run_id),
+    nodeId: row.node_id as string,
     operation: row.operation as string,
     from: row.from_path as string,
     to: (row.to_path as string | null) ?? undefined,
@@ -53,7 +54,9 @@ function toStep(row: Record<string, unknown>): StepRecord {
 }
 
 export function prepareHistory(db: DatabaseSync) {
-  const selectRun = db.prepare('SELECT id, pipeline_id, status FROM runs WHERE id = ?');
+  const selectRun = db.prepare(
+    'SELECT id, pipeline_id, source_path, status FROM runs WHERE id = ?',
+  );
   const selectRuns = db.prepare(LIST_RUNS);
   const selectSteps = db.prepare('SELECT * FROM steps WHERE run_id = ? ORDER BY id');
   const relocatePrevious = db.prepare(
