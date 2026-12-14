@@ -77,7 +77,7 @@ npm run smoke     # 빌드 후 실제 Electron으로 창, IPC 거부, node:sqlit
 npm run typecheck # tsc 타입 검사
 npm run lint      # ESLint
 npm run format    # Prettier로 형식 적용
-npm run check     # 타입 검사, 린트, 형식 검사, 테스트, smoke를 모두 실행 (CI와 같음)
+npm run check     # 타입 검사, 린트, 형식 검사, 테스트, smoke를 모두 실행
 ```
 
 파일을 바꾸는 `fs` API는 `src/main/engine/safe-fs/`에서만 쓸 수 있고, 다른 곳에서 쓰면 린트가 막는다. 규칙은 `eslint-rules/no-fs-write.js`에 있다.
@@ -91,5 +91,6 @@ npm run check     # 타입 검사, 린트, 형식 검사, 테스트, smoke를 �
 - smoke는 `test/` 밖에 둔다. `node --test`가 `test/` 안의 모든 파일을 테스트로 실행하기 때문이다.
 - 화면 빌드의 `MODULE_LEVEL_DIRECTIVE` 경고(`radix-ui`의 `"use client"`)는 서버 렌더링용 지시어라 숨긴다.
 - CI의 `pull_request` 실행은 포크 PR만 검사한다. 같은 저장소 브랜치의 PR은 `push` 실행이 이미 검사한다.
+- CI는 `feature/**` 브랜치에서 `develop`과 비교해 `src/main`, `src/shared`, `test`, 패키지, 린트·타입 설정이 그대로면 `npm test`를 건너뛴다. 타입 검사, 린트, 형식 검사, smoke는 항상 돌고 `develop`과 `main`은 전부 돈다.
 - CI는 `windows-latest`(Windows x64)와 `macos-latest`(macOS arm64)에서 돈다.
 - `.gitattributes`는 Windows 체크아웃에서도 LF를 유지한다. 줄바꿈 때문에 린트·테스트 결과가 OS마다 달라지지 않게 하기 위해서다.

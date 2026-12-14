@@ -1,17 +1,25 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ListChecks, Settings as SettingsIcon } from 'lucide-react';
+import { ListChecks, Settings as SettingsIcon, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Sidebar, SidebarGroup, SidebarItem } from '@/components/ui/sidebar';
 import { errorMessage } from '@/lib/error';
 import { PipelineList } from './features/pipeline-list.tsx';
 import { Settings } from './features/settings.tsx';
 import { refresh, useSnapshot } from './store.ts';
 
-const VIEWS = [
-  { id: 'pipelines', label: '파이프라인', Icon: ListChecks },
-  { id: 'settings', label: '설정', Icon: SettingsIcon },
-] as const;
+type View = 'pipelines' | 'settings';
 
-type View = (typeof VIEWS)[number]['id'];
+interface Group {
+  label: string;
+  views: { id: View; label: string; Icon: LucideIcon }[];
+}
+
+const GROUPS: Group[] = [
+  { label: '작업', views: [{ id: 'pipelines', label: '파이프라인', Icon: ListChecks }] },
+  { label: '관리', views: [{ id: 'settings', label: '설정', Icon: SettingsIcon }] },
+];
+
+const VIEWS = GROUPS.flatMap((group) => group.views);
 
 export function App() {
   const snapshot = useSnapshot();
@@ -30,55 +38,69 @@ export function App() {
     run(refresh);
   }
 
+  const title = VIEWS.find(({ id }) => id === view)?.label;
+
   return (
-    <div className="flex min-h-screen">
-      <nav className="flex w-40 shrink-0 flex-col gap-1 border-r border-border p-2">
-        {VIEWS.map(({ id, label, Icon }) => (
-          <Button
-            key={id}
-            aria-current={view === id ? 'page' : undefined}
-            className="justify-start px-3"
-            onClick={() => open(id)}
-            variant={view === id ? 'secondary' : 'ghost'}
-          >
-            <Icon aria-hidden className="size-4" />
-            {label}
-          </Button>
-        ))}
-      </nav>
+    <div className="flex h-screen flex-col">
+      <header className="flex h-11 shrink-0 items-center gap-2 border-b border-border px-4">
+        <span>Tag-in</span>
+        <span aria-hidden className="text-muted-foreground">
+          /
+        </span>
+        <span className="text-muted-foreground">{title}</span>
+      </header>
 
-      <main className="flex min-w-0 flex-1 flex-col gap-4 p-6">
-        {error !== undefined && (
-          <p role="alert" className="text-destructive">
-            {error}
-          </p>
-        )}
+      <div className="flex min-h-0 flex-1">
+        <Sidebar>
+          {GROUPS.map((group) => (
+            <SidebarGroup key={group.label} label={group.label}>
+              {group.views.map(({ id, label, Icon }) => (
+                <SidebarItem
+                  key={id}
+                  aria-current={view === id ? 'page' : undefined}
+                  onClick={() => open(id)}
+                >
+                  <Icon aria-hidden />
+                  {label}
+                </SidebarItem>
+              ))}
+            </SidebarGroup>
+          ))}
+        </Sidebar>
 
-        {snapshot?.settingsError !== undefined && (
-          <p role="alert" className="text-destructive">
-            설정 파일을 읽지 못했습니다. 파일을 고치고 앱을 다시 켜 주세요. (
-            {snapshot.settingsError})
-          </p>
-        )}
+        <main className="flex min-w-0 flex-1 flex-col overflow-y-auto">
+          {error !== undefined && (
+            <p role="alert" className="border-b border-border px-4 py-2 text-destructive">
+              {error}
+            </p>
+          )}
 
-        {snapshot === undefined && error === undefined && (
-          <p className="text-muted-foreground">불러오는 중</p>
-        )}
+          {snapshot?.settingsError !== undefined && (
+            <p role="alert" className="border-b border-border px-4 py-2 text-destructive">
+              설정 파일을 읽지 못했습니다. 파일을 고치고 앱을 다시 켜 주세요. (
+              {snapshot.settingsError})
+            </p>
+          )}
 
-        {snapshot === undefined && error !== undefined && (
-          <Button className="self-start" onClick={() => run(refresh)}>
-            다시 불러오기
-          </Button>
-        )}
+          {snapshot === undefined && error === undefined && (
+            <p className="p-4 text-muted-foreground">불러오는 중</p>
+          )}
 
-        {snapshot !== undefined && view === 'pipelines' && (
-          <PipelineList snapshot={snapshot} run={run} />
-        )}
+          {snapshot === undefined && error !== undefined && (
+            <Button className="m-4 self-start" onClick={() => run(refresh)}>
+              다시 불러오기
+            </Button>
+          )}
 
-        {snapshot !== undefined && view === 'settings' && (
-          <Settings snapshot={snapshot} run={run} />
-        )}
-      </main>
+          {snapshot !== undefined && view === 'pipelines' && (
+            <PipelineList snapshot={snapshot} run={run} />
+          )}
+
+          {snapshot !== undefined && view === 'settings' && (
+            <Settings snapshot={snapshot} run={run} />
+          )}
+        </main>
+      </div>
     </div>
   );
 }
