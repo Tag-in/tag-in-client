@@ -100,6 +100,7 @@
     background: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
+    font-weight: 300;
     font-size: var(--text-sm);
     line-height: var(--text-sm--line-height);
   }
