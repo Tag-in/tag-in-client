@@ -79,6 +79,7 @@ npm run smoke     # 빌드 후 실제 Electron으로 창, IPC 거부, node:sqlit
 npm run typecheck # tsc 타입 검사
 npm run lint      # ESLint
 npm run format    # Prettier로 형식 적용
+npm run dist      # 지금 OS의 설치 파일을 out/에 빌드
 npm run check     # 타입 검사, 린트, 형식 검사, 테스트, smoke를 모두 실행
 ```
 

@@ -1,0 +1,41 @@
+appId: io.github.tag-in.client
+productName: Tag-in
+copyright: Copyright © 2026 Tag-in
+
+directories:
+  output: out
+
+files:
+  - dist/**
+  - src/main/**
+  - src/shared/**
+  - package.json
+
+asarUnpack:
+  - node_modules/trash/lib/macos-trash
+  - node_modules/trash/lib/windows-trash.exe
+
+extraResources:
+  - from: docs/third-party.md
+    to: licenses/third-party.md
+  - from: dist/renderer/.vite/license.md
+    to: licenses/renderer.md
+  - from: node_modules/pretendard/dist/LICENSE.txt
+    to: licenses/pretendard.txt
+  - from: node_modules/@fontsource-variable/geist/LICENSE
+    to: licenses/geist.txt
+  - from: node_modules/@fontsource-variable/geist-mono/LICENSE
+    to: licenses/geist-mono.txt
+
+mac:
+  category: public.app-category.productivity
+  identity: '-'
+  hardenedRuntime: false
+  target:
+    - target: dmg
+      arch: arm64
+
+win:
+  target:
+    - target: nsis
+      arch: x64
