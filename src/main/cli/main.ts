@@ -1,6 +1,7 @@
 import { parseCliArgs } from './args.ts';
 import { historyCli } from './history.ts';
 import { previewCli } from './preview.ts';
+import { retryCli } from './retry.ts';
 import { runCli } from './run.ts';
 import { undoCli } from './undo.ts';
 
@@ -13,6 +14,8 @@ try {
     historyCli(options);
   } else if (options.command === 'undo') {
     await undoCli(options);
+  } else if (options.command === 'retry') {
+    await retryCli(options);
   } else {
     await runCli(options);
   }

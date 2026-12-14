@@ -24,4 +24,12 @@ export interface UndoOptions {
   databasePath: string;
 }
 
-export type CliOptions = RunOptions | PreviewOptions | HistoryOptions | UndoOptions;
+export interface RetryOptions {
+  command: 'retry';
+  runId: number;
+  pipelinePath: string;
+  allowedDirs: string[];
+  databasePath: string;
+}
+
+export type CliOptions = RunOptions | PreviewOptions | HistoryOptions | UndoOptions | RetryOptions;

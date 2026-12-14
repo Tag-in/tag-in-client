@@ -125,6 +125,10 @@ export function openRunLog(databasePath: string): RunLog {
   );
   const deleteQueued = db.prepare('DELETE FROM queue WHERE pipeline_id = ? AND path = ?');
 
+  const reopenRun = db.prepare(
+    "UPDATE runs SET status = 'running', finished_at = NULL WHERE id = ?",
+  );
+
   const history = prepareHistory(db);
 
   function remember(pipelineId: string, { key, size, modifiedAt }: SeenFile): void {
@@ -184,6 +188,10 @@ export function openRunLog(databasePath: string): RunLog {
 
         rememberWatch.run(pipelineId, folderKey);
       });
+    },
+
+    resumeRun(runId: number): void {
+      reopenRun.run(runId);
     },
 
     startStep({ runId, nodeId, operation, from }: StepStart): number {

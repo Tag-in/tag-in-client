@@ -1,6 +1,6 @@
 import { lstat } from 'node:fs/promises';
 import { pathKey } from '../path-check/index.ts';
-import { actionNodes, type Pipeline } from '../pipeline/index.ts';
+import { actionNodes, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
 import { describeFile, type RunLog } from '../run-log/index.ts';
 import { executeNode } from './action.ts';
 import { RunLimitError } from './run-limit-error.ts';
@@ -50,9 +50,22 @@ export async function runPipeline(
 
   const source = await describeFile(sourcePath).catch(() => undefined);
   const runId = log.startRun(snapshot.id, sourcePath, source);
-  let currentPath = sourcePath;
+  const nodes = actionNodes(snapshot);
 
-  for (const node of actionNodes(snapshot)) {
+  return runSteps(snapshot.id, nodes, runId, sourcePath, allowedDirs, log);
+}
+
+export async function runSteps(
+  pipelineId: string,
+  nodes: readonly PipelineNode[],
+  runId: number,
+  startPath: string,
+  allowedDirs: readonly string[],
+  log: RunLog,
+): Promise<RunResult> {
+  let currentPath = startPath;
+
+  for (const node of nodes) {
     const stepId = log.startStep({
       runId,
       nodeId: node.id,
@@ -63,7 +76,7 @@ export async function runPipeline(
     try {
       const from = currentPath;
       const { to } = await executeNode(node, from, allowedDirs, (path) =>
-        recordPlacement(snapshot.id, stepId, from, path, log),
+        recordPlacement(pipelineId, stepId, from, path, log),
       );
       const { size, mtimeMs } = await lstat(to);
 
