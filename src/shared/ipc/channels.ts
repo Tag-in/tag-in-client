@@ -23,3 +23,13 @@ export const PIPELINE_ENABLE_CHANNEL = 'pipelines:set-enabled';
 export const FOLDER_ADD_CHANNEL = 'folders:add';
 
 export const FOLDER_REMOVE_CHANNEL = 'folders:remove';
+
+export const RUN_LIST_CHANNEL = 'runs:list';
+
+export const RUN_STEPS_CHANNEL = 'runs:steps';
+
+export const RUN_RETRY_CHANNEL = 'runs:retry';
+
+export const RUN_UNDO_CHANNEL = 'runs:undo';
+
+export const QUEUE_CANCEL_CHANNEL = 'queue:cancel';

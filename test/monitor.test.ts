@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { rm } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { after, test, type TestContext } from 'node:test';
 import { createMonitor } from '../src/main/engine/monitor/index.ts';
@@ -144,4 +145,64 @@ test('켜진 파이프라인이 바뀌면 다시 감시하고, 새 감시 폴더
   await delay(3000);
 
   assert.deepEqual(readdirSync(second), ['new.txt']);
+});
+
+test('실패한 실행을 재시도하고, 여러 실행은 하나가 실패해도 나머지를 되돌린다', async (context) => {
+  const { root, input, first, monitor } = setup(context);
+  const allowed = join(root, 'allowed');
+
+  mkdirSync(allowed);
+
+  const broken = pipelineOf('one', input, first);
+  const fixed = pipelineOf('one', input, allowed);
+
+  await monitor.sync([broken], [input, allowed]);
+  writeFileSync(join(input, 'a.txt'), 'a');
+  await until(() => monitor.history(10)[0]?.status === 'failed');
+
+  const [failed] = monitor.history(10);
+  const result = await monitor.retry(failed.id, async () => fixed, [input, allowed]);
+
+  assert.equal(result.status, 'succeeded');
+  assert.equal(monitor.activity('one').problem, undefined);
+
+  await monitor.sync([fixed], [input, allowed]);
+  writeFileSync(join(input, 'b.txt'), 'b');
+  await until(() => monitor.history(10).filter((run) => run.status === 'succeeded').length === 2);
+
+  const ids = monitor.history(10).map((run) => run.id);
+
+  writeFileSync(join(allowed, 'b.txt'), 'edited');
+
+  const outcomes = await monitor.undo(ids, [input, allowed], (path) => rm(path));
+
+  assert.deepEqual(
+    outcomes.map(({ error }) => error === undefined),
+    [false, true],
+  );
+  assert.deepEqual(readdirSync(allowed), ['b.txt']);
+});
+
+test('되돌리는 동안에는 새 파일을 처리하지 않는다', async (context) => {
+  const { root, input, first, monitor } = setup(context);
+  const release = Promise.withResolvers<void>();
+
+  await monitor.sync([pipelineOf('one', input, first)], [root]);
+  writeFileSync(join(input, 'a.txt'), 'a');
+  await until(() => monitor.history(1)[0]?.status === 'succeeded');
+
+  const [{ id }] = monitor.history(1);
+  const undoing = monitor.undo([id], [root], async (path) => {
+    await release.promise;
+    await rm(path);
+  });
+
+  writeFileSync(join(input, 'b.txt'), 'b');
+  await until(() => monitor.queued().length === 1);
+  await delay(500);
+  assert.equal(existsSync(join(first, 'b.txt')), false);
+
+  release.resolve();
+  await undoing;
+  await until(() => existsSync(join(first, 'b.txt')));
 });

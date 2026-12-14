@@ -21,6 +21,7 @@ import { listSources, previewPipeline } from '../engine/preview/index.ts';
 import { chooseFolder, confirmRemoval } from './dialogs.ts';
 import { handle } from './ipc.ts';
 import { openMonitoring } from './monitoring.ts';
+import { registerRuns } from './run-ipc.ts';
 
 const NAME = z.string().trim().min(1).max(100);
 
@@ -44,12 +45,14 @@ export async function registerLibrary(): Promise<void> {
     trash: (path) => shell.trashItem(path),
     onChange: broadcast,
     activityOf: monitoring.activity,
+    queueOf: monitoring.queued,
     monitorError: monitoring.error,
   });
 
   const pickedFolders = new Set<string>();
 
   monitoring.start(library);
+  registerRuns(library, monitoring);
 
   handle(ipcMain, SNAPSHOT_CHANNEL, z.tuple([]), () => {
     monitoring.sync().catch((error: unknown) => console.error(error));

@@ -88,6 +88,10 @@ export function createQueue(
       }
     },
 
+    forget(pipelineId: string, path: string): void {
+      dispatch({ type: 'forget', pipelineId, path });
+    },
+
     async idle(): Promise<void> {
       await draining;
     },

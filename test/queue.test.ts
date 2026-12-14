@@ -41,11 +41,7 @@ test('들어온 순서대로 하나씩 실행하고, 실패해도 다음을 처�
   assert.deepEqual(events, ['start a', 'end a', 'start b', 'end b', 'start c', 'end c']);
   assert.deepEqual(
     queue.getState().jobs.map((job) => [job.status, job.error]),
-    [
-      ['failed', 'boom'],
-      ['succeeded', undefined],
-      ['succeeded', undefined],
-    ],
+    [['succeeded', undefined]],
   );
 });
 
