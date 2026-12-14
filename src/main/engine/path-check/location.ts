@@ -25,9 +25,14 @@ export async function realLocation(path: string): Promise<string> {
     }
 
     const missing = await isMissing(path);
+
+    if (!missing) {
+      return realpathNative(path);
+    }
+
     const parent = dirname(path);
 
-    if (!missing || parent === path) {
+    if (parent === path) {
       throw error;
     }
 
