@@ -194,3 +194,34 @@ test('허용 해제의 영향은 감시가 멈추는 켜진 파이프라인만 �
   assert.deepEqual(await library.stoppedByRemoving(inbox), []);
   assert.deepEqual(await library.stoppedByRemoving(outbox), []);
 });
+
+test('이름 변경은 다듬어 저장하고 켜짐 상태를 잇는다', async (context) => {
+  const { inbox, open } = await prepare(context);
+  const library = await open();
+  const longName = '가'.repeat(100);
+
+  await library.create(longName, inbox);
+  await library.addFolder(inbox);
+
+  const [original] = (await library.snapshot()).pipelines;
+
+  await library.duplicate(original.id);
+
+  const { pipelines } = await library.snapshot();
+  const copy = pipelines.find((pipeline) => pipeline.id !== original.id)!;
+
+  await library.save(await library.read(copy.id), new Set());
+  await library.setEnabled(original.id, true);
+
+  const pipeline = await library.read(original.id);
+
+  await assert.rejects(library.save({ ...pipeline, name: '  ' }, new Set()), /이름을 입력/);
+  await assert.rejects(library.save({ ...pipeline, name: '나'.repeat(101) }, new Set()), /100자/);
+  await library.save({ ...pipeline, name: '  새 이름  ' }, new Set());
+
+  const snapshot = await (await open()).snapshot();
+  const renamed = snapshot.pipelines.find((candidate) => candidate.id === original.id)!;
+
+  assert.equal(renamed.name, '새 이름');
+  assert.equal(renamed.enabled, true);
+});
