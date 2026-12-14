@@ -48,6 +48,25 @@ export function App() {
 
   useEffect(() => run(refresh), [run]);
 
+  useEffect(() => {
+    function refuseDrop(event: DragEvent) {
+      if (event.defaultPrevented || !event.dataTransfer?.types.includes('Files')) {
+        return;
+      }
+
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'none';
+    }
+
+    window.addEventListener('dragover', refuseDrop);
+    window.addEventListener('drop', refuseDrop);
+
+    return () => {
+      window.removeEventListener('dragover', refuseDrop);
+      window.removeEventListener('drop', refuseDrop);
+    };
+  }, []);
+
   const markDirty = useCallback((next: boolean) => {
     isDirty.current = next;
   }, []);

@@ -1,4 +1,5 @@
 import { BrowserWindow, dialog, type OpenDialogOptions } from 'electron';
+import type { RunTarget } from '../../shared/ipc/index.ts';
 
 export async function chooseFolder(title: string): Promise<string | undefined> {
   const options: OpenDialogOptions = { title, properties: ['openDirectory', 'createDirectory'] };
@@ -7,6 +8,32 @@ export async function chooseFolder(title: string): Promise<string | undefined> {
   const { canceled, filePaths } = await opened;
 
   return canceled ? undefined : filePaths[0];
+}
+
+export async function chooseRunTargets(kind: RunTarget): Promise<string[]> {
+  const isFile = kind === 'file';
+  const title = isFile ? '실행할 파일 선택' : '실행할 폴더 선택';
+  const selection = isFile ? 'openFile' : 'openDirectory';
+  const options: OpenDialogOptions = { title, properties: [selection, 'multiSelections'] };
+  const parent = BrowserWindow.getFocusedWindow();
+  const opened = parent ? dialog.showOpenDialog(parent, options) : dialog.showOpenDialog(options);
+  const { canceled, filePaths } = await opened;
+
+  return canceled ? [] : filePaths;
+}
+
+export async function confirmAddFolders(folders: readonly string[]): Promise<boolean> {
+  const list = folders.join('\n');
+  const { response } = await dialog.showMessageBox({
+    type: 'warning',
+    message: '허용 폴더 밖의 파일입니다. 폴더를 허용 목록에 추가할까요?',
+    detail: `추가하면 이 폴더 안의 파일을 파이프라인이 바꿀 수 있습니다.\n\n${list}`,
+    buttons: ['추가하지 않기', '추가하고 실행'],
+    defaultId: 0,
+    cancelId: 0,
+  });
+
+  return response === 1;
 }
 
 export function confirmDiscard(window: BrowserWindow): boolean {

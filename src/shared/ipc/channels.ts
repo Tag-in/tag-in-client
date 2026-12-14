@@ -33,3 +33,7 @@ export const RUN_RETRY_CHANNEL = 'runs:retry';
 export const RUN_UNDO_CHANNEL = 'runs:undo';
 
 export const QUEUE_CANCEL_CHANNEL = 'queue:cancel';
+
+export const RUN_FILES_CHANNEL = 'runs:files';
+
+export const RUN_CHOOSE_CHANNEL = 'runs:choose';

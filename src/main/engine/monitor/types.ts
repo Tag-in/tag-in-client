@@ -35,6 +35,7 @@ export interface Monitor {
   rescan(): Promise<void>;
   stop(): Promise<void>;
   activity(pipelineId: string): Activity;
+  run(pipeline: Pipeline, paths: readonly string[]): Promise<void>;
   queued(): QueuedJob[];
   cancel(jobId: number): Promise<void>;
   history(limit: number): RunItem[];

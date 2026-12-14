@@ -49,7 +49,7 @@ export function createQueue(
   }
 
   return {
-    enqueue(pipeline: Pipeline, path: string): void {
+    enqueue(pipeline: Pipeline, path: string, isSaved = true): void {
       lastId += 1;
 
       const next = reduce(state, { type: 'enqueue', id: lastId, pipeline, path });
@@ -58,7 +58,10 @@ export function createQueue(
         return;
       }
 
-      store?.save(pipeline, path);
+      if (isSaved) {
+        store?.save(pipeline, path);
+      }
+
       state = next;
       onChange?.();
 

@@ -8,6 +8,7 @@ export type {
   PreviewStep,
   QueuedJob,
   RunItem,
+  RunTarget,
   Snapshot,
   StepItem,
   TagInApi,

@@ -2,17 +2,26 @@ import { ipcMain, shell } from 'electron';
 import { z } from 'zod';
 import {
   QUEUE_CANCEL_CHANNEL,
+  RUN_CHOOSE_CHANNEL,
+  RUN_FILES_CHANNEL,
   RUN_LIST_CHANNEL,
   RUN_RETRY_CHANNEL,
   RUN_STEPS_CHANNEL,
   RUN_UNDO_CHANNEL,
 } from '../../shared/ipc/index.ts';
 import type { Library } from '../engine/library/index.ts';
-import { confirmUndo } from './dialogs.ts';
+import { chooseRunTargets, confirmUndo } from './dialogs.ts';
 import { handle } from './ipc.ts';
+import { runManually } from './manual-run.ts';
 import type { Monitoring } from './monitoring.ts';
 
 const NUMBER_ID = z.number().int().positive();
+
+const PIPELINE_ID = z.string().min(1);
+
+const PATHS = z.array(z.string().min(1)).min(1).max(1000);
+
+const TARGET = z.enum(['file', 'folder']);
 
 const LIMIT = z.number().int().min(1).max(10_000);
 
@@ -22,6 +31,18 @@ export function registerRuns(library: Library, monitoring: Monitoring): void {
   handle(ipcMain, RUN_STEPS_CHANNEL, z.tuple([NUMBER_ID]), (runId) =>
     monitoring.runs().steps(runId),
   );
+
+  handle(ipcMain, RUN_FILES_CHANNEL, z.tuple([PIPELINE_ID, PATHS]), (pipelineId, paths) =>
+    runManually(library, monitoring, pipelineId, paths),
+  );
+
+  handle(ipcMain, RUN_CHOOSE_CHANNEL, z.tuple([PIPELINE_ID, TARGET]), async (pipelineId, kind) => {
+    const paths = await chooseRunTargets(kind);
+
+    if (paths.length > 0) {
+      await runManually(library, monitoring, pipelineId, paths);
+    }
+  });
 
   handle(ipcMain, QUEUE_CANCEL_CHANNEL, z.tuple([NUMBER_ID]), (jobId) =>
     monitoring.runs().cancel(jobId),

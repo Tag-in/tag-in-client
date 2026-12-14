@@ -1,10 +1,16 @@
-import { basename } from 'node:path';
+import { basename, dirname } from 'node:path';
 import type { Activity, QueuedJob, UndoOutcome } from '../../../shared/ipc/index.ts';
 import { pathKey } from '../path-check/index.ts';
 import type { Pipeline } from '../pipeline/index.ts';
 import { createQueue, logStore, resumeQueued, type Job } from '../queue/index.ts';
 import { describeFile } from '../run-log/index.ts';
-import { retryRun, RunLimitError, runPipeline, type RunResult } from '../runner/index.ts';
+import {
+  retryRun,
+  RUN_LIMIT,
+  RunLimitError,
+  runPipeline,
+  type RunResult,
+} from '../runner/index.ts';
 import type { Trash } from '../safe-fs/index.ts';
 import { startTrigger } from '../trigger/index.ts';
 import { undoRun } from '../undo/index.ts';
@@ -109,7 +115,7 @@ export function createMonitor(options: MonitorOptions): Monitor {
     const data = await pathKey(dataDir);
 
     if (watched === data) {
-      throw new Error(`앱 데이터 폴더는 감시할 수 없습니다: ${folder}`);
+      throw new Error(`앱 데이터 폴더의 파일은 처리하지 않습니다: ${folder}`);
     }
   }
 
@@ -212,6 +218,25 @@ export function createMonitor(options: MonitorOptions): Monitor {
         await Promise.all(ids.map(pause));
         await drained;
         await fileWork;
+      }),
+
+    run: (pipeline, paths) =>
+      serial(async () => {
+        if (paths.length > RUN_LIMIT) {
+          throw new Error(`한 번에 ${RUN_LIMIT}개까지 실행할 수 있습니다: ${paths.length}개`);
+        }
+
+        const folders = new Set(paths.map((path) => dirname(path)));
+
+        for (const folder of folders) {
+          await assertOutsideData(folder);
+        }
+
+        const isSaved = sessions.has(pipeline.id);
+
+        for (const path of paths) {
+          queue.enqueue(pipeline, path, isSaved);
+        }
       }),
 
     queued(): QueuedJob[] {

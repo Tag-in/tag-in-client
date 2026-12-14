@@ -1,4 +1,14 @@
-import { CircleCheck, CircleDashed, Copy, Ellipsis, Trash2, TriangleAlert } from 'lucide-react';
+import { useState, type DragEvent } from 'react';
+import {
+  CircleCheck,
+  CircleDashed,
+  Copy,
+  Ellipsis,
+  File as FileIcon,
+  Folder,
+  Trash2,
+  TriangleAlert,
+} from 'lucide-react';
 import type { PipelineSummary } from '../../shared/ipc/index.ts';
 import { PathText } from '@/components/path-text';
 import { Badge } from '@/components/ui/badge';
@@ -11,6 +21,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Switch } from '@/components/ui/switch';
 import { TableCell, TableRow } from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 
 interface Props {
   pipeline: PipelineSummary;
@@ -36,8 +47,45 @@ export function PipelineRow({ pipeline, run, onEdit }: Props) {
   const needsSetup = missingFolders.length > 0;
   const otherMissing = missingFolders.filter((folder) => folder !== watchFolder);
 
+  const [isDropTarget, setDropTarget] = useState(false);
+
+  function dragOver(event: DragEvent) {
+    if (needsSetup || !event.dataTransfer.types.includes('Files')) {
+      return;
+    }
+
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    setDropTarget(true);
+  }
+
+  function dragLeave(event: DragEvent) {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      setDropTarget(false);
+    }
+  }
+
+  function drop(event: DragEvent) {
+    event.preventDefault();
+    setDropTarget(false);
+
+    const files = Array.from(event.dataTransfer.files);
+
+    if (!needsSetup && files.length > 0) {
+      run(() => window.tagIn.runFiles(id, files));
+    }
+  }
+
   return (
-    <TableRow className="hover:bg-muted/50">
+    <TableRow
+      className={cn(
+        'hover:bg-muted/50',
+        isDropTarget && 'bg-muted outline-2 -outline-offset-2 outline-ring',
+      )}
+      onDragLeave={dragLeave}
+      onDragOver={dragOver}
+      onDrop={drop}
+    >
       <TableCell title={name}>
         <button
           aria-label={`${name} 편집`}
@@ -92,6 +140,20 @@ export function PipelineRow({ pipeline, run, onEdit }: Props) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent>
+            <DropdownMenuItem
+              disabled={needsSetup}
+              onSelect={() => run(() => window.tagIn.chooseAndRun(id, 'file'))}
+            >
+              <FileIcon aria-hidden className="size-4" />
+              파일 실행…
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={needsSetup}
+              onSelect={() => run(() => window.tagIn.chooseAndRun(id, 'folder'))}
+            >
+              <Folder aria-hidden className="size-4" />
+              폴더 실행…
+            </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => run(() => window.tagIn.duplicatePipeline(id))}>
               <Copy aria-hidden className="size-4" />
               복제
