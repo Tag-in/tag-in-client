@@ -345,3 +345,20 @@ test('놓기 전 기록에 실패하면 원본을 두고 확보한 이름을 지
   assert.equal(readFileSync(source, 'utf8'), 'data');
   assert.deepEqual(readdirSync(output), []);
 });
+
+test('진단: 잠금 유지 시간', windowsOnly, async () => {
+  const { input } = folders();
+  const probe = file(join(input, 'probe.txt'), 'x');
+
+  for (const attempt of [1, 2, 3]) {
+    const spawnedAt = Date.now();
+    const held = await lock(probe, 1000);
+    const lockedAt = Date.now();
+
+    await held.exited;
+
+    const heldFor = Date.now() - lockedAt;
+
+    console.log(`DIAG ${attempt} startup=${lockedAt - spawnedAt} locked-to-exit=${heldFor}`);
+  }
+});
