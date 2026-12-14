@@ -64,7 +64,10 @@ test('출력 하나의 선은 바꿔 끼우고, 노드를 지우면 선도 지�
 
   pipeline = connect(pipeline, 'watch', 'out', second.id);
 
-  assert.deepEqual(pipeline.edges, [{ from: 'watch', fromPort: 'out', to: second.id }]);
+  assert.deepEqual(pipeline.edges, [
+    { from: first.id, fromPort: 'out', to: second.id },
+    { from: 'watch', fromPort: 'out', to: second.id },
+  ]);
   assert.deepEqual(removeNode(pipeline, second.id).edges, []);
   assert.equal(removeNode(pipeline, 'watch'), pipeline);
 });

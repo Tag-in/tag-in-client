@@ -167,6 +167,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
     const added = addNode(draft!, type, selected);
 
     change(() => added.pipeline);
+    setRefusal(added.notice);
     setSelected(added.id);
     requestAnimationFrame(() => flow.current?.fitView({ maxZoom: 1 }));
   }
