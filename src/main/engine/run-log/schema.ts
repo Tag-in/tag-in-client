@@ -61,7 +61,10 @@ const CREATE_QUEUE_TABLES = `
   );
 `;
 
-const CREATE_INDEXES = 'CREATE INDEX IF NOT EXISTS steps_run_id ON steps (run_id)';
+const CREATE_INDEXES = `
+  CREATE INDEX IF NOT EXISTS steps_run_id ON steps (run_id);
+  CREATE INDEX IF NOT EXISTS runs_pipeline_id ON runs (pipeline_id, id);
+`;
 
 const MIGRATIONS = [
   CREATE_RUN_TABLES,

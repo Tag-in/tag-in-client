@@ -10,9 +10,10 @@ interface Props {
   snapshot: Snapshot;
   run: (command: () => Promise<void>) => void;
   onEdit: (id: string) => void;
+  onShowHistory: (id: string) => void;
 }
 
-export function PipelineList({ snapshot, run, onEdit }: Props) {
+export function PipelineList({ snapshot, run, onEdit, onShowHistory }: Props) {
   const { pipelines, brokenFiles } = snapshot;
 
   return (
@@ -31,12 +32,13 @@ export function PipelineList({ snapshot, run, onEdit }: Props) {
 
       {pipelines.length > 0 && (
         <div className="overflow-x-auto">
-          <Table className="min-w-lg table-fixed">
+          <Table className="min-w-xl table-fixed">
             <TableHeader>
               <TableRow>
-                <TableHead className="w-1/4">이름</TableHead>
+                <TableHead className="w-1/5">이름</TableHead>
                 <TableHead>감시 폴더</TableHead>
                 <TableHead className="w-28">상태</TableHead>
+                <TableHead className="w-32">최근 실행</TableHead>
                 <TableHead className="w-16">켜기</TableHead>
                 <TableHead className="w-14">
                   <span className="sr-only">동작</span>
@@ -45,7 +47,13 @@ export function PipelineList({ snapshot, run, onEdit }: Props) {
             </TableHeader>
             <tbody>
               {pipelines.map((pipeline) => (
-                <PipelineRow key={pipeline.id} pipeline={pipeline} run={run} onEdit={onEdit} />
+                <PipelineRow
+                  key={pipeline.id}
+                  pipeline={pipeline}
+                  run={run}
+                  onEdit={onEdit}
+                  onShowHistory={onShowHistory}
+                />
               ))}
             </tbody>
           </Table>

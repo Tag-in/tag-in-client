@@ -37,6 +37,8 @@ export interface RunSummary extends RunRecord {
   runningStep?: string;
 }
 
+export type LastRun = Pick<RunSummary, 'status' | 'startedAt'>;
+
 export interface StepRecord {
   id: number;
   runId: number;
@@ -77,6 +79,7 @@ export interface RunLog {
   findRun(runId: number): RunRecord | undefined;
   listRuns(limit: number, filter?: RunFilter): RunSummary[];
   stepsOf(runId: number): StepRecord[];
+  lastRun(pipelineId: string): LastRun | undefined;
   markStepUndone(step: StepRecord, restoredPath?: string): void;
   markRunUndone(runId: number): void;
   close(): void;

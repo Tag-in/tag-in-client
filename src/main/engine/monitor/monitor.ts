@@ -306,7 +306,9 @@ export function createMonitor(options: MonitorOptions): Monitor {
         problem = `${basename(last.path)}: ${last.error}`;
       }
 
-      return { waiting, running, problem };
+      const lastRun = log.lastRun(id);
+
+      return { waiting, running, problem, lastRun };
     },
   };
 }

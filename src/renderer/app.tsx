@@ -39,6 +39,7 @@ export function App() {
   const [view, setView] = useState<View>('pipelines');
   const [error, setError] = useState<string>();
   const [editing, setEditing] = useState<string>();
+  const [historyPipelineId, setHistoryPipelineId] = useState<string>();
   const isDirty = useRef(false);
 
   const run = useCallback((command: () => Promise<void>) => {
@@ -82,11 +83,12 @@ export function App() {
     return true;
   }
 
-  function open(next: View): void {
+  function open(next: View, pipelineId?: string): void {
     if (!leaveEditor()) {
       return;
     }
 
+    setHistoryPipelineId(pipelineId);
     setView(next);
     run(refresh);
   }
@@ -152,7 +154,12 @@ export function App() {
           )}
 
           {snapshot !== undefined && view === 'pipelines' && editing === undefined && (
-            <PipelineList snapshot={snapshot} run={run} onEdit={setEditing} />
+            <PipelineList
+              snapshot={snapshot}
+              run={run}
+              onEdit={setEditing}
+              onShowHistory={(pipelineId) => open('history', pipelineId)}
+            />
           )}
 
           {snapshot !== undefined && view === 'pipelines' && editing !== undefined && (
@@ -166,7 +173,7 @@ export function App() {
           )}
 
           {snapshot !== undefined && view === 'history' && (
-            <History snapshot={snapshot} run={run} />
+            <History snapshot={snapshot} run={run} initialPipelineId={historyPipelineId} />
           )}
 
           {snapshot !== undefined && view === 'settings' && (
