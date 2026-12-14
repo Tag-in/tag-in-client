@@ -1,8 +1,9 @@
-import type { Activity, QueuedJob, Snapshot } from '../../../shared/ipc/index.ts';
+import type { Activity, Preferences, QueuedJob, Snapshot } from '../../../shared/ipc/index.ts';
 import type { AuthorizedProgram, CommandOptions } from '../actions/index.ts';
 import type { Pipeline } from '../pipeline/index.ts';
 import type { InspectedProgram, Program } from '../program/index.ts';
 import type { Trash } from '../safe-fs/index.ts';
+import type { StoredPreferences, WindowSize } from './preferences.ts';
 
 export interface Settings {
   schemaVersion: 1;
@@ -28,6 +29,8 @@ export interface LibraryState {
   programs: Program[];
   approvals: string[];
   programsError?: string;
+  preferences: StoredPreferences;
+  preferencesError?: string;
 }
 
 export type LibraryAction =
@@ -35,6 +38,7 @@ export type LibraryAction =
   | { type: 'pipelineUpdated'; pipeline: Pipeline }
   | { type: 'pipelineRemoved'; id: string }
   | { type: 'settingsSaved'; settings: Settings }
+  | { type: 'preferencesSaved'; preferences: StoredPreferences }
   | { type: 'programsSaved'; programs: Program[]; approvals: string[] };
 
 export interface LibraryOptions {
@@ -77,4 +81,8 @@ export interface Library {
   authorize(options: CommandOptions): Promise<AuthorizedProgram>;
   pendingCommands(pipelineId: string): Promise<PendingCommand[]>;
   approve(hashes: readonly string[]): Promise<void>;
+  preferences(): Preferences;
+  changePreferences(change: Partial<Preferences>): Promise<void>;
+  windowSize(): WindowSize | undefined;
+  saveWindowSize(size: WindowSize): Promise<void>;
 }

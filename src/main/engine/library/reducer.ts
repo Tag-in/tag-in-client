@@ -24,5 +24,9 @@ export function reduce(state: LibraryState, action: LibraryAction): LibraryState
     return { ...state, programs: action.programs, approvals: action.approvals };
   }
 
+  if (action.type === 'preferencesSaved') {
+    return { ...state, preferences: action.preferences };
+  }
+
   return { ...state, settings: action.settings };
 }

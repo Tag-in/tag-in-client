@@ -3,6 +3,7 @@ import { assertAllowed } from '../path-check/index.ts';
 import { isInterpreter, type Program } from '../program/index.ts';
 import { assertDirectory } from '../safe-fs/index.ts';
 import { commandState } from './commands.ts';
+import { resolvePreferences } from './preferences.ts';
 import type { Entry, LibraryState } from './types.ts';
 
 async function isUsable(folder: string, allowedFolders: string[]): Promise<boolean> {
@@ -73,5 +74,7 @@ export async function buildSnapshot(
     allowedFolders: state.settings.allowedFolders,
     settingsError: state.settingsError,
     programsError: state.programsError,
+    preferences: resolvePreferences(state.preferences),
+    preferencesError: state.preferencesError,
   };
 }

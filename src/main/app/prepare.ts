@@ -3,9 +3,8 @@ import { z } from 'zod';
 import { APP_INFO_CHANNEL } from '../../shared/ipc/index.ts';
 import { readAppInfo } from './info.ts';
 import { handle } from './ipc.ts';
-import { registerLibrary } from './library-ipc.ts';
+import { registerLibrary, type Registered } from './library-ipc.ts';
 import { setAppMenu } from './menu.ts';
-import type { Monitoring } from './monitoring.ts';
 import { serveRenderer } from './protocol.ts';
 
 function blockNavigation(): void {
@@ -16,7 +15,7 @@ function blockNavigation(): void {
   });
 }
 
-export async function prepareApp(): Promise<Monitoring> {
+export async function prepareApp(): Promise<Registered> {
   blockNavigation();
   setAppMenu();
   serveRenderer();

@@ -57,10 +57,12 @@ Electron 프로세스 구성, 보안 설정, 화면, 트레이, 저장소, 패�
 - 종료할 때 감시와 작업 로그는 창이 모두 닫힌 뒤(`will-quit`)에 정리한다. `before-quit`에서 정리하면 저장 확인에서 종료를 취소해도 감시가 멈춘다. 정리한 뒤에는 `app.exit()`로 끝낸다. 창이 닫힌 뒤 다시 부른 `app.quit()`은 앱을 끝내지 못한다.
 - 트레이 아이콘은 `src/main/app/assets/`에 있다. macOS는 template 이미지를 쓴다.
 - 편집 중 저장하지 않은 내용이 있으면 닫기 전에 확인한다.
-- 자동 시작은 `app.setLoginItemSettings`를 쓴다. 중복 실행은 `requestSingleInstanceLock`으로 막는다.
+- 자동 시작은 `app.setLoginItemSettings`를 쓴다. 값은 OS에만 두고 따로 저장하지 않는다. 패키징하지 않은 앱은 Electron 실행 파일이 등록되므로 설정 화면에서 끈 채로 막는다. 중복 실행은 `requestSingleInstanceLock`으로 막는다.
 
 **저장소**
-- `userData` 아래에 `pipelines/*.json`, `settings.json`, `programs.json`, `logs.db`를 둔다.
+- `userData` 아래에 `pipelines/*.json`, `settings.json`, `programs.json`, `preferences.json`, `logs.db`를 둔다.
+- 화면 설정은 `preferences.json`에 `{ schemaVersion: 1, theme, window: { rememberSize, startView, size } }`로 저장한다. 값은 모두 생략할 수 있다. 읽지 못하면 기본값으로 켜고 덮어쓰지 않는다.
+- 테마는 메인이 `nativeTheme.themeSource`에 적용하고, 화면은 `prefers-color-scheme`을 따라 `.dark`를 붙인다.
 - `settings.json`은 `{ schemaVersion: 1, allowedFolders, enabledPipelines }`다. 모르는 필드는 거부한다.
 - 두 파일 모두 옆의 `.tmp` 파일에 쓰고 `fsync`한 뒤 이름을 바꾼다. 읽지 못하는 파일은 덮어쓰지 않고 화면에 알린다.
 - 파이프라인 삭제는 파일을 휴지통으로 보낸다.

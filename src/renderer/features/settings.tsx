@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
 import { FilePlus2, FolderPlus, TriangleAlert, X } from 'lucide-react';
-import type { AppInfo, Snapshot } from '../../shared/ipc/index.ts';
+import type { Snapshot } from '../../shared/ipc/index.ts';
 import { PageHeader } from '@/components/page-header';
 import { PathText } from '@/components/path-text';
 import { Button } from '@/components/ui/button';
+import { InfoSettings } from './settings-info.tsx';
+import { StartSettings, ThemeSettings } from './settings-preferences.tsx';
 
 interface Props {
   snapshot: Snapshot;
@@ -11,27 +12,26 @@ interface Props {
 }
 
 export function Settings({ snapshot, run }: Props) {
-  const { allowedFolders, programs, programsError } = snapshot;
-  const [info, setInfo] = useState<AppInfo>();
-
-  useEffect(() => {
-    window.tagIn.appInfo().then(setInfo, console.error);
-  }, []);
+  const { allowedFolders, preferences, programs, programsError } = snapshot;
 
   return (
     <section className="flex flex-col">
-      <PageHeader title="설정">
+      <PageHeader title="설정" />
+
+      <ThemeSettings preferences={preferences} run={run} />
+      <StartSettings preferences={preferences} run={run} />
+
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+        <div>
+          <h2>허용 폴더</h2>
+          <p className="text-muted-foreground">
+            파이프라인은 여기에 등록한 폴더와 그 하위 폴더의 파일만 다룹니다.
+          </p>
+        </div>
         <Button onClick={() => run(() => window.tagIn.addFolder())}>
           <FolderPlus aria-hidden className="size-4" />
           폴더 추가
         </Button>
-      </PageHeader>
-
-      <div className="border-b border-border px-4 py-3">
-        <h2>허용 폴더</h2>
-        <p className="text-muted-foreground">
-          파이프라인은 여기에 등록한 폴더와 그 하위 폴더의 파일만 다룹니다.
-        </p>
       </div>
 
       {allowedFolders.length === 0 && (
@@ -115,11 +115,7 @@ export function Settings({ snapshot, run }: Props) {
         ))}
       </ul>
 
-      {info !== undefined && (
-        <p className="px-4 py-2 text-xs text-muted-foreground">
-          Electron {info.electronVersion} · Node.js {info.nodeVersion} · SQLite {info.sqliteVersion}
-        </p>
-      )}
+      <InfoSettings run={run} />
     </section>
   );
 }

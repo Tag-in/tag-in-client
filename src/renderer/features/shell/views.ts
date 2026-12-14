@@ -5,8 +5,9 @@ import {
   Workflow,
   type LucideIcon,
 } from 'lucide-react';
+import type { StartView } from '../../../shared/ipc/index.ts';
 
-export type View = 'dashboard' | 'pipelines' | 'history' | 'settings';
+export type View = StartView;
 
 interface Group {
   label: string;

@@ -1,8 +1,13 @@
 export * from './channels.ts';
+export { START_VIEWS, THEME_MODES } from './types.ts';
 export type {
   Activity,
   AppInfo,
   FilePreview,
+  LoginItem,
+  Preferences,
+  StartView,
+  ThemeMode,
   PipelineSummary,
   PreviewResult,
   PreviewStep,

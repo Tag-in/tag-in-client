@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, nativeTheme, shell } from 'electron';
 import { z } from 'zod';
 import {
   FOLDER_ADD_CHANNEL,
@@ -14,11 +14,16 @@ import {
   PIPELINE_SAVE_CHANNEL,
   PROGRAM_ADD_CHANNEL,
   PROGRAM_REMOVE_CHANNEL,
+  LOGIN_ITEM_CHANNEL,
+  LOGIN_ITEM_SET_CHANNEL,
+  PREFERENCES_CHANGE_CHANNEL,
   SNAPSHOT_CHANGED_CHANNEL,
   SNAPSHOT_CHANNEL,
+  START_VIEWS,
+  THEME_MODES,
   type Snapshot,
 } from '../../shared/ipc/index.ts';
-import { openLibrary } from '../engine/library/index.ts';
+import { openLibrary, type Library } from '../engine/library/index.ts';
 import { assertAllowed, realpathNative } from '../engine/path-check/index.ts';
 import { parsePipeline } from '../engine/pipeline/index.ts';
 import { listSources, previewPipeline } from '../engine/preview/index.ts';
@@ -34,6 +39,7 @@ import {
   confirmWatchFolder,
 } from './dialogs.ts';
 import { handle } from './ipc.ts';
+import { readLoginItem, setLoginItem } from './login-item.ts';
 import { openMonitoring, type Monitoring } from './monitoring.ts';
 import { registerRuns } from './run-ipc.ts';
 
@@ -45,13 +51,26 @@ const PIPELINE = z.record(z.string(), z.unknown());
 
 const PREVIEW_LIMIT = 100;
 
+const PREFERENCES = z
+  .strictObject({
+    theme: z.enum(THEME_MODES),
+    startView: z.enum(START_VIEWS),
+    rememberWindowSize: z.boolean(),
+  })
+  .partial();
+
+export interface Registered {
+  monitoring: Monitoring;
+  library: Library;
+}
+
 function broadcast(snapshot: Snapshot): void {
   for (const window of BrowserWindow.getAllWindows()) {
     window.webContents.send(SNAPSHOT_CHANGED_CHANNEL, snapshot);
   }
 }
 
-export async function registerLibrary(): Promise<Monitoring> {
+export async function registerLibrary(): Promise<Registered> {
   const dataDir = app.getPath('userData');
   const monitoring = await openMonitoring(dataDir);
   const library = await openLibrary({
@@ -66,6 +85,8 @@ export async function registerLibrary(): Promise<Monitoring> {
 
   const pickedFolders = new Set<string>();
 
+  nativeTheme.themeSource = library.preferences().theme;
+
   monitoring.start(library);
   registerRuns(library, monitoring);
 
@@ -74,6 +95,30 @@ export async function registerLibrary(): Promise<Monitoring> {
 
     return library.snapshot();
   });
+
+  async function rememberCurrentSize(): Promise<void> {
+    const [window] = BrowserWindow.getAllWindows();
+
+    if (window !== undefined) {
+      const { width, height } = window.getNormalBounds();
+
+      await library.saveWindowSize({ width, height });
+    }
+  }
+
+  handle(ipcMain, PREFERENCES_CHANGE_CHANNEL, z.tuple([PREFERENCES]), async (change) => {
+    await library.changePreferences(change);
+
+    nativeTheme.themeSource = library.preferences().theme;
+
+    if (change.rememberWindowSize === true) {
+      await rememberCurrentSize();
+    }
+  });
+
+  handle(ipcMain, LOGIN_ITEM_CHANNEL, z.tuple([]), readLoginItem);
+
+  handle(ipcMain, LOGIN_ITEM_SET_CHANNEL, z.tuple([z.boolean()]), setLoginItem);
 
   async function allowWatchFolder(folder: string): Promise<boolean> {
     const { allowedFolders } = await library.active();
@@ -245,5 +290,5 @@ export async function registerLibrary(): Promise<Monitoring> {
     await monitoring.sync();
   });
 
-  return monitoring;
+  return { monitoring, library };
 }

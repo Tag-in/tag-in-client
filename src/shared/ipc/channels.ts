@@ -53,3 +53,9 @@ export const RUN_REVEAL_CHANNEL = 'runs:reveal';
 export const PROGRAM_ADD_CHANNEL = 'programs:add';
 
 export const PROGRAM_REMOVE_CHANNEL = 'programs:remove';
+
+export const PREFERENCES_CHANGE_CHANNEL = 'preferences:change';
+
+export const LOGIN_ITEM_CHANNEL = 'login-item:read';
+
+export const LOGIN_ITEM_SET_CHANNEL = 'login-item:set';
