@@ -54,6 +54,13 @@ export function JsonDialog({ target, title, description, onClose, onSaved }: Pro
   useEffect(load, []);
 
   useEffect(() => {
+    if (isLoaded) {
+      area.current?.focus();
+      area.current?.setSelectionRange(0, 0);
+    }
+  }, [isLoaded]);
+
+  useEffect(() => {
     if (!isChanged) {
       return;
     }
