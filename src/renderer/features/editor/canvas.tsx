@@ -27,11 +27,12 @@ interface Props {
   onChange: (update: (current: Pipeline) => Pipeline, group?: unknown) => void;
   onGroupEnd: () => void;
   onRefuse: (reason: string) => void;
+  onOpen: () => void;
   onReady: (instance: ReactFlowInstance<StepNode>) => void;
 }
 
 export function Canvas(props: Props) {
-  const { pipeline, selected, onSelect, onChange, onGroupEnd, onRefuse, onReady } = props;
+  const { pipeline, selected, onSelect, onChange, onGroupEnd, onRefuse, onOpen, onReady } = props;
   const [sizes, setSizes] = useState<Record<string, Size>>({});
   const [selectedEdge, setSelectedEdge] = useState<string>();
 
@@ -146,9 +147,11 @@ export function Canvas(props: Props) {
       onDelete={remove}
       onEdgesChange={changeEdges}
       onInit={onReady}
+      onNodeClick={onOpen}
       onNodesChange={changeNodes}
       onPaneClick={() => onSelect(undefined)}
       proOptions={{ hideAttribution: true }}
+      selectNodesOnDrag={false}
     >
       <Background />
       <Controls showInteractive={false} />

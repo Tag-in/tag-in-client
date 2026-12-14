@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactFlowInstance } from '@xyflow/react';
-import { ArrowLeft, PanelRight, Play, Plus, Redo2, Save, TriangleAlert, Undo2 } from 'lucide-react';
+import { ArrowLeft, Play, Plus, Redo2, Save, TriangleAlert, Undo2 } from 'lucide-react';
 import type { PipelineSummary, PreviewResult, ProgramSummary } from '../../../shared/ipc/index.ts';
 import { NODE_TYPES, parsePipeline, type Pipeline } from '../../../shared/pipeline/index.ts';
+import { AddNodeDialog } from './add-node-dialog.tsx';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { errorMessage } from '@/lib/error';
 import { Canvas } from './canvas.tsx';
-import { addNode } from './draft.ts';
+import { addNode, removeNode } from './draft.ts';
 import type { StepNode } from './flow-node.tsx';
 import { endGroup, record, redo, startHistory, undo, type History } from './history.ts';
-import { NODE_ICONS } from './node-style.ts';
+import { NodeInspector } from './node-inspector.tsx';
 import { OptionPanel } from './option-panel.tsx';
 import { PreviewPanel } from './preview-panel.tsx';
 import { commandOf, shortcutLabels } from './shortcuts.ts';
@@ -69,13 +70,36 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
   const [selected, setSelected] = useState<string>();
   const [refusal, setRefusal] = useState<string>();
   const [preview, setPreview] = useState<PreviewResult>();
-  const [isPanelOpen, setPanelOpen] = useState(window.innerWidth >= NARROW_WIDTH);
+  const [isNarrow, setNarrow] = useState(window.innerWidth < NARROW_WIDTH);
+  const [shownId, setShownId] = useState<string>();
+  const [dismissedId, setDismissedId] = useState<string>();
+  const [isAdding, setAdding] = useState(false);
+  const addedId = useRef<string>(undefined);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const canvasBox = useRef<HTMLDivElement>(null);
   const flow = useRef<ReactFlowInstance<StepNode>>(null);
 
   const draft = history?.present;
   const problem = draft && problemOf(draft);
   const missingProgram = draft && missingProgramOf(draft, programs);
   const isDirty = JSON.stringify(draft) !== JSON.stringify(saved);
+  const node = draft?.nodes.find((candidate) => candidate.id === selected);
+  const nodeId = node?.id;
+  const isInspecting = nodeId !== undefined && !(isNarrow && dismissedId === nodeId);
+
+  if (nodeId !== undefined && nodeId !== shownId) {
+    setShownId(nodeId);
+  }
+
+  useEffect(() => {
+    if (nodeId === undefined || isNarrow) {
+      return;
+    }
+
+    const timer = setTimeout(() => reveal(nodeId), 220);
+
+    return () => clearTimeout(timer);
+  }, [nodeId, isNarrow]);
 
   useEffect(() => {
     run(async () => {
@@ -88,7 +112,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
 
   useEffect(() => {
     const narrow = window.matchMedia(`(width < ${NARROW_WIDTH}px)`);
-    const follow = (event: MediaQueryListEvent) => setPanelOpen(!event.matches);
+    const follow = (event: MediaQueryListEvent) => setNarrow(event.matches);
 
     narrow.addEventListener('change', follow);
 
@@ -159,6 +183,59 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
     travel((current) => record(current, update(current.present), group));
   }
 
+  function reveal(id: string): void {
+    const instance = flow.current;
+    const target = instance?.getNode(id);
+    const box = canvasBox.current;
+
+    if (!instance || !target || !box) {
+      return;
+    }
+
+    const { x: left, y: top, zoom } = instance.getViewport();
+    const width = target.measured?.width ?? 0;
+    const overflow = (target.position.x + width) * zoom + left + 24 - box.clientWidth;
+
+    if (overflow > 0) {
+      instance.setViewport({ x: left - overflow, y: top, zoom }, { duration: 200 });
+    }
+  }
+
+  function focusNode(id?: string): void {
+    const element = canvasBox.current?.querySelector<HTMLElement>(
+      `.react-flow__node[data-id="${id}"]`,
+    );
+
+    element?.focus();
+  }
+
+  function deselect(): void {
+    if (isNarrow) {
+      setDismissedId(nodeId);
+    } else {
+      setSelected(undefined);
+    }
+  }
+
+  function remove(id: string): void {
+    change((current) => removeNode(current, id));
+    addButton.current?.focus();
+  }
+
+  function focusAdded(event: Event): void {
+    const id = addedId.current;
+    addedId.current = undefined;
+
+    if (id === undefined) {
+      return;
+    }
+
+    event.preventDefault();
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>('[data-node-heading]')?.focus();
+    });
+  }
+
   function closeGroup(): void {
     setHistory((current) => current && endGroup(current));
   }
@@ -169,7 +246,10 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
     change(() => added.pipeline);
     setRefusal(added.notice);
     setSelected(added.id);
-    requestAnimationFrame(() => flow.current?.fitView({ maxZoom: 1 }));
+    setDismissedId(undefined);
+    setAdding(false);
+    addedId.current = added.id;
+    setTimeout(() => flow.current?.fitView({ maxZoom: 1, duration: 200 }), 220);
   }
 
   function save(): void {
@@ -227,15 +307,6 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
             <Redo2 aria-hidden className="size-4" />
           </Button>
           <Button
-            aria-label="옵션 패널"
-            aria-pressed={isPanelOpen}
-            size="icon"
-            onClick={() => setPanelOpen(!isPanelOpen)}
-            variant="ghost"
-          >
-            <PanelRight aria-hidden className="size-4" />
-          </Button>
-          <Button
             disabled={problem !== undefined}
             onClick={() => run(async () => setPreview(await window.tagIn.previewPipeline(draft)))}
             variant="outline"
@@ -280,32 +351,29 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
       </div>
 
       <div className="flex min-h-0 flex-1">
-        <nav aria-label="노드 추가" className="w-32 shrink-0 border-r border-border p-2">
-          <p className="px-1 pb-1 text-xs text-muted-foreground">노드 추가</p>
-          {Object.entries(NODE_TYPES)
-            .filter(([, nodeType]) => !nodeType.trigger)
-            .map(([type, { label }]) => {
-              const Icon = NODE_ICONS[type];
-
-              return (
-                <Button
-                  key={type}
-                  className="w-full justify-start"
-                  onClick={() => add(type)}
-                  variant="ghost"
-                >
-                  <Icon aria-hidden className="size-4" />
-                  {label}
-                  <Plus aria-hidden className="ml-auto size-3 text-muted-foreground" />
-                </Button>
-              );
-            })}
-        </nav>
-
-        <div className="min-w-0 flex-1">
+        <div
+          ref={canvasBox}
+          className="relative min-w-0 flex-1"
+          onKeyDownCapture={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              setDismissedId(undefined);
+            }
+          }}
+        >
+          <div
+            aria-label="캔버스 도구"
+            className="absolute top-3 left-3 z-10 flex gap-1 rounded-xl bg-card p-1 shadow-sm ring-1 ring-foreground/10"
+            role="toolbar"
+          >
+            <Button onClick={() => setAdding(true)} ref={addButton} size="sm" variant="ghost">
+              <Plus aria-hidden />
+              노드 추가
+            </Button>
+          </div>
           <Canvas
             onChange={change}
             onGroupEnd={closeGroup}
+            onOpen={() => setDismissedId(undefined)}
             onReady={(instance) => {
               flow.current = instance;
             }}
@@ -316,18 +384,34 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
           />
         </div>
 
-        {isPanelOpen && (
-          <aside aria-label="옵션" className="w-64 shrink-0 overflow-y-auto border-l border-border">
-            <OptionPanel
-              onChange={change}
-              pipeline={draft}
-              programs={programs}
-              run={run}
-              selected={selected}
-            />
-          </aside>
-        )}
+        <NodeInspector
+          isNarrow={isNarrow}
+          isOpen={isInspecting}
+          onClose={deselect}
+          onReturnFocus={() => focusNode(shownId)}
+        >
+          <OptionPanel
+            nodeId={shownId}
+            onChange={change}
+            onClose={() => {
+              deselect();
+              focusNode(shownId);
+            }}
+            onRemove={remove}
+            pipeline={draft}
+            programs={programs}
+            run={run}
+          />
+        </NodeInspector>
       </div>
+
+      <AddNodeDialog
+        after={node && NODE_TYPES[node.type].label}
+        isOpen={isAdding}
+        onClose={() => setAdding(false)}
+        onCloseAutoFocus={focusAdded}
+        onPick={add}
+      />
 
       {preview !== undefined && (
         <PreviewPanel onClose={() => setPreview(undefined)} result={preview} />
