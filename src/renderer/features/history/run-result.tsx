@@ -31,21 +31,21 @@ export function RunResult({ runId, path, run }: Props) {
   }
 
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-border pb-3">
+    <div className="mb-3 flex flex-col gap-1 border-b border-border pb-3">
       <span className="text-xs text-muted-foreground">결과 위치</span>
-      <div className="min-w-0 flex-1 basis-48">
-        <PathText path={path} />
-      </div>
-      {platform !== undefined && (
-        <Button onClick={() => run(() => window.tagIn.revealRun(runId))} variant="outline">
-          <FolderOpen aria-hidden className="size-4" />
-          {fileManager}에서 보기
+      <PathText path={path} />
+      <div className="flex flex-wrap gap-2">
+        {platform !== undefined && (
+          <Button onClick={() => run(() => window.tagIn.revealRun(runId))} variant="outline">
+            <FolderOpen aria-hidden className="size-4" />
+            {fileManager}에서 보기
+          </Button>
+        )}
+        <Button onClick={copy} variant="outline">
+          <Copy aria-hidden className="size-4" />
+          <span aria-live="polite">{copiedPath === path ? '복사됨' : '경로 복사'}</span>
         </Button>
-      )}
-      <Button onClick={copy} variant="outline">
-        <Copy aria-hidden className="size-4" />
-        <span aria-live="polite">{copiedPath === path ? '복사됨' : '경로 복사'}</span>
-      </Button>
+      </div>
     </div>
   );
 }
