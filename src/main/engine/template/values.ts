@@ -1,6 +1,6 @@
 import { lstat } from 'node:fs/promises';
 import { parse } from 'node:path';
-import { kindOf } from './kind.ts';
+import { kindOf } from '../../../shared/template/index.ts';
 import type { TemplateValues } from './types.ts';
 
 function twoDigits(number: number): string {

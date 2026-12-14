@@ -1,4 +1,4 @@
-import { regexPattern, wildcardPattern } from './pattern.ts';
+import { regexPattern, wildcardPattern } from '../../../shared/condition/index.ts';
 import type { FileFacts, MatchRule, Rule } from './types.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;

@@ -21,9 +21,17 @@ export interface Pipeline {
 
 export type Check = (value: unknown) => boolean;
 
+export type InputKind = 'folder' | 'subfolder' | 'template' | 'rule';
+
+export interface OptionField {
+  label: string;
+  input: InputKind;
+  optional?: true;
+}
+
 export interface NodeType {
+  label: string;
   trigger?: true;
   outputs: readonly string[];
-  required: Record<string, Check>;
-  optional?: Record<string, Check>;
+  options: Record<string, OptionField>;
 }

@@ -67,16 +67,19 @@ src/
 | --- | --- |
 | `main/app` | Electron 진입점. 창, `app://` 화면 제공과 CSP, IPC 등록 함수, 폴더 선택·삭제 확인 대화상자 |
 | `shared/ipc` | IPC 채널 이름과 타입 |
+| `shared/pipeline` | 파이프라인 형식, 노드 정의, 검증. 편집기, 저장, 실행이 함께 쓴다 |
+| `shared/condition` | 조건 규칙의 형식과 검증 |
+| `shared/template` | 변수 이름, 템플릿 검증, 파일 종류 |
 | `preload` | `window.tagIn`에 기능별 함수 노출 |
-| `renderer` | React 화면. shadcn/ui 구성 요소는 `components/ui/` |
+| `renderer` | React 화면. 노드 편집기는 `features/editor/`, shadcn/ui 구성 요소는 `components/ui/` |
 | `main/cli` | 터미널 실행. 인자를 읽고 아래 도메인을 연결한다 |
-| `engine/pipeline` | 파이프라인 JSON 읽기와 검증 |
+| `engine/pipeline` | 파이프라인 JSON 읽기. `shared` 검증에 운영체제의 절대 경로 검사를 더한다 |
 | `engine/library` | 파이프라인 목록과 앱 설정. 읽기, 저장, reducer, 스냅샷 |
 | `engine/monitor` | 켜진 파이프라인의 감시 시작·중지, 앱 전체의 대기열, 파이프라인별 상태 |
 | `engine/path-check` | 허용 폴더 검사, 경로 비교 키 |
 | `engine/safe-fs` | 파일을 바꾸는 유일한 곳. 덮어쓰기 방지, 잠금 재시도 |
 | `engine/template` | `${name}` 같은 변수 치환 |
-| `engine/condition` | 조건 규칙의 검증과 평가 |
+| `engine/condition` | 조건 규칙의 평가 |
 | `engine/actions` | 이름 변경, 이동, 복사 |
 | `engine/watcher` | 폴더 감시, 완료 감지, 임시·시스템 파일 제외 |
 | `engine/trigger` | 감시 시작, 놓친 파일 처리, 결과 파일 거르기 |

@@ -129,3 +129,32 @@ test('설정 파일이 깨졌으면 덮어쓰지 않는다', async (context) => 
   await assert.rejects(library.addFolder(inbox), /설정 파일/);
   assert.equal(await readFile(settings, 'utf8'), '{');
 });
+
+test('저장은 고른 폴더만 받고 다시 열어도 남는다', async (context) => {
+  const { root, inbox, open } = await prepare(context);
+  const outbox = join(root, 'outbox');
+  const library = await open();
+
+  await mkdir(outbox);
+  await library.create('정리', inbox);
+
+  const [created] = (await library.snapshot()).pipelines;
+  const pipeline = await library.read(created.id);
+  const position = { x: 200, y: 0 };
+  const move = { id: 'move-1', type: 'move', options: { folder: outbox }, position };
+  const changed = {
+    ...pipeline,
+    nodes: [...pipeline.nodes, move],
+    edges: [{ from: 'watch', fromPort: 'out', to: 'move-1' }],
+  };
+
+  await assert.rejects(library.save(changed, new Set()), /고른 폴더가 아닙니다/);
+  await assert.rejects(library.save({ ...changed, edges: [] }, new Set([outbox])), /닿지 않는/);
+  await assert.rejects(library.save({ ...changed, id: 'other' }, new Set([outbox])), /없는/);
+  await library.save(changed, new Set([outbox]));
+
+  const reopened = await open();
+
+  assert.deepEqual(await reopened.read(created.id), changed);
+  await reopened.save(changed, new Set());
+});

@@ -1,2 +1,11 @@
 export * from './channels.ts';
-export type { Activity, AppInfo, PipelineSummary, Snapshot, TagInApi } from './types.ts';
+export type {
+  Activity,
+  AppInfo,
+  FilePreview,
+  PipelineSummary,
+  PreviewResult,
+  PreviewStep,
+  Snapshot,
+  TagInApi,
+} from './types.ts';

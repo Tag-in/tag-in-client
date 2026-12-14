@@ -78,7 +78,10 @@ export function createMonitor(options: MonitorOptions): Monitor {
 
   async function start(pipeline: Pipeline): Promise<void> {
     const { id, nodes } = pipeline;
-    const session: Session = { resumption: new AbortController() };
+    const session: Session = {
+      definition: JSON.stringify(pipeline),
+      resumption: new AbortController(),
+    };
     const folder = nodes.find((node) => node.type === 'watch')?.options.folder;
 
     function isCurrent(): boolean {
@@ -131,10 +134,12 @@ export function createMonitor(options: MonitorOptions): Monitor {
       serial(async () => {
         allowedDirs = folders;
 
-        const wanted = new Set(pipelines.map((pipeline) => pipeline.id));
-        const unwanted = [...sessions.keys()].filter((id) => !wanted.has(id));
+        const wanted = new Map(
+          pipelines.map((pipeline) => [pipeline.id, JSON.stringify(pipeline)]),
+        );
+        const stale = [...sessions].filter(([id, { definition }]) => wanted.get(id) !== definition);
 
-        await Promise.all(unwanted.map(pause));
+        await Promise.all(stale.map(([id]) => pause(id)));
 
         const added = pipelines.filter((pipeline) => !sessions.has(pipeline.id));
 

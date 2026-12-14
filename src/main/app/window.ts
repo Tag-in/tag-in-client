@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { BrowserWindow } from 'electron';
 import { APP_URL } from './app-url.ts';
+import { confirmDiscard } from './dialogs.ts';
 
 const PRELOAD = join(import.meta.dirname, '../../../dist/preload/preload.cjs');
 
@@ -23,6 +24,12 @@ export async function createWindow(options: WindowOptions = {}): Promise<Browser
       contextIsolation: true,
       sandbox: true,
     },
+  });
+
+  window.webContents.on('will-prevent-unload', (event) => {
+    if (confirmDiscard(window)) {
+      event.preventDefault();
+    }
   });
 
   await window.loadURL(url);

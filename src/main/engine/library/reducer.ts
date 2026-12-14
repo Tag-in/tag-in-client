@@ -5,6 +5,15 @@ export function reduce(state: LibraryState, action: LibraryAction): LibraryState
     return { ...state, entries: [...state.entries, action.entry] };
   }
 
+  if (action.type === 'pipelineUpdated') {
+    const { pipeline } = action;
+    const entries = state.entries.map((entry) => {
+      return entry.pipeline.id === pipeline.id ? { ...entry, pipeline } : entry;
+    });
+
+    return { ...state, entries };
+  }
+
   if (action.type === 'pipelineRemoved') {
     const entries = state.entries.filter((entry) => entry.pipeline.id !== action.id);
 

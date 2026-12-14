@@ -1,18 +1,22 @@
-import { isText, NODE_TYPES } from './node-types.ts';
+import { isText, NODE_TYPES, OPTION_CHECKS } from './node-types.ts';
 import type { NodeType, PipelineNode } from './types.ts';
 import { ensure, fields } from './validation.ts';
 
 function checkOptions(value: unknown, nodeType: NodeType, where: string): void {
-  const { required, optional = {} } = nodeType;
-  const allowedKeys = Object.keys({ ...required, ...optional });
+  const allowedKeys = Object.keys(nodeType.options);
   const options = fields(value, allowedKeys, `${where} options`);
 
-  for (const [key, check] of Object.entries(required)) {
-    ensure(check(options[key]), `${where}: options.${key} 값이 없거나 잘못됐습니다`);
-  }
+  for (const [key, field] of Object.entries(nodeType.options)) {
+    const check = OPTION_CHECKS[field.input];
 
-  for (const [key, check] of Object.entries(optional)) {
-    ensure(!(key in options) || check(options[key]), `${where}: options.${key} 값이 잘못됐습니다`);
+    if (field.optional) {
+      ensure(
+        !(key in options) || check(options[key]),
+        `${where}: options.${key} 값이 잘못됐습니다`,
+      );
+    } else {
+      ensure(check(options[key]), `${where}: options.${key} 값이 없거나 잘못됐습니다`);
+    }
   }
 }
 

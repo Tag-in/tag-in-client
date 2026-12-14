@@ -1,3 +1,21 @@
+import type { Pipeline } from '../pipeline/index.ts';
+
+export interface PreviewStep {
+  operation: string;
+  to: string;
+}
+
+export interface FilePreview {
+  source: string;
+  steps: PreviewStep[];
+  error?: string;
+}
+
+export interface PreviewResult {
+  total: number;
+  files: FilePreview[];
+}
+
 export interface AppInfo {
   platform: string;
   electronVersion: string;
@@ -35,6 +53,10 @@ export interface TagInApi {
   onSnapshot(listener: (snapshot: Snapshot) => void): void;
   createPipeline(name: string): Promise<void>;
   duplicatePipeline(id: string): Promise<void>;
+  readPipeline(id: string): Promise<Pipeline>;
+  savePipeline(pipeline: Pipeline): Promise<void>;
+  previewPipeline(pipeline: Pipeline): Promise<PreviewResult>;
+  chooseNodeFolder(): Promise<string | undefined>;
   removePipeline(id: string): Promise<void>;
   setPipelineEnabled(id: string, enabled: boolean): Promise<void>;
   addFolder(): Promise<void>;

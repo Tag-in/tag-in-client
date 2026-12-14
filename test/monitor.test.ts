@@ -130,3 +130,18 @@ test('앱 데이터 폴더는 감시하지 않는다', async (context) => {
 
   assert.match(monitor.activity('one').problem ?? '', /앱 데이터 폴더/);
 });
+
+test('켜진 파이프라인이 바뀌면 다시 감시하고, 새 감시 폴더의 기존 파일은 두고 새 파일만 처리한다', async (context) => {
+  const { root, input, first, second, monitor } = setup(context);
+  const other = join(root, 'other');
+
+  mkdirSync(other);
+  writeFileSync(join(other, 'old.txt'), 'old');
+  await monitor.sync([pipelineOf('one', input, first)], [root]);
+  await monitor.sync([pipelineOf('one', other, second)], [root]);
+  writeFileSync(join(other, 'new.txt'), 'new');
+  await until(() => existsSync(join(second, 'new.txt')));
+  await delay(3000);
+
+  assert.deepEqual(readdirSync(second), ['new.txt']);
+});
