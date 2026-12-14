@@ -6,6 +6,7 @@ export type {
   PipelineSummary,
   PreviewResult,
   PreviewStep,
+  ProgramSummary,
   QueuedJob,
   RunFilter,
   RunItem,

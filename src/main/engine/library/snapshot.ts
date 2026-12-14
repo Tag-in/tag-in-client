@@ -1,5 +1,6 @@
-import type { PipelineSummary, Snapshot } from '../../../shared/ipc/index.ts';
+import type { PipelineSummary, ProgramSummary, Snapshot } from '../../../shared/ipc/index.ts';
 import { assertAllowed } from '../path-check/index.ts';
+import { isInterpreter, type Program } from '../program/index.ts';
 import { assertDirectory } from '../safe-fs/index.ts';
 import type { Entry, LibraryState } from './types.ts';
 
@@ -42,10 +43,19 @@ export async function summarize(entry: Entry, state: LibraryState): Promise<Pipe
   };
 }
 
+export async function summarizePrograms(programs: readonly Program[]): Promise<ProgramSummary[]> {
+  const summaries = programs.map(async ({ id, name, path }) => {
+    return { id, name, path, isInterpreter: await isInterpreter(path) };
+  });
+  const listed = await Promise.all(summaries);
+
+  return listed.sort((first, second) => first.name.localeCompare(second.name, 'ko'));
+}
+
 export async function buildSnapshot(
   state: LibraryState,
   version: number,
-): Promise<Omit<Snapshot, 'queue'>> {
+): Promise<Omit<Snapshot, 'queue' | 'programs'>> {
   const summaries = state.entries.map((entry) => summarize(entry, state));
   const pipelines = await Promise.all(summaries);
 
@@ -57,5 +67,6 @@ export async function buildSnapshot(
     brokenFiles: state.brokenFiles,
     allowedFolders: state.settings.allowedFolders,
     settingsError: state.settingsError,
+    programsError: state.programsError,
   };
 }

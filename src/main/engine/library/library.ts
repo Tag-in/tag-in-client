@@ -2,10 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { folderOptions } from '../../../shared/pipeline/index.ts';
 import { parsePipeline, type Pipeline } from '../pipeline/index.ts';
+import type { Program } from '../program/index.ts';
 import { assertDirectory, writeAtomic } from '../safe-fs/index.ts';
 import { loadState } from './load.ts';
 import { reduce } from './reducer.ts';
-import { buildSnapshot, summarize } from './snapshot.ts';
+import { buildSnapshot, summarize, summarizePrograms } from './snapshot.ts';
 import type {
   ActivePipelines,
   Entry,
@@ -35,8 +36,9 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
   const { dataDir, trash, onChange, activityOf, queueOf, isPaused, monitorError } = options;
   const settingsPath = join(dataDir, 'settings.json');
   const pipelineFolder = join(dataDir, 'pipelines');
+  const programsPath = join(dataDir, 'programs.json');
 
-  let state = await loadState(settingsPath, pipelineFolder);
+  let state = await loadState(settingsPath, pipelineFolder, programsPath);
   const earlierFolders = new Map<string, string[]>();
   let version = 0;
   let tail: Promise<unknown> = Promise.resolve();
@@ -66,8 +68,9 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
     const queue = queueOf?.() ?? [];
 
     const paused = isPaused?.() ?? false;
+    const programs = await summarizePrograms(state.programs);
 
-    return { ...snapshot, pipelines, queue, paused, monitorError };
+    return { ...snapshot, pipelines, programs, queue, paused, monitorError };
   }
 
   async function active(): Promise<ActivePipelines> {
@@ -141,6 +144,16 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
     await writeAtomic(settingsPath, toText(settings));
 
     dispatch({ type: 'settingsSaved', settings });
+  }
+
+  async function savePrograms(programs: Program[]): Promise<void> {
+    if (state.programsError !== undefined) {
+      throw new Error(`프로그램 목록을 읽지 못해 바꿀 수 없습니다: ${state.programsError}`);
+    }
+
+    await writeAtomic(programsPath, toText({ schemaVersion: 1, programs }));
+
+    dispatch({ type: 'programsSaved', programs });
   }
 
   async function savePipeline(pipeline: Pipeline): Promise<void> {
@@ -265,5 +278,21 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
       }),
 
     stoppedByRemoving: (folder) => serial(() => stoppedByRemoving(folder)),
+
+    addProgram: (inspected) =>
+      command(async () => {
+        const same = state.programs.find((program) => program.path === inspected.path);
+        const others = state.programs.filter((program) => program !== same);
+        const id = same?.id ?? randomUUID();
+
+        await savePrograms([...others, { ...inspected, id }]);
+      }),
+
+    removeProgram: (id) =>
+      command(async () => {
+        const remaining = state.programs.filter((program) => program.id !== id);
+
+        await savePrograms(remaining);
+      }),
   };
 }

@@ -10,6 +10,20 @@ export async function chooseFolder(title: string): Promise<string | undefined> {
   return canceled ? undefined : filePaths[0];
 }
 
+export async function chooseProgram(): Promise<string | undefined> {
+  const isWindows = process.platform === 'win32';
+  const options: OpenDialogOptions = {
+    title: '등록할 실행 파일 선택',
+    properties: ['openFile', 'treatPackageAsDirectory', 'noResolveAliases'],
+    filters: isWindows ? [{ name: '실행 파일', extensions: ['exe'] }] : [],
+  };
+  const parent = BrowserWindow.getFocusedWindow();
+  const opened = parent ? dialog.showOpenDialog(parent, options) : dialog.showOpenDialog(options);
+  const { canceled, filePaths } = await opened;
+
+  return canceled ? undefined : filePaths[0];
+}
+
 export async function chooseRunTargets(kind: RunTarget): Promise<string[]> {
   const isFile = kind === 'file';
   const title = isFile ? '실행할 파일 선택' : '실행할 폴더 선택';
@@ -99,6 +113,19 @@ export async function confirmUndo(count: number): Promise<boolean> {
     detail:
       '옮기거나 이름을 바꾼 파일은 원래 자리로 돌리고, 복사본은 휴지통으로 보냅니다. 휴지통에 버린 파일은 직접 복원해야 합니다.',
     buttons: ['취소', `실행 ${count}개 되돌리기`],
+    defaultId: 0,
+    cancelId: 0,
+  });
+
+  return response === 1;
+}
+
+export async function confirmInterpreter(path: string): Promise<boolean> {
+  const { response } = await dialog.showMessageBox({
+    type: 'warning',
+    message: '셸이나 인터프리터를 등록할까요?',
+    detail: `인자로 받은 내용을 코드로 실행할 수 있습니다. 파일 이름이나 잘못 만든 인자만으로도 컴퓨터의 파일이 지워지거나 바뀔 수 있습니다.\n\n${path}`,
+    buttons: ['취소', '위험을 알고 등록'],
     defaultId: 0,
     cancelId: 0,
   });

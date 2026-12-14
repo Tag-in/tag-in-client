@@ -74,7 +74,8 @@ src/
 | `renderer` | React 화면. 노드 편집기는 `features/editor/`, 실행 기록은 `features/history/`, shadcn/ui 구성 요소는 `components/ui/` |
 | `main/cli` | 터미널 실행. 인자를 읽고 아래 도메인을 연결한다 |
 | `engine/pipeline` | 파이프라인 JSON 읽기. `shared` 검증에 운영체제의 절대 경로 검사를 더한다 |
-| `engine/library` | 파이프라인 목록과 앱 설정. 읽기, 저장, reducer, 스냅샷 |
+| `engine/library` | 파이프라인 목록, 앱 설정, 등록 프로그램 목록. 읽기, 저장, reducer, 스냅샷 |
+| `engine/program` | 등록할 실행 파일 검사, 해시, 셸·인터프리터 판별 |
 | `engine/monitor` | 켜진 파이프라인의 감시 시작·중지, 앱 전체의 대기열, 파이프라인별 상태, 실행·재시도·되돌리기의 순서, 실행 기록 조회 |
 | `engine/path-check` | 허용 폴더 검사, 경로 비교 키 |
 | `engine/safe-fs` | 파일을 바꾸는 유일한 곳. 덮어쓰기 방지, 잠금 재시도 |
