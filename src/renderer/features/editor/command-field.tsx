@@ -21,25 +21,18 @@ export function ProgramField({ label, programs, value, onChange }: ProgramFieldP
 
   return (
     <div className="flex flex-col gap-1">
-      <label className="flex flex-col gap-1">
-        {label}
-        <Select
-          onChange={(event) => {
-            const { value: id } = event.target;
-
-            onChange(id === '' ? undefined : id);
-          }}
-          value={typeof value === 'string' ? value : ''}
-        >
-          <option value="">고르지 않음</option>
-          {isMissing && <option value={value}>등록 해제된 프로그램</option>}
-          {programs.map((program) => (
-            <option key={program.id} value={program.id}>
-              {program.name}
-            </option>
-          ))}
-        </Select>
-      </label>
+      <span className="font-medium">{label}</span>
+      <Select
+        aria-label={label}
+        className="w-full"
+        onValueChange={(id) => onChange(id === '' ? undefined : id)}
+        options={[
+          { value: '', label: '고르지 않음' },
+          ...(isMissing ? [{ value, label: '등록 해제된 프로그램' }] : []),
+          ...programs.map((program) => ({ value: program.id, label: program.name })),
+        ]}
+        value={typeof value === 'string' ? value : ''}
+      />
 
       {selected !== undefined && <PathText path={selected.path} />}
       {selected?.isInterpreter === true && (

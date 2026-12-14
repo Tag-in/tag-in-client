@@ -78,36 +78,31 @@ export function RunFilterBar({ values, pipelines, onChange }: Props) {
 
       <Select
         aria-label="상태"
-        onChange={(event) => change({ status: event.target.value as FilterValues['status'] })}
+        onValueChange={(status) => change({ status: status as FilterValues['status'] })}
+        options={[
+          { value: '', label: '모든 상태' },
+          ...RUN_STATUSES.map((status) => ({ value: status, label: STATUSES[status].label })),
+        ]}
         value={values.status}
-      >
-        <option value="">모든 상태</option>
-        {RUN_STATUSES.map((status) => (
-          <option key={status} value={status}>
-            {STATUSES[status].label}
-          </option>
-        ))}
-      </Select>
+      />
 
       <Select
         aria-label="파이프라인"
         className="max-w-48"
-        onChange={(event) => change({ pipelineId: event.target.value })}
+        onValueChange={(pipelineId) => change({ pipelineId })}
+        options={[
+          { value: '', label: '모든 파이프라인' },
+          ...pipelines.map(({ id, name }) => ({ value: id, label: name })),
+        ]}
         value={values.pipelineId}
-      >
-        <option value="">모든 파이프라인</option>
-        {pipelines.map(({ id, name }) => (
-          <option key={id} value={id}>
-            {name}
-          </option>
-        ))}
-      </Select>
+      />
 
       <div className="flex items-center gap-1">
         <Input
           aria-label="시작일"
           max={values.to || '9999-12-31'}
           onChange={(event) => change({ from: event.target.value })}
+          className="w-auto"
           type="date"
           value={values.from}
         />
@@ -119,6 +114,7 @@ export function RunFilterBar({ values, pipelines, onChange }: Props) {
           max="9999-12-31"
           min={values.from}
           onChange={(event) => change({ to: event.target.value })}
+          className="w-auto"
           type="date"
           value={values.to}
         />

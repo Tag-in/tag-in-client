@@ -2,21 +2,19 @@
 
 화면이나 컴포넌트를 만들거나 바꿀 때 읽는다. 화면별 기능은 [앱 기반](spec/app-shell.md)과 각 기능 문서를 따른다.
 
-## 방향
 
-- **무채색 도구 화면**: 검정·흰색·회색만 쓰고, 색은 상태 표시에만 쓴다.
-- 장식보다 정보가 먼저인 촘촘한 데스크톱 도구로 만든다. 글로우와 그라데이션은 쓰지 않는다.
-- 라이트·다크를 모두 지원하고 OS 설정을 따른다.
+- 레퍼런스는 [Studio Admin](https://studio-admin.arhamkhnz.com/dashboard/default)([저장소](https://github.com/arhamkhnz/next-shadcn-admin-dashboard), MIT) 하나다. 셸, 색, 간격, 카드는 이 레퍼런스를 따르고, 아래 규칙과 다르면 레퍼런스가 우선이다.
+- 무채색 바탕에 색은 상태 표시에만 쓴다.
+- 라이트·다크를 모두 지원한다. 기본은 OS 설정이고 상단 바에서 바꾼다.
 - UI 기반은 Tailwind CSS 4 + shadcn/ui.
 
 ## 화면 배치
 
-레퍼런스는 [Efferd Dashboard 15](https://efferd.com/view/dashboard-15)다. 배치만 참고하고 코드는 가져오지 않는다.
-
-- 위에 전체 폭의 상단 바(앱 이름 / 현재 화면), 왼쪽에 그룹 제목이 있는 사이드바를 둔다.
-- 본문 첫 줄은 화면 제목과 그 화면의 주 동작이다(`PageHeader`).
-- 섹션은 둥근 카드로 띄우지 않고 1px `border` 선으로 나눠 폭을 꽉 채운다.
+- 왼쪽에 그룹 제목이 있는 접을 수 있는 사이드바를 둔다. 맨 위에 앱 이름과 "새 파이프라인", 맨 아래에 감시 상태와 일시정지를 둔다.
+- 본문 위의 상단 바에는 사이드바 버튼, 검색(Ctrl/Cmd+J), 테마 버튼을 둔다.
+- 대시보드는 지표 카드, 차트 카드, 목록 카드의 그리드다. 파이프라인은 카드 그리드다. 실행 기록과 설정은 표와 목록이다.
 - 공통 컴포넌트는 [`src/renderer/components`](../src/renderer/components)의 shadcn/ui 형태를 쓴다.
+- 레퍼런스에서 옮긴 코드의 라이선스는 [제삼자 고지](third-party.md)에 적는다.
 
 ## 작업 순서: 21st 예제를 먼저 본다
 
@@ -42,12 +40,10 @@
 | 실행 기록 | `activity log table with status` | 대기열, 진행률, 실패한 단계와 원인, 되돌리기·재시도 |
 | 설정 | `settings page with sidebar` | 허용 폴더, 등록 프로그램, 권한 문제 |
 
-## 색
 
-값은 [`src/renderer/styles.css`](../src/renderer/styles.css)가 기준이다. 라이트·다크는 OS 설정을 따른다.
+값은 [`src/renderer/styles.css`](../src/renderer/styles.css)가 기준이다.
 
-- shadcn/ui의 neutral 색을 바탕으로 한다. 주 색은 라이트에서 검정, 다크에서 밝은 회색이다.
-- `muted-foreground`는 `muted` 바탕에서도 대비가 4.5:1이 되도록 neutral보다 진하게, `input`은 바탕과 3:1 이상 구분되게 정했다.
+- 레퍼런스의 neutral 테마를 쓴다. 주 색은 라이트에서 검정, 다크에서 밝은 회색이다.
 - `success`, `warning`, `info`, `destructive`만 유채색이다.
 
 **사용 규칙**
@@ -69,12 +65,9 @@
 
 노드 종류(트리거·조건·액션·명령)는 아이콘과 이름으로 구분한다. 색은 선택과 실행 상태에만 쓴다.
 
-## 글꼴과 간격
 
-- 본문은 Pretendard, 경로·인자·로그는 Geist Mono(한글은 Pretendard로 이어진다). 둘 다 앱에 포함한다.
-- 굵은 글씨를 쓰지 않는다. 모든 글자는 Light(300)이고, 위계는 크기와 색으로 만든다.
-- 본문 13px(`text-sm`), 보조 글자 11px(`text-xs`), 화면 제목 18px(`text-lg`). 11px보다 작게 쓰지 않는다.
-- 간격은 4px 단위. 목록과 표의 행은 36px, 버튼과 입력란은 32px이 기본이다.
+- 본문은 Geist(한글은 Pretendard로 이어진다), 경로·인자·로그는 Geist Mono. 모두 앱에 포함한다.
+- 굵기, 크기, 모서리, 간격은 shadcn 컴포넌트와 Tailwind의 기본값을 쓴다.
 - 긴 경로는 가운데를 줄여 파일 이름이 보이게 하고, 전체 경로를 확인하고 복사할 수 있게 한다.
 
 ## 동작

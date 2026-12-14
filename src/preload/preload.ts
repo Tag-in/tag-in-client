@@ -20,6 +20,8 @@ import {
   RUN_FILES_CHANNEL,
   RUN_LIST_CHANNEL,
   RUN_RETRY_CHANNEL,
+  RUN_STATS_CHANNEL,
+  MONITOR_PAUSE_CHANNEL,
   RUN_STEPS_CHANNEL,
   RUN_UNDO_CHANNEL,
   RUN_REVEAL_CHANNEL,
@@ -46,6 +48,8 @@ const api: TagInApi = {
   removeProgram: (id) => ipcRenderer.invoke(PROGRAM_REMOVE_CHANNEL, id),
   listRuns: (limit, filter) => ipcRenderer.invoke(RUN_LIST_CHANNEL, limit, filter),
   runSteps: (runId) => ipcRenderer.invoke(RUN_STEPS_CHANNEL, runId),
+  runStats: (days) => ipcRenderer.invoke(RUN_STATS_CHANNEL, days),
+  setPaused: (paused) => ipcRenderer.invoke(MONITOR_PAUSE_CHANNEL, paused),
   runFiles: (pipelineId, files) => {
     const paths = files.map((file) => webUtils.getPathForFile(file));
 

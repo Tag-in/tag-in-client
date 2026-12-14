@@ -30,7 +30,7 @@ async function checkScreen(): Promise<void> {
     window,
     `new Promise((resolve) => {
       const read = () => {
-        const state = document.querySelector('[data-testid="empty-pipelines"]');
+        const state = document.querySelector('[data-testid="dashboard"]');
         state ? resolve(true) : requestAnimationFrame(read);
       };
       read();

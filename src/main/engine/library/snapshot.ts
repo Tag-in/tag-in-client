@@ -39,6 +39,7 @@ export async function summarize(entry: Entry, state: LibraryState): Promise<Pipe
     name,
     watchFolder: String(watch?.options.folder ?? ''),
     enabled: enabledPipelines.includes(id),
+    nodeTypes: nodes.map((node) => node.type),
     missingFolders,
   };
 }

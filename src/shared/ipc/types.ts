@@ -36,6 +36,7 @@ export interface PipelineSummary {
   name: string;
   watchFolder: string;
   enabled: boolean;
+  nodeTypes: string[];
   missingFolders: string[];
   activity?: Activity;
 }
@@ -65,6 +66,21 @@ export interface RunFilter {
   since?: string;
   until?: string;
 }
+
+export type StatusCounts = Record<RunItem['status'], number>;
+
+export interface RunStats {
+  current: StatusCounts;
+  previous: StatusCounts;
+  bytes: number;
+  daily: (StatusCounts & { day: string })[];
+  hours: number[];
+  pipelines: (StatusCounts & { pipelineId: string })[];
+  extensions: { name: string; count: number }[];
+  operations: { operation: string; count: number }[];
+}
+
+export type StatsDays = 7 | 30 | 90;
 
 export interface StepItem {
   id: number;
@@ -121,6 +137,8 @@ export interface TagInApi {
   removeProgram(id: string): Promise<void>;
   listRuns(limit: number, filter: RunFilter): Promise<RunItem[]>;
   runSteps(runId: number): Promise<StepItem[]>;
+  runStats(days: StatsDays): Promise<RunStats>;
+  setPaused(paused: boolean): Promise<void>;
   runFiles(pipelineId: string, files: File[]): Promise<void>;
   chooseAndRun(pipelineId: string, kind: RunTarget): Promise<void>;
   cancelQueued(jobId: number): Promise<void>;

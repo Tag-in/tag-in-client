@@ -28,6 +28,10 @@ export const RUN_LIST_CHANNEL = 'runs:list';
 
 export const RUN_STEPS_CHANNEL = 'runs:steps';
 
+export const RUN_STATS_CHANNEL = 'runs:stats';
+
+export const MONITOR_PAUSE_CHANNEL = 'monitor:set-paused';
+
 export const RUN_RETRY_CHANNEL = 'runs:retry';
 
 export const RUN_UNDO_CHANNEL = 'runs:undo';

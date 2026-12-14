@@ -257,6 +257,8 @@ export function createMonitor(options: MonitorOptions): Monitor {
 
     steps: (runId) => log.stepsOf(runId),
 
+    stats: (days) => log.stats(days),
+
     retry: (runId, pipelineOf, folders) =>
       exclusive(async () => {
         const run = log.findRun(runId);

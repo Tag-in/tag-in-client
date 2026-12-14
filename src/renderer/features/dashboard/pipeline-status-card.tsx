@@ -1,0 +1,62 @@
+import type { PipelineSummary } from '../../../shared/ipc/index.ts';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Switch } from '@/components/ui/switch';
+import { cn } from '@/lib/utils';
+import { useFileDrop } from '../file-drop.ts';
+import { StatusBadge } from '../history/status-badge.tsx';
+import { PIPELINE_STATES, pipelineState } from '../pipeline-status.ts';
+
+interface Props {
+  pipelines: PipelineSummary[];
+  run: (command: () => Promise<void>) => void;
+  onEdit: (id: string) => void;
+}
+
+function Row({ pipeline, run, onEdit }: Omit<Props, 'pipelines'> & { pipeline: PipelineSummary }) {
+  const { id, name, enabled, missingFolders } = pipeline;
+  const { isDropTarget, handlers } = useFileDrop(pipeline, run);
+
+  return (
+    <li
+      className={cn('flex items-center gap-3 rounded-md py-1', isDropTarget && 'bg-muted')}
+      {...handlers}
+    >
+      <button
+        aria-label={`${name} 편집`}
+        className="min-w-0 flex-1 truncate rounded-sm text-left font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+        onClick={() => onEdit(id)}
+        type="button"
+      >
+        {name}
+      </button>
+      <StatusBadge status={PIPELINE_STATES[pipelineState(pipeline)]} />
+      <Switch
+        aria-label={`${name} 켜기`}
+        checked={enabled}
+        disabled={missingFolders.length > 0 && !enabled}
+        onCheckedChange={(checked) => run(() => window.tagIn.setPipelineEnabled(id, checked))}
+      />
+    </li>
+  );
+}
+
+export function PipelineStatusCard({ pipelines, run, onEdit }: Props) {
+  return (
+    <Card className="shadow-xs">
+      <CardHeader>
+        <CardTitle className="leading-none">파이프라인</CardTitle>
+        <CardDescription>파일을 끌어다 놓으면 바로 실행합니다</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {pipelines.length === 0 && (
+          <p className="text-muted-foreground">아직 파이프라인이 없습니다.</p>
+        )}
+        <ul className="flex max-h-72 flex-col gap-1 overflow-y-auto">
+          {pipelines.map((pipeline) => (
+            <Row key={pipeline.id} onEdit={onEdit} pipeline={pipeline} run={run} />
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
+  );
+}

@@ -27,7 +27,7 @@ export function FlowNode({ data, selected }: NodeProps<StepNode>) {
   return (
     <div
       className={cn(
-        'w-44 rounded-md border border-input bg-card py-2 text-card-foreground',
+        'w-44 rounded-xl bg-card py-2 text-card-foreground shadow-xs ring-1 ring-foreground/10',
         selected && 'ring-2 ring-ring',
       )}
     >

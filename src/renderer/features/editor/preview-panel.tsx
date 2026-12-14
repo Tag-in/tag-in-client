@@ -31,7 +31,7 @@ export function PreviewPanel({ result, onClose }: { result: PreviewResult; onClo
             않았습니다
           </span>
         </h2>
-        <Button aria-label="미리보기 닫기" className="w-8 px-0" onClick={onClose} variant="ghost">
+        <Button aria-label="미리보기 닫기" size="icon" onClick={onClose} variant="ghost">
           <X aria-hidden className="size-4" />
         </Button>
       </div>
