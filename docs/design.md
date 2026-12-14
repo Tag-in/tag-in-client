@@ -4,10 +4,19 @@
 
 ## 방향
 
-- **Pantheon Cyberpunk Noir**: 검정에 가까운 바탕, 보라 주색, 청록 보조색.
-- 장식보다 정보가 먼저인 촘촘한 데스크톱 도구로 만든다. 네온 느낌은 색으로만 내고 글로우, 그라데이션, 글리치 효과는 쓰지 않는다.
+- **무채색 도구 화면**: 검정·흰색·회색만 쓰고, 색은 상태 표시에만 쓴다.
+- 장식보다 정보가 먼저인 촘촘한 데스크톱 도구로 만든다. 글로우와 그라데이션은 쓰지 않는다.
 - 라이트·다크를 모두 지원하고 OS 설정을 따른다.
 - UI 기반은 Tailwind CSS 4 + shadcn/ui.
+
+## 화면 배치
+
+레퍼런스는 [Efferd Dashboard 15](https://efferd.com/view/dashboard-15)다. 배치만 참고하고 코드는 가져오지 않는다.
+
+- 위에 전체 폭의 상단 바(앱 이름 / 현재 화면), 왼쪽에 그룹 제목이 있는 사이드바를 둔다.
+- 본문 첫 줄은 화면 제목과 그 화면의 주 동작이다(`PageHeader`).
+- 섹션은 둥근 카드로 띄우지 않고 1px `border` 선으로 나눠 폭을 꽉 채운다.
+- 공통 컴포넌트는 [`src/renderer/components`](../src/renderer/components)의 shadcn/ui 형태를 쓴다.
 
 ## 작업 순서: 21st 예제를 먼저 본다
 
@@ -37,19 +46,14 @@
 
 값은 [`src/renderer/styles.css`](../src/renderer/styles.css)가 기준이다. 라이트·다크는 OS 설정을 따른다.
 
-**출처**
-- 다크: 21st [Pantheon Cyberpunk Noir](https://21st.dev/community/themes/pantheon-cyberpunk-noir-1789320790276) (sh20raj)의 `.dark` 값. 이 테마에는 라이트 색이 없다(`:root`도 어두운 색).
-- 라이트: 21st [Accessible Violet](https://21st.dev/community/themes/accessible-violet-1791645458274) (dhxwhy)의 라이트 값. Noir와 보라 색상각이 거의 같고 글꼴도 Geist로 같다. `accent`는 Noir의 청록을 밝게 바꿔 넣었다.
-
-**원본과 다르게 바꾼 값**
-- 다크의 `primary-foreground`, `destructive-foreground`: 흰 글자는 대비가 3.96:1, 3.76:1이라 검정 계열로 바꿨다.
-- 두 모드의 `input`: 입력란 테두리가 바탕과 3:1 이상 구분되도록 조정했다.
-- `success`, `warning`, `info`: 상태 표시용으로 추가했다.
+- shadcn/ui의 neutral 색을 바탕으로 한다. 주 색은 라이트에서 검정, 다크에서 밝은 회색이다.
+- `muted-foreground`는 `muted` 바탕에서도 대비가 4.5:1이 되도록 neutral보다 진하게, `input`은 바탕과 3:1 이상 구분되게 정했다.
+- `success`, `warning`, `info`, `destructive`만 유채색이다.
 
 **사용 규칙**
 - 컴포넌트에 색상 코드나 `purple-500` 같은 팔레트 색을 직접 쓰지 않고 토큰만 쓴다.
-- `primary`는 화면의 주 동작 하나와 선택된 항목, `accent`는 마우스를 올리거나 키보드로 이동한 항목에 쓴다.
-- 글자 대비는 4.5:1, 입력란 테두리와 의미 있는 아이콘은 3:1 이상을 지킨다. 다크에서 `muted` 바탕 위의 작은 `primary` 글자는 4.48:1이므로 쓰지 않는다.
+- `primary`는 화면의 주 동작 하나와 켜진 스위치, `accent`는 선택된 항목과 마우스를 올리거나 키보드로 이동한 항목에 쓴다.
+- 글자 대비는 4.5:1, 입력란 테두리와 의미 있는 아이콘은 3:1 이상을 지킨다.
 
 ### 상태 표시
 
@@ -69,8 +73,8 @@
 
 - 본문은 Geist, 경로·인자·로그는 Geist Mono. Geist에는 한글이 없으므로 한글은 OS 글꼴로 이어지게 한다.
   `"Geist", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`
-- 본문 14px, 보조 글자 12px, 화면 제목 20px. 12px보다 작게 쓰지 않는다.
-- 간격은 4px 단위. 목록과 표의 행 높이는 36px을 기본으로 한다.
+- 본문 13px(`text-sm`), 보조 글자 11px(`text-xs`), 화면 제목 18px(`text-lg`). 11px보다 작게 쓰지 않는다.
+- 간격은 4px 단위. 목록과 표의 행은 36px, 버튼과 입력란은 32px이 기본이다.
 - 긴 경로는 가운데를 줄여 파일 이름이 보이게 하고, 전체 경로를 확인하고 복사할 수 있게 한다.
 
 ## 동작

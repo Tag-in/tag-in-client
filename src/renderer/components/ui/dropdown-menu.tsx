@@ -27,7 +27,7 @@ export function DropdownMenuItem({
   ...props
 }: ComponentProps<typeof MenuPrimitive.Item>) {
   const classes = cn(
-    'flex h-8 cursor-default items-center gap-2 rounded-sm px-2 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground',
+    'flex h-7 cursor-default items-center gap-2 rounded-sm px-2 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground',
     className,
   );
 

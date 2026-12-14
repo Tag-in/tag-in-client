@@ -1,6 +1,7 @@
 import { CircleCheck, CircleDashed, Copy, Ellipsis, Trash2, TriangleAlert } from 'lucide-react';
 import type { PipelineSummary } from '../../shared/ipc/index.ts';
 import { PathText } from '@/components/path-text';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -9,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Switch } from '@/components/ui/switch';
-import { cn } from '@/lib/utils';
+import { TableCell, TableRow } from '@/components/ui/table';
 
 interface Props {
   pipeline: PipelineSummary;
@@ -35,11 +36,11 @@ export function PipelineRow({ pipeline, run }: Props) {
   const otherMissing = missingFolders.filter((folder) => folder !== watchFolder);
 
   return (
-    <tr className="border-b border-border last:border-0 hover:bg-muted/50">
-      <td className="truncate px-3 py-2 font-medium" title={name}>
+    <TableRow className="hover:bg-muted/50">
+      <TableCell className="truncate font-medium" title={name}>
         {name}
-      </td>
-      <td className="px-3 py-2">
+      </TableCell>
+      <TableCell>
         <PathText path={watchFolder} />
         {needsSetup && (
           <p className="text-xs text-muted-foreground">
@@ -49,25 +50,25 @@ export function PipelineRow({ pipeline, run }: Props) {
         {otherMissing.map((folder) => (
           <PathText key={folder} path={folder} />
         ))}
-      </td>
-      <td className="px-3 py-2">
-        <span className={cn('inline-flex items-center gap-1 whitespace-nowrap', color)}>
-          <Icon aria-hidden className="size-4" />
+      </TableCell>
+      <TableCell>
+        <Badge className={color}>
+          <Icon aria-hidden />
           {label}
-        </span>
-      </td>
-      <td className="px-3 py-2">
+        </Badge>
+      </TableCell>
+      <TableCell>
         <Switch
           aria-label={`${name} 켜기`}
           checked={enabled}
           disabled={needsSetup && !enabled}
           onCheckedChange={(checked) => run(() => window.tagIn.setPipelineEnabled(id, checked))}
         />
-      </td>
-      <td className="px-3 py-1 text-right">
+      </TableCell>
+      <TableCell className="text-right">
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
-            <Button aria-label={`${name} 동작`} className="w-9 px-0" variant="ghost">
+            <Button aria-label={`${name} 동작`} className="w-8 px-0" variant="ghost">
               <Ellipsis aria-hidden className="size-4" />
             </Button>
           </DropdownMenuTrigger>
@@ -91,7 +92,7 @@ export function PipelineRow({ pipeline, run }: Props) {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }
