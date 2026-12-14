@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { CreatePipeline } from './create-pipeline.tsx';
 import { PipelineCard } from './pipeline-card.tsx';
+import { lastRunTimes, sortByRecent, type PipelineSort } from './pipeline-sort.ts';
 import { PIPELINE_STATES, pipelineState } from './pipeline-status.ts';
 
 interface Props {
@@ -22,18 +23,41 @@ const STATE_OPTIONS = [
   ...Object.entries(PIPELINE_STATES).map(([value, { label }]) => ({ value, label })),
 ];
 
+const SORT_KEY = 'pipeline-sort';
+
+const SORT_OPTIONS = [
+  { value: 'name', label: '이름순' },
+  { value: 'recent', label: '최근 실행순' },
+];
+
+function toSort(value: string | null): PipelineSort {
+  return value === 'recent' ? 'recent' : 'name';
+}
+
 export function PipelineList({ snapshot, run, onEdit, onShowHistory }: Props) {
   const { pipelines, brokenFiles } = snapshot;
   const [query, setQuery] = useState('');
   const [state, setState] = useState('');
+  const [order, setOrder] = useState(() => ({
+    sort: toSort(localStorage.getItem(SORT_KEY)),
+    times: lastRunTimes(pipelines),
+  }));
 
   const needle = query.trim().toLowerCase();
-  const shown = pipelines.filter((pipeline) => {
+  const matched = pipelines.filter((pipeline) => {
     const isNamed = pipeline.name.toLowerCase().includes(needle);
     const isInState = state === '' || pipelineState(pipeline) === state;
 
     return isNamed && isInState;
   });
+  const shown = order.sort === 'recent' ? sortByRecent(matched, order.times) : matched;
+
+  function changeSort(value: string): void {
+    const sort = toSort(value);
+
+    localStorage.setItem(SORT_KEY, sort);
+    setOrder({ sort, times: lastRunTimes(pipelines) });
+  }
 
   return (
     <section className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 p-4 md:p-6">
@@ -66,6 +90,12 @@ export function PipelineList({ snapshot, run, onEdit, onShowHistory }: Props) {
             onValueChange={setState}
             options={STATE_OPTIONS}
             value={state}
+          />
+          <Select
+            aria-label="정렬"
+            onValueChange={changeSort}
+            options={SORT_OPTIONS}
+            value={order.sort}
           />
         </div>
       )}
