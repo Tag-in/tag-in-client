@@ -9,6 +9,8 @@ const CONDITION_LABELS: Record<string, string> = {
   else: '갈래: 그 외',
   duplicate: '중복 확인: 중복',
   new: '중복 확인: 새 파일',
+  found: '값 추출: 찾음',
+  missing: '값 추출: 못 찾음',
 };
 
 function conditionLabel(operation: string, port: string): string {

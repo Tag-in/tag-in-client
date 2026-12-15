@@ -24,7 +24,11 @@ export async function planCommand(
   }
 
   const output = target === undefined ? '' : join(temporaryFolder, basename(target));
-  const filled = substitute(parsed, { ...values, input: source, output, outputDir: folder });
+  const filled = substitute(
+    parsed,
+    { ...values, input: source, output, outputDir: folder },
+    options.extracted,
+  );
 
   return { target, arguments: filled };
 }

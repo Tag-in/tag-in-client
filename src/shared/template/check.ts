@@ -15,7 +15,7 @@ const VARIABLES: readonly Variable[] = [
   'counter',
 ];
 
-export const PLACEHOLDER = /\$\{(\w+)\}/g;
+export const PLACEHOLDER = /\$\{([\p{L}\p{N}_]+)\}/gu;
 
 export function isVariable(name: string): name is Variable {
   return (VARIABLES as readonly string[]).includes(name);
@@ -26,9 +26,11 @@ export function isTemplate(value: unknown): boolean {
     return false;
   }
 
-  const rest = value.replace(PLACEHOLDER, (placeholder, name: string) => {
-    return isVariable(name) ? '' : placeholder;
-  });
+  const rest = value.replace(PLACEHOLDER, '');
 
   return !rest.includes('${');
+}
+
+export function placeholderNames(value: string): string[] {
+  return [...value.matchAll(PLACEHOLDER)].map((match) => match[1]);
 }

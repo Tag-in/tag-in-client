@@ -31,6 +31,8 @@ const CONDITION_RESULTS: Record<string, string> = {
   'condition-else': '갈래: 그 외',
   'condition-duplicate': '중복 확인: 중복',
   'condition-new': '중복 확인: 새 파일',
+  'condition-found': '값 추출: 찾음',
+  'condition-missing': '값 추출: 못 찾음',
 };
 
 const CASE_OPERATION = /^condition-case-[0-9]+:(.*)$/s;

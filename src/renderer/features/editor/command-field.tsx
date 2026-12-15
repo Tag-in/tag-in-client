@@ -5,7 +5,7 @@ import { PathText } from '@/components/path-text';
 import { Select } from '@/components/ui/select';
 import { errorMessage } from '@/lib/error';
 import { VariableField } from './variable-field.tsx';
-import { VARIABLES } from './variables.ts';
+import { extractedVariables, VARIABLES } from './variables.ts';
 
 interface ProgramFieldProps {
   label: string;
@@ -49,6 +49,7 @@ export function ProgramField({ label, programs, value, onChange }: ProgramFieldP
 }
 
 interface ArgumentsFieldProps {
+  extractedNames: readonly string[];
   label: string;
   value: unknown;
   onChange: (value: unknown) => void;
@@ -62,7 +63,7 @@ function parse(template: string): { values: string[]; problem?: string } {
   }
 }
 
-export function ArgumentsField({ label, value, onChange }: ArgumentsFieldProps) {
+export function ArgumentsField({ extractedNames, label, value, onChange }: ArgumentsFieldProps) {
   const text = typeof value === 'string' ? value : '';
   const { values, problem } = parse(text);
 
@@ -73,7 +74,7 @@ export function ArgumentsField({ label, value, onChange }: ArgumentsFieldProps) 
       onChange={onChange}
       placeholder="-i ${input} ${output}"
       value={text}
-      variables={VARIABLES.arguments}
+      variables={[...VARIABLES.arguments, ...extractedVariables(extractedNames)]}
     >
       {problem !== undefined && <p className="text-xs text-destructive">{problem}</p>}
       {values.length > 0 && <ArgumentList values={values} />}

@@ -17,7 +17,7 @@ import { CasesEditor } from './cases-editor.tsx';
 import { ArgumentsField, ProgramField } from './command-field.tsx';
 import { RuleEditor } from './rule-editor.tsx';
 import { VariableField } from './variable-field.tsx';
-import { VARIABLES } from './variables.ts';
+import { extractedVariables, VARIABLES } from './variables.ts';
 
 const DEPTH_OPTIONS = Array.from({ length: WATCH_DEPTH_LIMIT + 1 }, (_, depth) => {
   const label = depth === 0 ? '보지 않음' : `${depth}단계까지`;
@@ -31,9 +31,11 @@ interface Props {
   value: unknown;
   onChange: (value: unknown) => void;
   run: (command: () => Promise<void>) => void;
+  extractedNames?: readonly string[];
 }
 
-export function OptionField({ field, programs, value, onChange, run }: Props) {
+export function OptionField(props: Props) {
+  const { field, programs, value, onChange, run, extractedNames = [] } = props;
   const { label, input, optional } = field;
 
   if (input === 'folder') {
@@ -108,7 +110,14 @@ export function OptionField({ field, programs, value, onChange, run }: Props) {
   }
 
   if (input === 'arguments') {
-    return <ArgumentsField label={label} onChange={onChange} value={value} />;
+    return (
+      <ArgumentsField
+        extractedNames={extractedNames}
+        label={label}
+        onChange={onChange}
+        value={value}
+      />
+    );
   }
 
   if (input === 'depth') {
@@ -195,7 +204,12 @@ export function OptionField({ field, programs, value, onChange, run }: Props) {
 
   if (input === 'template' || input === 'subfolder' || input === 'outputName') {
     return (
-      <VariableField label={title} onChange={write} value={text} variables={VARIABLES[input]} />
+      <VariableField
+        label={title}
+        onChange={write}
+        value={text}
+        variables={[...VARIABLES[input], ...extractedVariables(extractedNames)]}
+      />
     );
   }
 

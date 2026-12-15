@@ -1,7 +1,9 @@
 import {
   chooseBranch,
   chooseDuplicateBranch,
+  chooseExtractBranch,
   isBranch,
+  resolveNode,
   readFactsFor,
   type Branch,
 } from '../condition/index.ts';
@@ -76,6 +78,10 @@ async function testCondition(
 ): Promise<Branch> {
   await assertAllowed(path, allowedDirs);
 
+  if (node.type === 'extract') {
+    return chooseExtractBranch(node, path);
+  }
+
   if (node.type === 'duplicate') {
     return chooseDuplicateBranch(node, path, allowedDirs);
   }
@@ -118,6 +124,7 @@ export async function runSteps(
   trash: Trash,
   commands: CommandHost,
   control: RunControl = {},
+  extracted: Record<string, string> = {},
 ): Promise<RunResult> {
   let node = start;
   let currentPath = startPath;
@@ -139,13 +146,21 @@ export async function runSteps(
 
       if (isBranch(node)) {
         const { folder } = watchScope(pipeline);
-        const { port, operation } = await testCondition(node, from, folder, allowedDirs);
+        const { port, operation, values } = await testCondition(node, from, folder, allowedDirs);
 
         log.passStep(stepId, operation);
+
+        if (values !== undefined) {
+          log.saveExtracted(stepId, values);
+          Object.assign(extracted, values);
+        }
+
         node = nextNode(pipeline, node, port);
 
         continue;
       }
+
+      const resolved = resolveNode(node, extracted);
 
       if (node.type === 'trash') {
         await runTrashStep(pipeline.id, stepId, from, allowedDirs, log, trash);
@@ -168,7 +183,7 @@ export async function runSteps(
         if (node.type === 'open') {
           control.reveal?.(from);
         } else {
-          await runNotifyStep(pipeline.name, from, node.options.message as string, control);
+          await runNotifyStep(pipeline.name, from, resolved.options.message as string, control);
         }
 
         const file = await describeFile(from);
@@ -180,7 +195,7 @@ export async function runSteps(
       }
 
       if (node.type === 'appendRecord') {
-        const options = node.options as unknown as RecordOptions;
+        const options = resolved.options as unknown as RecordOptions;
         const step = { pipelineId: pipeline.id, stepId, path: from, options, allowedDirs, log };
 
         await runRecordStep(step);
@@ -194,7 +209,7 @@ export async function runSteps(
           pipelineId: pipeline.id,
           stepId,
           from,
-          options: node.options as unknown as CommandOptions,
+          options: resolved.options as unknown as CommandOptions,
           allowedDirs,
           log,
           commands,
@@ -204,7 +219,7 @@ export async function runSteps(
         continue;
       }
 
-      const { to } = await executeNode(node, from, allowedDirs, (path, content = from) =>
+      const { to } = await executeNode(resolved, from, allowedDirs, (path, content = from) =>
         recordPlacement(pipeline.id, stepId, from, path, content, log),
       );
       const result = await describeFile(to);

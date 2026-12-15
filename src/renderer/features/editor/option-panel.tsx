@@ -1,6 +1,12 @@
 import { CopyPlus, Trash2, X } from 'lucide-react';
 import type { ProgramSummary } from '../../../shared/ipc/index.ts';
-import { NODE_TYPES, outputsOf, portLabel, type Pipeline } from '../../../shared/pipeline/index.ts';
+import {
+  declaredNames,
+  NODE_TYPES,
+  outputsOf,
+  portLabel,
+  type Pipeline,
+} from '../../../shared/pipeline/index.ts';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { connect, disconnect, reconnectProblem, setOption, setTrigger } from './draft.ts';
@@ -38,6 +44,7 @@ export function OptionPanel(props: Props) {
   const outputs = outputsOf(node);
   const targets = pipeline.nodes.filter((other) => !NODE_TYPES[other.type].trigger);
   const names = nodeNames(pipeline);
+  const extractedNames = [...declaredNames(pipeline.nodes)];
 
   const Icon = NODE_ICONS[node.type];
 
@@ -77,6 +84,7 @@ export function OptionPanel(props: Props) {
       {Object.entries(options).map(([key, field]) => (
         <OptionField
           key={key}
+          extractedNames={extractedNames}
           field={field}
           programs={programs}
           onChange={(value) => onChange((current) => setOption(current, id, key, value))}

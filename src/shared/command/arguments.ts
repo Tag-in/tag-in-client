@@ -33,9 +33,7 @@ function unquote(token: string): string {
 }
 
 function assertKnownVariables(argument: string): void {
-  const rest = argument.replace(PLACEHOLDER, (placeholder, name: CommandVariable) => {
-    return COMMAND_VARIABLES.includes(name) ? '' : placeholder;
-  });
+  const rest = argument.replace(PLACEHOLDER, '');
 
   if (rest.includes('${')) {
     throw new Error(`모르는 변수가 있습니다: ${argument}`);
@@ -55,9 +53,23 @@ export function usesVariable(parsed: readonly string[], variable: CommandVariabl
   return parsed.some((argument) => argument.includes(`\${${variable}}`));
 }
 
-export function substitute(parsed: readonly string[], values: CommandValues): string[] {
+export function substitute(
+  parsed: readonly string[],
+  values: CommandValues,
+  extracted: Readonly<Record<string, string>> = {},
+): string[] {
+  const known: Readonly<Record<string, string>> = { ...extracted, ...values };
+
   return parsed.map((argument) => {
-    const value = argument.replace(PLACEHOLDER, (_, name: CommandVariable) => values[name]);
+    const value = argument.replace(PLACEHOLDER, (_, name: string) => {
+      const found = known[name];
+
+      if (found === undefined) {
+        throw new Error(`값이 없습니다: \${${name}}`);
+      }
+
+      return found;
+    });
     const startsWithVariable = argument.startsWith('${');
 
     if (startsWithVariable && value.startsWith('-')) {

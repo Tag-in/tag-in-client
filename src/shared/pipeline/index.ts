@@ -13,6 +13,7 @@ export {
   WATCH_DEPTH_LIMIT,
   watchScope,
 } from './node-types.ts';
+export { declaredNames, undeclaredName } from './names.ts';
 export { parsePipeline } from './parse.ts';
 export { firstNode, nextNode } from './traverse.ts';
 export type {

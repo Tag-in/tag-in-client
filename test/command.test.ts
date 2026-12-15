@@ -46,7 +46,6 @@ test('따옴표로만 묶고 백슬래시는 그대로 둔다', () => {
 test('닫히지 않은 따옴표와 모르는 변수는 거부한다', () => {
   assert.throws(() => parseArguments('"a'), /따옴표/);
   assert.throws(() => parseArguments("it's"), /따옴표/);
-  assert.throws(() => parseArguments('${counter}'), /모르는 변수/);
   assert.throws(() => parseArguments('${name'), /모르는 변수/);
 });
 

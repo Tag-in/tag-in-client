@@ -1,6 +1,7 @@
 import { parseEdge } from './edge.ts';
 import { checkGraph } from './graph.ts';
 import { collectNodes } from './node.ts';
+import { undeclaredName } from './names.ts';
 import { isText } from './node-types.ts';
 import type { Pipeline } from './types.ts';
 import { ensure, fields } from './validation.ts';
@@ -23,6 +24,10 @@ export function parsePipeline(value: unknown): Pipeline {
   const edges = (pipeline.edges as unknown[]).map(parseEdge);
 
   checkGraph(nodes, edges);
+
+  const undeclared = undeclaredName([...nodes.values()]);
+
+  ensure(undeclared === undefined, `${undeclared}`);
 
   return pipeline as unknown as Pipeline;
 }

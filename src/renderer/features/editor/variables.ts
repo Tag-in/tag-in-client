@@ -46,6 +46,10 @@ function describe(names: readonly string[]): VariableInfo[] {
   });
 }
 
+export function extractedVariables(names: readonly string[]): VariableInfo[] {
+  return names.map((name) => ({ name, description: '값 추출로 뽑은 값', example: '삼성' }));
+}
+
 export const VARIABLES = {
   template: describe([...FILE_VARIABLES, 'counter']),
   subfolder: describe(FILE_VARIABLES),

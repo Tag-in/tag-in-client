@@ -37,6 +37,7 @@ export interface ReplaceOptions {
 }
 
 export interface CommandOptions {
+  extracted?: Record<string, string>;
   program: string;
   arguments: string;
   folder?: string;

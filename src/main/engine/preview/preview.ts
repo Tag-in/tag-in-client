@@ -2,7 +2,9 @@ import { lstat } from 'node:fs/promises';
 import {
   chooseBranch,
   chooseDuplicateBranch,
+  chooseExtractBranch,
   isBranch,
+  resolveNode,
   readFactsFor,
   type Branch,
 } from '../condition/index.ts';
@@ -42,6 +44,10 @@ async function previewCondition(
 ): Promise<Branch> {
   await assertAllowed(current, allowedDirs);
 
+  if (node.type === 'extract') {
+    return chooseExtractBranch(node, current, original);
+  }
+
   if (node.type === 'duplicate') {
     return chooseDuplicateBranch(node, original, allowedDirs);
   }
@@ -72,6 +78,7 @@ export async function previewPipeline(
     let isConverted = false;
     let isCommandOutput = false;
     let isRedated = false;
+    const extracted: Record<string, string> = {};
 
     try {
       await assertSource(source, files);
@@ -95,7 +102,9 @@ export async function previewPipeline(
           }
 
           const branch = await previewCondition(node, current, source, folder, allowedDirs, isCopy);
-          const { port, operation } = branch;
+          const { port, operation, values } = branch;
+
+          Object.assign(extracted, values);
 
           steps.push({ operation, to: current });
           node = nextNode(pipeline, node, port);
@@ -103,8 +112,10 @@ export async function previewPipeline(
           continue;
         }
 
+        const resolved = resolveNode(node, extracted);
+
         if (node.type === 'command') {
-          const step = await previewCommand(node, current, source, allowedDirs, files);
+          const step = await previewCommand(resolved, current, source, allowedDirs, files);
 
           isCommandOutput = isCommandOutput || step.to !== current;
           current = step.to;
@@ -114,7 +125,7 @@ export async function previewPipeline(
           continue;
         }
 
-        const to = await previewNode(node, current, source, allowedDirs, files);
+        const to = await previewNode(resolved, current, source, allowedDirs, files);
 
         isRedated = isRedated || node.type === 'setDate';
 
