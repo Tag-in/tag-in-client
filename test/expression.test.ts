@@ -42,8 +42,8 @@ function failure(source: string): ExpressionError {
   throw new Error(`오류가 나야 합니다: ${source}`);
 }
 
-test('내장 함수는 26개다', () => {
-  assert.equal(Object.keys(FUNCTIONS).length, 26);
+test('내장 함수는 42개다', () => {
+  assert.equal(Object.keys(FUNCTIONS).length, 42);
 });
 
 test('연산자 우선순위와 결합을 따른다', () => {
@@ -300,4 +300,49 @@ test('목록 크기 상한을 넘으면 오류다', () => {
   const crowded: Environment = { ...environment, variables: { big } };
 
   assert.throws(() => evaluate(parseExpression('big'), crowded), ExpressionError);
+});
+
+test('목록 함수는 새 값을 돌려준다', () => {
+  assert.equal(run('len([1, 2, 3])'), 3);
+  assert.equal(run('len({"a": 1})'), 1);
+  assert.deepEqual(run('push([1], 2)'), [1, 2]);
+  assert.equal(run('get([5, 6], 3, 0)'), 0);
+  assert.equal(failure('get([5], 3)').kind, 'range');
+  assert.deepEqual(run('slice([1, 2, 3, 4], 1, 3)'), [2, 3]);
+  assert.deepEqual(run('slice([1, 2, 3, 4], -2)'), [3, 4]);
+  assert.deepEqual(run('sort([3, 1, 2])'), [1, 2, 3]);
+  assert.deepEqual(run('sort(["b", "a"])'), ['a', 'b']);
+  assert.equal(failure('sort([1, "a"])').kind, 'type');
+  assert.deepEqual(run('reverse([1, 2])'), [2, 1]);
+  assert.equal(run('indexOf([[1], [2]], [2])'), 1);
+  assert.equal(run('indexOf([1], 9)'), -1);
+  assert.equal(run('join([1, "a", true], "-")'), '1-a-true');
+  assert.deepEqual(run('range(0, 5, 2)'), [0, 2, 4]);
+  assert.deepEqual(run('range(3, 0, -1)'), [3, 2, 1]);
+  assert.equal(failure('range(0, 20000)').kind, 'limit');
+  assert.equal(failure('range(0, 3, 0)').kind, 'argument');
+});
+
+test('맵 함수는 새 값을 돌려준다', () => {
+  assert.deepEqual(run('keys({"a": 1, "b": 2})'), ['a', 'b']);
+  assert.deepEqual(run('values({"a": 1, "b": 2})'), [1, 2]);
+  assert.equal(run('has({"a": 1}, "a")'), true);
+  assert.equal(run('get({"a": 1}, "b", 9)'), 9);
+  assert.equal(run('put({"a": 1}, "b", 2)["b"]'), 2);
+  assert.equal(run('has(remove({"a": 1}, "a"), "a")'), false);
+});
+
+test('split과 난수 함수', () => {
+  assert.deepEqual(run('split("a,b,c", ",")'), ['a', 'b', 'c']);
+  assert.deepEqual(run('split("한글", "")'), ['한', '글']);
+
+  const fixed: Environment = { ...environment, random: () => 0.5 };
+
+  assert.equal(evaluate(parseExpression('random()'), fixed), 0.5);
+  assert.equal(evaluate(parseExpression('randomInt(1, 10)'), fixed), 6);
+  assert.equal(failure('randomInt(5, 1)').kind, 'argument');
+
+  const draw = run('random()') as number;
+
+  assert.ok(draw >= 0 && draw < 1);
 });

@@ -42,6 +42,7 @@ export type Expression =
 export interface Environment {
   variables: Record<string, Value>;
   now: Date;
+  random?: () => number;
 }
 
 export interface FunctionSpec {
