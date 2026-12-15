@@ -28,4 +28,7 @@ export interface FileFacts {
   createdAt: Date;
   modifiedAt: Date;
   content?: string;
+  takenAt?: Date;
+  width?: number;
+  height?: number;
 }

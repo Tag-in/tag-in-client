@@ -19,7 +19,7 @@ export async function runDateStep(step: DateStep): Promise<void> {
     throw new Error(`원본이 없습니다: ${path}`);
   }
 
-  const modifiedAt = planModifiedTime(path, basis);
+  const modifiedAt = await planModifiedTime(path, basis);
   const { size } = source;
 
   log.savePreviousDate(stepId, source.modifiedAt);

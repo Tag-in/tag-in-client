@@ -11,6 +11,11 @@ export const COMMAND_VARIABLES: readonly CommandVariable[] = [
   'year',
   'month',
   'kind',
+  'taken',
+  'takenYear',
+  'takenMonth',
+  'width',
+  'height',
 ];
 
 const TOKEN = /(?:[^\s"']|"[^"]*"|'[^']*'|["'])+/g;

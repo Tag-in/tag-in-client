@@ -21,6 +21,11 @@ const VALUES: CommandValues = {
   year: '2026',
   month: '12',
   kind: '동영상',
+  taken: '2026-12-14',
+  takenYear: '2026',
+  takenMonth: '12',
+  width: '1920',
+  height: '1080',
 };
 
 function commandPipeline(input: string, options: Record<string, unknown>) {

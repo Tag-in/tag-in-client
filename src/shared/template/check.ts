@@ -1,6 +1,19 @@
 import type { Variable } from './types.ts';
 
-const VARIABLES: readonly Variable[] = ['name', 'ext', 'date', 'year', 'month', 'kind', 'counter'];
+const VARIABLES: readonly Variable[] = [
+  'name',
+  'ext',
+  'date',
+  'year',
+  'month',
+  'kind',
+  'taken',
+  'takenYear',
+  'takenMonth',
+  'width',
+  'height',
+  'counter',
+];
 
 export const PLACEHOLDER = /\$\{(\w+)\}/g;
 

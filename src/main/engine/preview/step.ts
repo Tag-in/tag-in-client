@@ -130,7 +130,7 @@ export async function previewNode(
 
   if (node.type === 'setDate') {
     await assertAllowed(current, allowedDirs);
-    planModifiedTime(current, node.options.basis as string);
+    await planModifiedTime(current, node.options.basis as string, Date.now(), original);
 
     return current;
   }

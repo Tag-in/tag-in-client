@@ -1,7 +1,7 @@
 import { lstat } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, relative, sep } from 'node:path';
-import { readContent } from '../content/index.ts';
-import { usesContent } from '../../../shared/condition/index.ts';
+import { readContent, readPhoto } from '../content/index.ts';
+import { wordsUsed } from '../../../shared/condition/index.ts';
 import type { PipelineNode, SwitchCase } from '../../../shared/pipeline/index.ts';
 import { kindOf } from '../template/index.ts';
 import type { FileFacts, Rule } from './types.ts';
@@ -54,6 +54,8 @@ function rulesOf({ type, options }: PipelineNode): Rule[] {
   return [];
 }
 
+const PHOTO_WORDS = ['taken', 'width', 'height'];
+
 export async function readFactsFor(
   node: PipelineNode,
   path: string,
@@ -61,12 +63,17 @@ export async function readFactsFor(
   statPath = path,
 ): Promise<FileFacts> {
   const facts = await readFacts(path, watchFolder, statPath);
+  const words = new Set(rulesOf(node).flatMap((rule) => [...wordsUsed(rule)]));
 
-  if (!rulesOf(node).some(usesContent)) {
-    return facts;
+  if (words.has('content')) {
+    facts.content = await readContent(statPath, facts.extension);
   }
 
-  const content = await readContent(statPath, facts.extension);
+  if (PHOTO_WORDS.some((word) => words.has(word))) {
+    const { takenAt, width, height } = await readPhoto(statPath, facts.extension);
 
-  return { ...facts, content };
+    Object.assign(facts, { takenAt, width, height });
+  }
+
+  return facts;
 }

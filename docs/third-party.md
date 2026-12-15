@@ -61,3 +61,7 @@ SOFTWARE.
 ## pdfjs-dist
 
 조건식의 `content`가 PDF 안의 글을 읽을 때 쓴다(`src/main/engine/content`). [pdf.js](https://github.com/mozilla/pdf.js)는 Apache License 2.0이고, 라이선스 전문은 설치본에 묶이는 `node_modules/pdfjs-dist/LICENSE`에 있다.
+
+## exifr
+
+조건식과 템플릿의 `taken`, `width`, `height`와 수정일 바꾸기의 촬영일 기준이 사진의 EXIF를 읽을 때 쓴다(`src/main/engine/content/photo.ts`). [exifr](https://github.com/MikeKovarik/exifr)는 MIT 라이선스이고, 라이선스 전문은 설치본에 묶이는 `node_modules/exifr/LICENSE`에 있다.

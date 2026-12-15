@@ -61,7 +61,7 @@ const problems: [string, RegExp][] = [
   ['size contains "1"', /글자에만/],
   ['name > "a"', /크고 작음/],
   ['modified > "2026-02-30"', /날짜는/],
-  ['age(size) > 1', /created나 modified/],
+  ['age(size) > 1', /created, modified, taken/],
   ['name matches "a"', /정규식/],
   ['name matches /(/', /정규식이 잘못/],
   ['size > 1 size < 2', /&& 또는/],

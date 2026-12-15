@@ -1,1 +1,13 @@
-export type Variable = 'name' | 'ext' | 'date' | 'year' | 'month' | 'kind' | 'counter';
+export type Variable =
+  | 'name'
+  | 'ext'
+  | 'date'
+  | 'year'
+  | 'month'
+  | 'kind'
+  | 'taken'
+  | 'takenYear'
+  | 'takenMonth'
+  | 'width'
+  | 'height'
+  | 'counter';

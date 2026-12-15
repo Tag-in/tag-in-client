@@ -52,10 +52,10 @@ ext in ["jpg", "png"] && age(modified) < 7 && !name.startsWith("임시")
 
 | 항목 | 내용 |
 | --- | --- |
-| 값 | `name`(전체 이름), `stem`(확장자를 뺀 이름), `ext`, `kind`, `folder`(감시 폴더 안의 하위 폴더 경로, `/`로 구분. 최상위이거나 감시 폴더 밖이면 빈 문자열), `size`(바이트), `created`, `modified`, `content`(파일 안의 글. 아래 내용 검색) |
+| 값 | `name`(전체 이름), `stem`(확장자를 뺀 이름), `ext`, `kind`, `folder`(감시 폴더 안의 하위 폴더 경로, `/`로 구분. 최상위이거나 감시 폴더 밖이면 빈 문자열), `size`(바이트), `created`, `modified`, `taken`(사진을 찍은 날, 없으면 `modified`), `width`, `height`(사진의 픽셀, 알 수 없으면 0), `content`(파일 안의 글. 아래 내용 검색) |
 | 연산 | `&&`, `\|\|`, `!`, `()`, `==`, `!=`, `>`, `>=`, `<`, `<=`, `in [ ]` |
 | 글자 | `contains`, `startsWith`, `endsWith`, `matches /정규식/`. `name contains "a"`와 `name.contains("a")`는 같다 |
-| 함수 | `age(created)`, `age(modified)`: 지난 일수(소수 포함) |
+| 함수 | `age(created)`, `age(modified)`, `age(taken)`: 지난 일수(소수 포함) |
 | 단위 | `KB`, `MB`, `GB` (1024 기준) |
 
 - 글자는 따옴표(`"` 또는 `'`)로 감싼다. 비교 전에 NFC로 맞추고 대소문자를 구분하지 않는다. `ext`와 비교하는 글자의 앞 점은 무시한다.
