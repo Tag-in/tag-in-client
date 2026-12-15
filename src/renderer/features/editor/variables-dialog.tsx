@@ -307,7 +307,7 @@ export function VariablesDialog(props: Props) {
           )}
         </ul>
 
-        <Button className="self-start" onClick={onDeclare} variant="outline">
+        <Button className="justify-self-start" onClick={onDeclare} variant="outline">
           <Plus aria-hidden className="size-4" />
           변수 추가
         </Button>
