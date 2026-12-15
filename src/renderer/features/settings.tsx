@@ -13,7 +13,8 @@ interface Props {
 }
 
 export function Settings({ snapshot, run }: Props) {
-  const { allowedFolders, preferences, programs, programsError } = snapshot;
+  const { allowedFolders, deniedFolders, accessGuide } = snapshot;
+  const { preferences, programs, programsError } = snapshot;
 
   return (
     <section className="flex flex-col">
@@ -43,20 +44,25 @@ export function Settings({ snapshot, run }: Props) {
 
       <ul>
         {allowedFolders.map((folder) => (
-          <li
-            key={folder}
-            className="flex h-9 items-center justify-between gap-2 border-b border-border pr-2 pl-4"
-          >
-            <PathText path={folder} />
-            <Button
-              aria-label={`${folder} 허용 해제`}
-              className="shrink-0"
-              onClick={() => run(() => window.tagIn.removeFolder(folder))}
-              variant="ghost"
-            >
-              <X aria-hidden className="size-4" />
-              허용 해제
-            </Button>
+          <li key={folder} className="border-b border-border pr-2 pl-4">
+            <div className="flex h-9 items-center justify-between gap-2">
+              <PathText path={folder} />
+              <Button
+                aria-label={`${folder} 허용 해제`}
+                className="shrink-0"
+                onClick={() => run(() => window.tagIn.removeFolder(folder))}
+                variant="ghost"
+              >
+                <X aria-hidden className="size-4" />
+                허용 해제
+              </Button>
+            </div>
+            {deniedFolders.includes(folder) && (
+              <p className="flex gap-2 pb-2 text-xs text-warning">
+                <TriangleAlert aria-hidden className="size-4 shrink-0" />
+                <span>읽을 권한이 없습니다. {accessGuide}</span>
+              </p>
+            )}
           </li>
         ))}
       </ul>

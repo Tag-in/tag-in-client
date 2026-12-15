@@ -70,6 +70,7 @@ export interface PipelineSummary {
   enabled: boolean;
   nodeTypes: string[];
   missingFolders: string[];
+  deniedFolders: string[];
   commandState?: 'program' | 'approval';
   activity?: Activity;
 }
@@ -149,6 +150,8 @@ export interface Snapshot {
   pipelines: PipelineSummary[];
   brokenFiles: { file: string; reason: string }[];
   allowedFolders: string[];
+  deniedFolders: string[];
+  accessGuide: string;
   settingsError?: string;
   programs: ProgramSummary[];
   programsError?: string;

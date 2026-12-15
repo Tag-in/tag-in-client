@@ -1,7 +1,7 @@
 import type { PipelineSummary, ProgramSummary, Snapshot } from '../../../shared/ipc/index.ts';
 import { assertAllowed } from '../path-check/index.ts';
 import { isInterpreter, type Program } from '../program/index.ts';
-import { assertDirectory } from '../safe-fs/index.ts';
+import { accessGuide, assertDirectory, isAccessDenied } from '../safe-fs/index.ts';
 import { commandState } from './commands.ts';
 import { resolvePreferences } from './preferences.ts';
 import type { Entry, LibraryState } from './types.ts';
@@ -11,10 +11,22 @@ async function isUsable(folder: string, allowedFolders: string[]): Promise<boole
     await assertAllowed(folder, allowedFolders);
     await assertDirectory(folder);
 
-    return true;
+    return !(await isAccessDenied(folder));
   } catch {
     return false;
   }
+}
+
+async function deniedAmong(folders: readonly string[]): Promise<string[]> {
+  const denied: string[] = [];
+
+  for (const folder of folders) {
+    if (await isAccessDenied(folder)) {
+      denied.push(folder);
+    }
+  }
+
+  return denied;
 }
 
 export async function summarize(entry: Entry, state: LibraryState): Promise<PipelineSummary> {
@@ -36,6 +48,8 @@ export async function summarize(entry: Entry, state: LibraryState): Promise<Pipe
     }
   }
 
+  const deniedFolders = await deniedAmong(missingFolders);
+
   const blockedBy = commandState(entry.pipeline, state);
   const summary = {
     id,
@@ -44,6 +58,7 @@ export async function summarize(entry: Entry, state: LibraryState): Promise<Pipe
     enabled: enabledPipelines.includes(id),
     nodeTypes: nodes.map((node) => node.type),
     missingFolders,
+    deniedFolders,
   };
 
   return blockedBy === undefined ? summary : { ...summary, commandState: blockedBy };
@@ -67,11 +82,15 @@ export async function buildSnapshot(
 
   pipelines.sort((first, second) => first.name.localeCompare(second.name, 'ko'));
 
+  const deniedFolders = await deniedAmong(state.settings.allowedFolders);
+
   return {
     version,
     pipelines,
     brokenFiles: state.brokenFiles,
     allowedFolders: state.settings.allowedFolders,
+    deniedFolders,
+    accessGuide: accessGuide(),
     settingsError: state.settingsError,
     programsError: state.programsError,
     preferences: resolvePreferences(state.preferences),

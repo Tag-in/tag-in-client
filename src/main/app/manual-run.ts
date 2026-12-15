@@ -2,6 +2,7 @@ import { basename } from 'node:path';
 import type { Library } from '../engine/library/index.ts';
 import { collectFiles, type SkippedPath } from '../engine/manual/index.ts';
 import { authorizeCommands } from '../engine/runner/index.ts';
+import { accessGuide } from '../engine/safe-fs/index.ts';
 import { confirmAddFolders } from './dialogs.ts';
 import type { Monitoring } from './monitoring.ts';
 
@@ -22,6 +23,12 @@ async function assertRunnable(library: Library, pipelineId: string): Promise<voi
 
   if (summary === undefined) {
     throw new Error('없는 파이프라인입니다');
+  }
+
+  if (summary.deniedFolders.length > 0) {
+    const denied = summary.deniedFolders.join(', ');
+
+    throw new Error(`폴더를 읽을 권한이 없습니다: ${denied}. ${accessGuide()}`);
   }
 
   if (summary.missingFolders.length > 0) {
