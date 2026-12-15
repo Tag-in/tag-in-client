@@ -18,6 +18,9 @@ export interface ActionResult {
 export interface TransferOptions {
   folder: string;
   subfolder?: string;
+  collision?: 'skip' | 'error';
+  createFolder?: boolean;
+  preservePath?: boolean;
 }
 
 export interface ConvertOptions extends TransferOptions {

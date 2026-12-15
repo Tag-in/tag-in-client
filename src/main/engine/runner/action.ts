@@ -25,6 +25,7 @@ export async function executeNode(
   source: string,
   allowedDirs: readonly string[],
   onPlace: OnPlace,
+  preserved: string,
 ): Promise<ActionResult> {
   const { type, options } = node;
 
@@ -72,11 +73,23 @@ export async function executeNode(
   }
 
   if (type === 'move') {
-    return executeMove(source, options as unknown as TransferOptions, allowedDirs, onPlace);
+    return executeMove(
+      source,
+      options as unknown as TransferOptions,
+      allowedDirs,
+      onPlace,
+      preserved,
+    );
   }
 
   if (type === 'copy') {
-    return executeCopy(source, options as unknown as TransferOptions, allowedDirs, onPlace);
+    return executeCopy(
+      source,
+      options as unknown as TransferOptions,
+      allowedDirs,
+      onPlace,
+      preserved,
+    );
   }
 
   if (type === 'zip') {

@@ -6,6 +6,19 @@ const transfer: Record<string, OptionField> = {
   subfolder: { label: '하위 폴더', input: 'subfolder', optional: true },
 };
 
+const moveOrCopy: Record<string, OptionField> = {
+  ...transfer,
+  collision: {
+    label: '같은 이름이 있을 때',
+    input: 'choice',
+    optional: true,
+    emptyLabel: '자동 번호 추가',
+    choices: { skip: '건너뛰고 실행 종료', error: '오류 처리' },
+  },
+  createFolder: { label: '대상 폴더 자동 생성', input: 'toggle', optional: true },
+  preservePath: { label: '감시 폴더 기준 상대 경로 보존', input: 'toggle', optional: true },
+};
+
 export const FILE_ACTION_TYPES: Record<string, NodeType> = {
   rename: {
     label: '이름 변경',
@@ -46,12 +59,12 @@ export const FILE_ACTION_TYPES: Record<string, NodeType> = {
       },
     },
   },
-  move: { label: '이동', outputs: ['out'], options: transfer },
+  move: { label: '이동', outputs: ['out'], options: moveOrCopy },
   copy: {
     label: '복사',
     outputs: ['out'],
     options: {
-      ...transfer,
+      ...moveOrCopy,
       keepSource: { label: '원본을 다음 단계로 넘기기', input: 'toggle', optional: true },
     },
   },

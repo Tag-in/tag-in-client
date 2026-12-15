@@ -10,7 +10,7 @@ import {
   type Branch,
 } from '../condition/index.ts';
 import { keepsSource, watchScope } from '../../../shared/pipeline/index.ts';
-import { type CommandOptions, type RecordOptions } from '../actions/index.ts';
+import { relativeFolder, type CommandOptions, type RecordOptions } from '../actions/index.ts';
 import { assertAllowed, pathKey } from '../path-check/index.ts';
 import { nextNode, type PipelineNode } from '../pipeline/index.ts';
 import { describeFile, type RunLog } from '../run-log/index.ts';
@@ -216,15 +216,26 @@ async function runPlainStep(
     return { next: nextNode(pipeline, node), path };
   }
 
+  const preserved =
+    resolved.options.preservePath === true
+      ? relativeFolder(context.watchFolder, context.sourcePath)
+      : '';
+
   let planned: string | undefined;
 
   function execute() {
     return limitHeavy(node, control, () =>
-      executeNode(resolved, from, allowedDirs, async (path, content = from) => {
-        planned = path;
+      executeNode(
+        resolved,
+        from,
+        allowedDirs,
+        async (path, content = from) => {
+          planned = path;
 
-        await recordPlacement(context.outputPipelineId, stepId, from, path, content, log);
-      }),
+          await recordPlacement(context.outputPipelineId, stepId, from, path, content, log);
+        },
+        preserved,
+      ),
     );
   }
 

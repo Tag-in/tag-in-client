@@ -1,11 +1,13 @@
 import {
   CANCELLED,
+  TransferSkipped,
   refuseCommand,
   type CommandHost,
   type CommandOptions,
 } from '../actions/index.ts';
 import {
   ERROR_PORT,
+  watchScope,
   functionTrigger,
   isLoop,
   isLoopControl,
@@ -112,6 +114,7 @@ async function startPipeline(
 
   const context = buildContext(
     snapshot,
+    sourcePath,
     runId,
     allowedDirs,
     log,
@@ -127,6 +130,7 @@ async function startPipeline(
 
 export function buildContext(
   pipeline: Pipeline,
+  sourcePath: string,
   runId: number,
   allowedDirs: readonly string[],
   log: RunLog,
@@ -139,6 +143,8 @@ export function buildContext(
   return {
     pipeline,
     runId,
+    sourcePath,
+    watchFolder: watchScope(pipeline).folder,
     outputPipelineId: pipeline.id,
     allowedDirs,
     log,
@@ -400,6 +406,13 @@ async function walkFrame(
       next = outcome.next;
       finished = node.type === 'stop';
     } catch (error) {
+      if (error instanceof TransferSkipped) {
+        log.passStep(stepId, 'stop', error.message);
+        finished = true;
+
+        break;
+      }
+
       loops.fail(node);
 
       const failure = explainFailure(error as Error);

@@ -160,6 +160,7 @@ export async function retryRun(
 
     const context = buildContext(
       snapshot,
+      run.sourcePath,
       runId,
       allowedDirs,
       log,

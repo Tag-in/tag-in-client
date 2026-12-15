@@ -19,7 +19,14 @@ export { executeFixExtension, planFixExtension } from './fix-extension.ts';
 export { executeRecord, planRecord } from './record.ts';
 export { executeRename, planRename } from './rename.ts';
 export { executeReplaceName, planReplaceName } from './replace-name.ts';
-export { executeCopy, executeMove, planTransfer } from './transfer.ts';
+export {
+  executeCopy,
+  executeMove,
+  planTransfer,
+  transferCandidate,
+  relativeFolder,
+  TransferSkipped,
+} from './transfer.ts';
 export { executeUnzip } from './unzip.ts';
 export { openArchive } from './zip-entries.ts';
 export { executeZip, planUnzip, planZip } from './zip.ts';

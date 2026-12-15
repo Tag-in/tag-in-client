@@ -40,11 +40,11 @@ export class VirtualFiles {
       const key = await pathKey(path);
 
       if (key === movingKey || !(await this.isTaken(path, key))) {
-        if (number > 0) {
-          this.collisions += 1;
-        }
-
         return path;
+      }
+
+      if (number === 0) {
+        this.collisions += 1;
       }
     }
   }

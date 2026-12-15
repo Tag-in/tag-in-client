@@ -8,6 +8,8 @@ import type { RunControl } from './types.ts';
 export interface RunContext {
   pipeline: Pipeline;
   runId: number;
+  sourcePath: string;
+  watchFolder: string;
   outputPipelineId: string;
   allowedDirs: readonly string[];
   log: RunLog;
