@@ -47,6 +47,9 @@ const VARIABLES: Record<string, Omit<Operand, 'at'>> = {
   size: { type: 'number', read: (facts) => facts.size },
   created: { type: 'date', read: (facts) => facts.createdAt },
   modified: { type: 'date', read: (facts) => facts.modifiedAt },
+  taken: { type: 'date', read: (facts) => facts.takenAt ?? facts.modifiedAt },
+  width: { type: 'number', read: (facts) => facts.width ?? 0 },
+  height: { type: 'number', read: (facts) => facts.height ?? 0 },
 };
 
 const TEXT_TESTS: Record<string, (text: string, part: string) => boolean> = {
@@ -391,7 +394,7 @@ class Parser {
     const date = this.operand();
 
     if (date.type !== 'date') {
-      throw expressionError(date.at, 'age에는 created나 modified를 넣습니다');
+      throw expressionError(date.at, 'age에는 created, modified, taken을 넣습니다');
     }
 
     this.expect(')');

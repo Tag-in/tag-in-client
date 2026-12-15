@@ -121,7 +121,7 @@ interface Pipeline {
 - 검증 코드는 `shared/pipeline/`에 하나만 둔다. 편집기는 선을 이을 때 `connectionProblem`으로, 저장 전에는 `parsePipeline`으로 검사한다. 메인은 저장, 파일 읽기, 저장된 대기 항목을 되살릴 때 `parsePipeline`을 쓴다. 실행기는 이미 검증된 파이프라인을 받으므로 다시 검사하지 않는다.
 
 **변수 전달 (PL-3)**
-- 지금은 앞 노드의 결과 파일 경로만 다음 노드에 넘긴다. 이름 변경과 하위 폴더 템플릿의 `${name}`, `${ext}`, `${date}`(수정일), `${year}`, `${month}`, `${kind}`, `${counter}`는 노드가 실행될 때 그 시점의 파일에서 새로 계산한다([액션 노드](action-node.md)). 명령 노드의 변수는 [명령 노드](command-node.md)를 따른다.
+- 지금은 앞 노드의 결과 파일 경로만 다음 노드에 넘긴다. 이름 변경과 하위 폴더 템플릿의 `${name}`, `${ext}`, `${date}`(수정일), `${year}`, `${month}`, `${kind}`, `${taken}`, `${takenYear}`, `${takenMonth}`, `${width}`, `${height}`, `${counter}`는 노드가 실행될 때 그 시점의 파일에서 새로 계산한다([액션 노드](action-node.md)). 명령 노드의 변수는 [명령 노드](command-node.md)를 따른다.
 - 실행 중인 파일마다 컨텍스트를 하나 만들어 노드별 출력값을 담는 방식은 만들지 않았다. 앞 노드가 만든 값을 뒤 노드가 쓰는 요구가 생기면 만든다.
 
 **실행 순서**

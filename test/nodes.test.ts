@@ -480,3 +480,90 @@ test('내용 검색은 텍스트와 PDF 안의 글을 읽고, 읽지 못하는 �
   assert.deepEqual(readdirSync(found).sort(), ['bill.pdf', 'broken.pdf', 'korean.txt', 'utf8.txt']);
   assert.deepEqual(readdirSync(output).sort(), ['binary.bin', 'other.txt']);
 });
+
+function photoWith(taken: string, width: number, height: number): Buffer {
+  const text = Buffer.from(`${taken}\0`, 'latin1');
+  const header = Buffer.from('4d4d002a00000008', 'hex');
+  const pointer = Buffer.alloc(2 + 12 + 4);
+
+  pointer.writeUInt16BE(1, 0);
+  pointer.writeUInt16BE(0x8769, 2);
+  pointer.writeUInt16BE(4, 4);
+  pointer.writeUInt32BE(1, 6);
+  pointer.writeUInt32BE(8 + pointer.length, 10);
+
+  const exif = Buffer.alloc(2 + 3 * 12 + 4);
+  const textOffset = 8 + pointer.length + exif.length;
+
+  exif.writeUInt16BE(3, 0);
+  exif.writeUInt16BE(0x9003, 2);
+  exif.writeUInt16BE(2, 4);
+  exif.writeUInt32BE(text.length, 6);
+  exif.writeUInt32BE(textOffset, 10);
+  exif.writeUInt16BE(0xa002, 14);
+  exif.writeUInt16BE(3, 16);
+  exif.writeUInt32BE(1, 18);
+  exif.writeUInt16BE(width, 22);
+  exif.writeUInt16BE(0xa003, 26);
+  exif.writeUInt16BE(3, 28);
+  exif.writeUInt32BE(1, 30);
+  exif.writeUInt16BE(height, 34);
+
+  const tiff = Buffer.concat([header, pointer, exif, text]);
+  const payload = Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), tiff]);
+  const length = Buffer.alloc(2);
+
+  length.writeUInt16BE(payload.length + 2);
+
+  return Buffer.concat([
+    Buffer.from('ffd8ffe1', 'hex'),
+    length,
+    payload,
+    Buffer.from('ffd9', 'hex'),
+  ]);
+}
+
+test('사진 정보는 조건식과 폴더 이름과 수정일 바꾸기에서 쓴다', async () => {
+  const { root, input, output, log } = setup();
+  const pipeline = parsePipeline({
+    schemaVersion: 1,
+    id: 'p',
+    name: 'test',
+    nodes: [
+      node('watch', 'watch', { folder: input }),
+      node('c', 'condition', {
+        rule: {
+          op: 'expression',
+          source: 'taken < "2020-01-01" && width >= 4000 && height == 3000',
+        },
+      }),
+      node('d', 'setDate', { basis: 'taken' }),
+      node('m', 'move', { folder: output, subfolder: '${takenYear}-${takenMonth}' }),
+    ],
+    edges: [
+      { from: 'watch', fromPort: 'out', to: 'c' },
+      { from: 'c', fromPort: 'true', to: 'd' },
+      { from: 'd', fromPort: 'out', to: 'm' },
+    ],
+  });
+  const old = join(input, 'old.jpg');
+  const recent = join(input, 'recent.jpg');
+  const plain = join(input, 'plain.txt');
+
+  writeFileSync(old, photoWith('2019:07:04 10:20:30', 4000, 3000));
+  writeFileSync(recent, photoWith('2024:01:02 03:04:05', 4000, 3000));
+  writeFileSync(plain, 'text');
+
+  for (const path of [old, recent, plain]) {
+    await runPipeline(pipeline, path, [root], log);
+  }
+
+  log.close();
+
+  const moved = join(output, '2019-07', 'old.jpg');
+
+  assert.ok(existsSync(moved));
+  assert.equal(new Date(statSync(moved).mtimeMs).getFullYear(), 2019);
+  assert.ok(existsSync(recent));
+  assert.ok(existsSync(plain));
+});

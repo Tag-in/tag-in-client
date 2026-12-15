@@ -267,7 +267,7 @@ export const NODE_TYPES: Record<string, NodeType> = {
       basis: {
         label: '바꿀 날짜',
         input: 'choice',
-        choices: { now: '지금', name: '파일 이름 속 날짜' },
+        choices: { now: '지금', name: '파일 이름 속 날짜', taken: '사진을 찍은 날' },
       },
     },
   },

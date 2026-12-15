@@ -113,18 +113,20 @@ export function comparatorsOf(field: Field): Comparator[] {
   return Object.keys(COMPARATORS[field]) as Comparator[];
 }
 
-export function usesContent(rule: Rule): boolean {
+export function wordsUsed(rule: Rule): Set<string> {
   if (rule.op === 'and' || rule.op === 'or') {
-    return rule.rules.some(usesContent);
+    return new Set(rule.rules.flatMap((child) => [...wordsUsed(child)]));
   }
 
   if (rule.op === 'not') {
-    return usesContent(rule.rule);
+    return wordsUsed(rule.rule);
   }
 
   if (rule.op === 'expression') {
-    return tokenize(rule.source).some(({ kind, text }) => kind === 'word' && text === 'content');
+    const words = tokenize(rule.source).filter(({ kind }) => kind === 'word');
+
+    return new Set(words.map(({ text }) => text));
   }
 
-  return false;
+  return new Set();
 }
