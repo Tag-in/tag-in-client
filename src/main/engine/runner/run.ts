@@ -5,6 +5,7 @@ import {
   refuseCommand,
   type CommandHost,
   type CommandOptions,
+  type RecordOptions,
 } from '../actions/index.ts';
 import { assertAllowed, pathKey } from '../path-check/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
@@ -14,6 +15,7 @@ import { executeNode } from './action.ts';
 import { runCommandStep } from './command-step.ts';
 import { runDateStep } from './date-step.ts';
 import { runNotifyStep } from './notify-step.ts';
+import { runRecordStep } from './record-step.ts';
 import { RunLimitError } from './run-limit-error.ts';
 import { refuseTrash, runTrashStep } from './trash-step.ts';
 import type { RunControl, RunResult } from './types.ts';
@@ -162,6 +164,16 @@ export async function runSteps(
         const file = await describeFile(from);
 
         log.finishStep(stepId, { size: file?.size ?? 0, modifiedAt: file?.modifiedAt ?? 0 });
+        node = nextNode(pipeline, node);
+
+        continue;
+      }
+
+      if (node.type === 'appendRecord') {
+        const options = node.options as unknown as RecordOptions;
+        const step = { pipelineId: pipeline.id, stepId, path: from, options, allowedDirs, log };
+
+        await runRecordStep(step);
         node = nextNode(pipeline, node);
 
         continue;

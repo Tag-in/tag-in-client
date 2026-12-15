@@ -1,5 +1,6 @@
 import {
   Bell,
+  ClipboardList,
   CalendarClock,
   FileArchive,
   FileCheck,
@@ -35,6 +36,7 @@ export const NODE_ICONS: Record<string, LucideIcon> = {
   unzip: FolderOutput,
   trash: Trash2,
   notify: Bell,
+  appendRecord: ClipboardList,
   open: SquareArrowOutUpRight,
   command: SquareTerminal,
 };
@@ -54,6 +56,7 @@ export const NODE_DESCRIPTIONS: Record<string, string> = {
   unzip: 'ZIP을 새 폴더에 풉니다. 마지막 단계입니다',
   trash: '휴지통으로 보냅니다. 마지막 단계입니다',
   notify: 'OS 알림을 띄웁니다. 여러 파일은 묶습니다',
+  appendRecord: 'CSV 파일에 파일 정보를 한 줄 덧붙입니다',
   open: 'Finder나 탐색기에서 파일을 보여 줍니다',
   command: '등록한 프로그램을 실행합니다',
 };

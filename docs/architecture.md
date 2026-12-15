@@ -83,6 +83,7 @@ src/
 | `engine/program` | 등록할 실행 파일 검사, 해시, 셸·인터프리터 판별, 승인 해시 |
 | `engine/process` | 명령 실행. 시간 제한, 자식 프로세스 종료, 출력 수집, `PATH` |
 | `engine/monitor` | 켜진 파이프라인의 감시 시작·중지, 앱 전체의 대기열, 파이프라인별 상태, 실행·재시도·되돌리기의 순서, 실행 기록 조회 |
+| `engine/notification` | 짧은 시간의 알림과 열기 요청 묶기 |
 | `engine/path-check` | 허용 폴더 검사, 경로 비교 키 |
 | `engine/safe-fs` | 파일을 바꾸는 유일한 곳. 덮어쓰기 방지, 잠금 재시도. 다른 폴더에서 파일을 바꾸는 `fs` 호출은 린트(`no-fs-write`)가 막는다 |
 | `engine/template` | `${name}` 같은 변수 치환 |

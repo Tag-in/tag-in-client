@@ -3,6 +3,7 @@ export { executeCommand, CANCELLED, refuseCommand } from './execute-command.ts';
 export { planModifiedTime } from './date.ts';
 export { executeConvert, readConverted } from './encoding.ts';
 export { executeFixExtension, planFixExtension } from './fix-extension.ts';
+export { executeRecord, planRecord } from './record.ts';
 export { executeRename, planRename } from './rename.ts';
 export { executeReplaceName, planReplaceName } from './replace-name.ts';
 export { executeCopy, executeMove, planTransfer } from './transfer.ts';
@@ -16,6 +17,7 @@ export type {
   CommandOptions,
   CommandOutput,
   CommandPlan,
+  RecordOptions,
   ConvertOptions,
   ReplaceOptions,
   TransferOptions,

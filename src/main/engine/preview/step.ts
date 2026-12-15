@@ -3,6 +3,7 @@ import {
   openArchive,
   planFixExtension,
   planModifiedTime,
+  planRecord,
   planCommand,
   planRename,
   planReplaceName,
@@ -11,6 +12,7 @@ import {
   planZip,
   readConverted,
   type CommandOptions,
+  type RecordOptions,
   type ConvertOptions,
   type ReplaceOptions,
   type TransferOptions,
@@ -114,6 +116,16 @@ export async function previewNode(
     await assertAllowed(current, allowedDirs);
 
     return current;
+  }
+
+  if (node.type === 'appendRecord') {
+    const options = node.options as unknown as RecordOptions;
+    const target = await planRecord(current, options, original);
+
+    await assertAllowed(target, allowedDirs);
+    await assertDirectory(options.folder);
+
+    return target;
   }
 
   if (node.type === 'setDate') {
