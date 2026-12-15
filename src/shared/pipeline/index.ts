@@ -1,3 +1,5 @@
+export { runChecks } from './check/index.ts';
+export type { CheckContext, CheckLevel, CheckResult } from './check/index.ts';
 export { connectionProblem, reachedFrom } from './graph.ts';
 export {
   CASE_LIMIT,

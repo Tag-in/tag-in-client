@@ -29,7 +29,7 @@ import { NodeInspector } from './node-inspector.tsx';
 import { OptionPanel } from './option-panel.tsx';
 import { PreviewDialog } from './preview-dialog.tsx';
 import { ProblemList } from './problem-list.tsx';
-import { problemsOf } from './problems.ts';
+import { blockingOf, problemsOf } from './problems.ts';
 import { commandOf, shortcutLabels } from './shortcuts.ts';
 
 const NARROW_WIDTH = 900;
@@ -69,7 +69,8 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
 
   const draft = history?.present;
   const problems = draft ? problemsOf(draft, programs) : [];
-  const hasProblems = problems.length > 0;
+  const hasProblems = blockingOf(problems).length > 0;
+  const hasNotes = problems.length > 0;
   const names = draft ? nodeNames(draft) : new Map<string, string>();
   const isDirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const node = draft?.nodes.find((candidate) => candidate.id === selected);
@@ -405,7 +406,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
             {refusal}
           </p>
         )}
-        {hasProblems && <ProblemList names={names} onShow={show} problems={problems} />}
+        {hasNotes && <ProblemList names={names} onShow={show} problems={problems} />}
         {!isDirty && summary !== undefined && summary.missingFolders.length > 0 && (
           <p className="border-b border-border px-4 py-1 text-warning">
             허용 폴더가 아닌 폴더가 있습니다. 설정에서 추가해야 켤 수 있습니다.
