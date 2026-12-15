@@ -78,7 +78,7 @@ src/
 | `shared/expression` | 값 모델, 식 파서와 평가기, 내장 함수 (6단계 묶음 1, [식과 값](spec/expression.md)). 순수 함수만 둔다 |
 | `shared/command` | 명령 인자 나누기와 변수 치환 |
 | `preload` | `window.tagIn`에 기능별 함수 노출 |
-| `renderer` | React 화면. 대시보드는 `features/dashboard/`, 노드 편집기는 `features/editor/`, 실행 기록은 `features/history/`, JSON 편집은 `features/json/`, 사이드바와 화면 전환은 `features/shell/`, shadcn/ui 구성 요소는 `components/ui/` |
+| `renderer` | React 화면. 대시보드는 `features/dashboard/`, 노드 편집기는 `features/editor/`, 실행 기록은 `features/history/`, JSON 편집은 `features/json/`, 사이드바와 화면 전환은 `features/shell/`, 파이프라인 목록의 탭과 끌어다 놓기는 `features/pipeline-list.tsx`·`drop-zone.tsx`·`file-drop.ts`, shadcn/ui 구성 요소는 `components/ui/` |
 | `main/cli` | 터미널 실행. 인자를 읽고 아래 도메인을 연결한다 |
 | `engine/pipeline` | 파이프라인 JSON 읽기. `shared` 검증에 운영체제의 절대 경로 검사를 더한다 |
 | `engine/library` | 파이프라인 목록, 앱 설정, 환경 설정, 등록 프로그램 목록과 명령 승인. 읽기, 저장, JSON 직접 편집, reducer, 스냅샷 |
