@@ -5,6 +5,8 @@ import {
   isBranch,
   resolveNode,
   readFactsFor,
+  stopMessage,
+  waitSeconds,
   type Branch,
 } from '../condition/index.ts';
 import { keepsSource, watchScope } from '../../../shared/pipeline/index.ts';
@@ -17,11 +19,13 @@ import { executeNode } from './action.ts';
 import { runCommandStep } from './command-step.ts';
 import { runDateStep } from './date-step.ts';
 import { isHeavy, withHeavySlot } from './heavy-gate.ts';
+import { canRetryCommand, canRetryFile, retryNode } from './node-retry.ts';
 import { runNotifyStep } from './notify-step.ts';
 import { runRecordStep } from './record-step.ts';
 import { runTrashStep } from './trash-step.ts';
 import type { RunContext, StepOutcome } from './context.ts';
 import type { RunControl } from './types.ts';
+import { waitForSeconds } from './wait.ts';
 
 async function recordPlacement(
   pipelineId: string,
@@ -86,6 +90,30 @@ async function runPlainStep(
   stepId: number,
 ): Promise<StepOutcome> {
   const { pipeline, allowedDirs, log, trash, commands, control, extracted, scope } = context;
+  const retry = node.options.retry;
+  const { signal } = control;
+
+  if (node.type === 'stop') {
+    const message = await stopMessage(node, from);
+
+    if (node.options.status === 'failure') {
+      throw new Error(message || '실행 끝내기 노드에서 실패로 끝났습니다');
+    }
+
+    log.passStep(stepId, 'stop', message);
+
+    return { next: undefined, path: from };
+  }
+
+  if (node.type === 'wait') {
+    const seconds = await waitSeconds(node, from);
+
+    await waitForSeconds(seconds, signal);
+    log.passStep(stepId, 'wait');
+
+    return { next: nextNode(pipeline, node), path: from };
+  }
+
   const resolved = resolveNode(node, extracted);
 
   if (node.type === 'set') {
@@ -99,14 +127,34 @@ async function runPlainStep(
   }
 
   if (node.type === 'trash') {
-    await runTrashStep(pipeline.id, stepId, from, allowedDirs, log, trash);
+    const step = {
+      pipelineId: pipeline.id,
+      stepId,
+      path: from,
+      allowedDirs,
+      log,
+      trash,
+      retry,
+      signal,
+    };
+
+    await runTrashStep(step);
 
     return { next: nextNode(pipeline, node), path: from };
   }
 
   if (node.type === 'setDate') {
     const basis = node.options.basis as string;
-    const step = { pipelineId: pipeline.id, stepId, path: from, basis, allowedDirs, log };
+    const step = {
+      pipelineId: pipeline.id,
+      stepId,
+      path: from,
+      basis,
+      allowedDirs,
+      log,
+      retry,
+      signal,
+    };
 
     await runDateStep(step);
 
@@ -129,7 +177,16 @@ async function runPlainStep(
 
   if (node.type === 'appendRecord') {
     const options = resolved.options as unknown as RecordOptions;
-    const step = { pipelineId: pipeline.id, stepId, path: from, options, allowedDirs, log };
+    const step = {
+      pipelineId: pipeline.id,
+      stepId,
+      path: from,
+      options,
+      allowedDirs,
+      log,
+      retry,
+      signal,
+    };
 
     await runRecordStep(step);
 
@@ -137,6 +194,10 @@ async function runPlainStep(
   }
 
   if (node.type === 'command') {
+    const commandSignal =
+      signal && commands.signal
+        ? AbortSignal.any([signal, commands.signal])
+        : (signal ?? commands.signal);
     const commandStep = {
       pipelineId: pipeline.id,
       stepId,
@@ -144,18 +205,32 @@ async function runPlainStep(
       options: resolved.options as unknown as CommandOptions,
       allowedDirs,
       log,
-      commands,
+      commands: {
+        authorize: (options: CommandOptions) => commands.authorize(options),
+        signal: commandSignal,
+      },
     };
-
-    const path = await limitHeavy(node, control, () => runCommandStep(commandStep));
+    const task = () => limitHeavy(node, control, () => runCommandStep(commandStep));
+    const path = await retryNode(retry, commandSignal, task, canRetryCommand);
 
     return { next: nextNode(pipeline, node), path };
   }
 
-  const { to } = await limitHeavy(node, control, () =>
-    executeNode(resolved, from, allowedDirs, (path, content = from) =>
-      recordPlacement(pipeline.id, stepId, from, path, content, log),
-    ),
+  let planned: string | undefined;
+
+  function execute() {
+    return limitHeavy(node, control, () =>
+      executeNode(resolved, from, allowedDirs, async (path, content = from) => {
+        planned = path;
+
+        await recordPlacement(pipeline.id, stepId, from, path, content, log);
+      }),
+    );
+  }
+
+  const folder = typeof node.options.folder === 'string' ? node.options.folder : undefined;
+  const { to } = await retryNode(retry, signal, execute, (error) =>
+    canRetryFile(error, planned, folder),
   );
   const result = await describeFile(to);
 
@@ -180,9 +255,9 @@ export async function executeStep(
 
   if (isBranch(node)) {
     const { folder } = watchScope(pipeline);
-    const { port, operation, values } = await limitHeavy(node, control, () =>
-      testCondition(node, from, folder, allowedDirs),
-    );
+    const task = () =>
+      limitHeavy(node, control, () => testCondition(node, from, folder, allowedDirs));
+    const { port, operation, values } = await retryNode(node.options.retry, control.signal, task);
 
     log.passStep(stepId, operation);
 

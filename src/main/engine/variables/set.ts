@@ -1,15 +1,7 @@
-import {
-  checkValue,
-  copyValue,
-  parseExpression,
-  typeOf,
-  variableNames,
-  type Value,
-} from '../../../shared/expression/index.ts';
+import { checkValue, copyValue, typeOf, type Value } from '../../../shared/expression/index.ts';
 import { initialValue } from '../../../shared/pipeline/index.ts';
-import { isVariable } from '../../../shared/template/index.ts';
 import type { Pipeline, PipelineNode } from '../pipeline/index.ts';
-import { evaluateValue, fileValues } from '../template/index.ts';
+import { evaluateForFile } from '../template/index.ts';
 import type { RunScope } from './scope.ts';
 
 const KIND_OF_TYPE: Record<string, string> = {
@@ -19,13 +11,6 @@ const KIND_OF_TYPE: Record<string, string> = {
   list: 'list',
   map: 'map',
 };
-
-async function evaluateFor(source: string, path: string): Promise<Value> {
-  const usesFile = variableNames(parseExpression(source)).some(isVariable);
-  const values = usesFile ? await fileValues(path) : {};
-
-  return evaluateValue(source, values, '값');
-}
 
 function combine(kind: string, current: Value, given: Value): Value {
   if (kind === 'number' || kind === 'text') {
@@ -58,7 +43,7 @@ export async function applySet(
     return;
   }
 
-  const given = await evaluateFor(node.options.value as string, path);
+  const given = await evaluateForFile(node.options.value as string, path, '값');
   const givenKind = KIND_OF_TYPE[typeOf(given)];
 
   if (node.options.operation === 'add') {

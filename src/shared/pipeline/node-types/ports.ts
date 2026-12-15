@@ -13,7 +13,7 @@ export const ERROR_PORT = 'error';
 export function portsOf(node: PipelineNode): readonly string[] {
   const outputs = outputsOf(node);
 
-  if (NODE_TYPES[node.type].trigger) {
+  if (NODE_TYPES[node.type].trigger || node.type === 'stop') {
     return outputs;
   }
 

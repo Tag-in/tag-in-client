@@ -44,6 +44,16 @@ function FileResult({ file }: { file: FilePreview }) {
             <PathText path={step.to} />
           </div>
           {step.arguments !== undefined && <ArgumentList values={step.arguments} />}
+          {step.message && (
+            <p
+              className={cn(
+                'text-xs break-all',
+                step.failedNodeId === undefined ? 'text-muted-foreground' : 'text-destructive',
+              )}
+            >
+              {step.message}
+            </p>
+          )}
         </div>
       ))}
       {error !== undefined && <p className="pt-1 pl-6 text-xs text-destructive">{error}</p>}

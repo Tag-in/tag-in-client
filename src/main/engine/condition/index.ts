@@ -5,5 +5,6 @@ export { chooseDuplicateBranch } from './duplicate.ts';
 export { chooseExtractBranch } from './extract.ts';
 export { resolveNode } from './resolve.ts';
 export { conditionOperation, conditionPort } from './operation.ts';
+export { stopMessage, waitSeconds } from './control.ts';
 export { isRule } from '../../../shared/condition/index.ts';
 export type { Branch, FileFacts, Port, Rule } from './types.ts';

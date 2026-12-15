@@ -90,8 +90,8 @@ export function openRunLog(databasePath: string): RunLog {
   const succeedStep = db.prepare(
     "UPDATE steps SET status = 'succeeded', to_path = ?, result_size = ?, result_modified_at = ?, finished_at = ? WHERE id = ?",
   );
-  const passCondition = db.prepare(
-    "UPDATE steps SET status = 'succeeded', operation = ?, finished_at = ? WHERE id = ?",
+  const passStep = db.prepare(
+    "UPDATE steps SET status = 'succeeded', operation = ?, error = ?, finished_at = ? WHERE id = ?",
   );
   const rejectStep = db.prepare(
     "UPDATE steps SET status = 'failed', error = ?, finished_at = ? WHERE id = ?",
@@ -261,8 +261,8 @@ export function openRunLog(databasePath: string): RunLog {
       succeedStep.run(to ?? null, size, modifiedAt, now(), stepId);
     },
 
-    passStep(stepId: number, operation: string): void {
-      passCondition.run(operation, now(), stepId);
+    passStep(stepId: number, operation: string, message?: string): void {
+      passStep.run(operation, message ?? null, now(), stepId);
     },
 
     failStep(stepId: number, error: string): void {

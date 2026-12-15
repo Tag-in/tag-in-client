@@ -22,6 +22,8 @@ const DEFAULT_OPTIONS: Record<string, Record<string, unknown>> = {
   setDate: { basis: 'name' },
   appendRecord: { name: '처리 목록', columns: ['name', 'size', 'processed'] },
   set: { name: '', operation: 'assign', value: '0' },
+  stop: { status: 'success' },
+  wait: { seconds: '0' },
   notify: { message: '${name} 처리를 마쳤습니다' },
   convertEncoding: { encoding: 'auto' },
   imageConvert: { format: 'jpeg' },

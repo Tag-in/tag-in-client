@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -13,8 +13,76 @@ const TIMEOUT_MS = 60_000;
 
 const RAW_PRELOAD = join(import.meta.dirname, 'raw-preload.cjs');
 
+const CONTROL_PIPELINE = {
+  schemaVersion: 1,
+  id: 'control',
+  name: '제어 노드',
+  nodes: [
+    { id: 'manual', type: 'manual', options: {}, position: { x: 0, y: 0 } },
+    {
+      id: 'wait',
+      type: 'wait',
+      options: { seconds: '0' },
+      position: { x: 240, y: 0 },
+    },
+    {
+      id: 'stop',
+      type: 'stop',
+      options: { status: 'success' },
+      position: { x: 480, y: 0 },
+    },
+  ],
+  edges: [
+    { from: 'manual', fromPort: 'out', to: 'wait' },
+    { from: 'wait', fromPort: 'error', to: 'stop' },
+  ],
+};
+
 function evaluate(window: BrowserWindow, code: string): Promise<unknown> {
   return window.webContents.executeJavaScript(code);
+}
+
+async function checkControlNodes(window: BrowserWindow): Promise<void> {
+  const checked = await evaluate(
+    window,
+    `(async () => {
+      async function until(read) {
+        const deadline = performance.now() + 5000;
+        while (performance.now() < deadline) {
+          const result = read();
+          if (result) {
+            return result;
+          }
+          await new Promise(requestAnimationFrame);
+        }
+        throw new Error('제어 노드 화면을 찾지 못했습니다');
+      }
+
+      const edit = await until(() => document.querySelector('button[aria-label="제어 노드 편집"]'));
+      edit.click();
+      const wait = await until(() => document.querySelector('.react-flow__node[data-id="wait"]'));
+      const stop = await until(() => document.querySelector('.react-flow__node[data-id="stop"]'));
+      wait.click();
+      const delayInput = await until(() => [...document.querySelectorAll('label')].find(
+        (label) => label.textContent.includes('대기 시간(초)'),
+      )?.querySelector('input'));
+      const themes = [];
+
+      for (const theme of ['light', 'dark']) {
+        await window.tagIn.changePreferences({ theme });
+        await until(() => document.documentElement.classList.contains('dark') === (theme === 'dark'));
+        themes.push(delayInput.value === '0' && delayInput.getBoundingClientRect().width > 0);
+      }
+
+      return [
+        ...themes,
+        wait.querySelector('[data-handleid="error"]') !== null,
+        stop.querySelector('.react-flow__handle.source') === null,
+      ];
+    })()`,
+  );
+
+  assert.deepEqual(checked, [true, true, true, true]);
 }
 
 async function checkScreen(): Promise<void> {
@@ -70,6 +138,8 @@ async function checkScreen(): Promise<void> {
   await evaluate(window, `location.href = 'https://example.com'`);
   await delay(500);
   assert.equal(window.webContents.getURL(), before);
+
+  await checkControlNodes(window);
 }
 
 async function checkRejections(): Promise<void> {
@@ -97,6 +167,10 @@ async function run(): Promise<void> {
 }
 
 const userData = mkdtempSync(join(tmpdir(), 'tag-in-smoke-'));
+const pipelines = join(userData, 'pipelines');
+
+mkdirSync(pipelines);
+writeFileSync(join(pipelines, 'control.json'), JSON.stringify(CONTROL_PIPELINE));
 
 app.setPath('userData', userData);
 registerAppScheme();

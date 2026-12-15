@@ -1,4 +1,5 @@
 import { parseEdge } from './edge.ts';
+import { waitProblem } from './check/wait.ts';
 import { checkGraph } from './graph.ts';
 import { collectNodes } from './node.ts';
 import { declaredNames, undeclaredName } from './names.ts';
@@ -51,6 +52,15 @@ export function parsePipeline(value: unknown): Pipeline {
   const undeclared = undeclaredName([...nodes.values()], scopeTypes);
 
   ensure(undeclared === undefined, `${undeclared}`);
+
+  for (const node of nodes.values()) {
+    if (node.type === 'wait') {
+      const scope = { allowCounter: false, declared: extracted, variables: scopeTypes };
+      const problem = waitProblem(node.options.seconds as string, scope);
+
+      ensure(problem === undefined, `노드 '${node.id}': ${problem}`);
+    }
+  }
 
   return pipeline as unknown as Pipeline;
 }

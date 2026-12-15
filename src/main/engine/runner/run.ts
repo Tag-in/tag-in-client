@@ -137,9 +137,13 @@ function catchableTarget(
   node: PipelineNode,
   error: Error,
 ): PipelineNode | undefined {
-  const isStopped = context.control.signal?.aborted === true || error.message === CANCELLED;
+  const isStopped =
+    context.control.signal?.aborted === true ||
+    context.commands.signal?.aborted === true ||
+    error.message === CANCELLED;
+  const reachedLimit = error instanceof TemplateError && error.kind === 'limit';
 
-  if (isStopped || error instanceof RunLimitError) {
+  if (isStopped || reachedLimit || error instanceof RunLimitError) {
     return undefined;
   }
 

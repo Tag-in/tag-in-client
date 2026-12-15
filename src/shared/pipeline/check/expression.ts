@@ -3,6 +3,7 @@ import { declaredNames } from '../names.ts';
 import { scopeTypesOf } from '../variables.ts';
 import { NODE_TYPES, OPTION_CHECKS } from '../node-types/index.ts';
 import type { Finding, PipelineCheck } from './types.ts';
+import { waitProblem } from './wait.ts';
 
 const TEMPLATE_INPUTS = ['template', 'subfolder', 'outputName'];
 
@@ -26,6 +27,12 @@ export const expressionCheck: PipelineCheck = {
 
       return fields.flatMap(([key, field]) => {
         const value = node.options[key];
+
+        if (node.type === 'wait' && key === 'seconds' && typeof value === 'string') {
+          const message = waitProblem(value, { allowCounter: false, declared, variables });
+
+          return message === undefined ? [] : [{ nodeId: node.id, message }];
+        }
 
         if (!TEMPLATE_INPUTS.includes(field.input) || typeof value !== 'string') {
           return [];
