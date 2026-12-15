@@ -1,6 +1,6 @@
 {
   "name": "tag-in",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "description": "폴더에 들어온 파일을 노드 파이프라인으로 자동 처리하는 로컬 앱",
   "author": "Tag-in",
