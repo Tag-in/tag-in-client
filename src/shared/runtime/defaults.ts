@@ -9,6 +9,7 @@ export interface NumberRange {
 export const NUMBER_RANGES: Record<RuntimeNumberKey, NumberRange> = {
   stableMs: { min: 500, max: 60_000, fallback: 2000 },
   runLimit: { min: 1, max: 10_000, fallback: 1000 },
+  heavyLimit: { min: 1, max: 8, fallback: 1 },
   lockRetries: { min: 0, max: 8, fallback: 5 },
   zipEntryLimit: { min: 1, max: 50_000, fallback: 10_000 },
   zipSizeLimitGb: { min: 1, max: 16, fallback: 4 },
@@ -24,6 +25,7 @@ export const DEFAULT_RUNTIME: RuntimeSettings = {
   extraTemporaryExtensions: [],
   extraIgnoredNames: [],
   runLimit: NUMBER_RANGES.runLimit.fallback,
+  heavyLimit: NUMBER_RANGES.heavyLimit.fallback,
   lockRetries: NUMBER_RANGES.lockRetries.fallback,
   zipEntryLimit: NUMBER_RANGES.zipEntryLimit.fallback,
   zipSizeLimitGb: NUMBER_RANGES.zipSizeLimitGb.fallback,

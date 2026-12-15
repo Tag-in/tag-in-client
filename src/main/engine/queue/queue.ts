@@ -5,28 +5,36 @@ import { explainFailure } from '../safe-fs/index.ts';
 import { reduce } from './reducer.ts';
 import type { Job, QueueAction, QueueState, QueueStore } from './types.ts';
 
+export const JOB_LIMIT = 4;
+
 export function createQueue(
   run: (job: Job, signal: AbortSignal) => Promise<RunResult>,
   store?: QueueStore,
   onChange?: () => void,
+  jobLimit = JOB_LIMIT,
 ) {
   let state: QueueState = { jobs: [] };
-  let draining: Promise<void> | undefined;
   let lastId = 0;
   let stopped = false;
-  let active: { id: number; controller: AbortController } | undefined;
+
+  const inflight = new Set<Promise<void>>();
+  const controllers = new Map<number, AbortController>();
 
   function dispatch(action: QueueAction): void {
     state = reduce(state, action);
     onChange?.();
   }
 
-  function nextWaiting(): Job | undefined {
-    if (stopped) {
+  function nextStartable(): Job | undefined {
+    if (stopped || controllers.size >= jobLimit) {
       return undefined;
     }
 
-    return state.jobs.find((job) => job.status === 'waiting');
+    const busyPaths = new Set(
+      state.jobs.filter((job) => job.status === 'running').map((job) => job.path),
+    );
+
+    return state.jobs.find((job) => job.status === 'waiting' && !busyPaths.has(job.path));
   }
 
   async function attempt(job: Job, signal: AbortSignal): Promise<RunResult> {
@@ -41,13 +49,13 @@ export function createQueue(
     const { id } = job;
     const controller = new AbortController();
 
-    active = { id, controller };
+    controllers.set(id, controller);
     dispatch({ type: 'start', id });
 
     const { status, error } = await attempt(job, controller.signal);
     const isCancelled = controller.signal.aborted && status === 'failed';
 
-    active = undefined;
+    controllers.delete(id);
 
     if (isCancelled) {
       dispatch({ type: 'cancel', id });
@@ -58,12 +66,21 @@ export function createQueue(
     dispatch({ type: 'finish', id, status, error });
   }
 
-  async function drain(): Promise<void> {
-    for (let job = nextWaiting(); job !== undefined; job = nextWaiting()) {
-      await execute(job);
-    }
+  function pump(): void {
+    for (let job = nextStartable(); job !== undefined; job = nextStartable()) {
+      const task = execute(job).finally(() => {
+        inflight.delete(task);
+        pump();
+      });
 
-    draining = undefined;
+      inflight.add(task);
+    }
+  }
+
+  async function settle(): Promise<void> {
+    while (inflight.size > 0) {
+      await Promise.all([...inflight]);
+    }
   }
 
   return {
@@ -83,12 +100,14 @@ export function createQueue(
       state = next;
       onChange?.();
 
-      draining ??= drain();
+      pump();
     },
 
     async cancel(id: number): Promise<boolean> {
-      if (active?.id === id) {
-        active.controller.abort(CANCELLED);
+      const controller = controllers.get(id);
+
+      if (controller) {
+        controller.abort(CANCELLED);
 
         return true;
       }
@@ -132,14 +151,12 @@ export function createQueue(
       dispatch({ type: 'forget', pipelineId, path });
     },
 
-    async idle(): Promise<void> {
-      await draining;
-    },
+    idle: settle,
 
     async stop(): Promise<void> {
       stopped = true;
 
-      await draining;
+      await settle();
     },
 
     getState(): QueueState {

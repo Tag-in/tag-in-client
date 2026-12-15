@@ -23,6 +23,7 @@ import { explainFailure, type Trash } from '../safe-fs/index.ts';
 import { executeNode } from './action.ts';
 import { runCommandStep } from './command-step.ts';
 import { runDateStep } from './date-step.ts';
+import { isHeavy, withHeavySlot } from './heavy-gate.ts';
 import { runNotifyStep } from './notify-step.ts';
 import { runRecordStep } from './record-step.ts';
 import { RunLimitError } from './run-limit-error.ts';
@@ -92,6 +93,18 @@ async function testCondition(
   return chooseBranch(node, facts);
 }
 
+function limitHeavy<Result>(
+  node: PipelineNode,
+  control: RunControl,
+  task: () => Promise<Result>,
+): Promise<Result> {
+  if (isHeavy(node.type)) {
+    return withHeavySlot(control.signal, task);
+  }
+
+  return task();
+}
+
 export async function runPipeline(
   pipeline: Pipeline,
   sourcePath: string,
@@ -147,7 +160,10 @@ export async function runSteps(
 
       if (isBranch(node)) {
         const { folder } = watchScope(pipeline);
-        const { port, operation, values } = await testCondition(node, from, folder, allowedDirs);
+        const branch = node;
+        const { port, operation, values } = await limitHeavy(branch, control, () =>
+          testCondition(branch, from, folder, allowedDirs),
+        );
 
         log.passStep(stepId, operation);
 
@@ -206,7 +222,7 @@ export async function runSteps(
       }
 
       if (node.type === 'command') {
-        currentPath = await runCommandStep({
+        const commandStep = {
           pipelineId: pipeline.id,
           stepId,
           from,
@@ -214,14 +230,18 @@ export async function runSteps(
           allowedDirs,
           log,
           commands,
-        });
+        };
+
+        currentPath = await limitHeavy(node, control, () => runCommandStep(commandStep));
         node = nextNode(pipeline, node);
 
         continue;
       }
 
-      const { to } = await executeNode(resolved, from, allowedDirs, (path, content = from) =>
-        recordPlacement(pipeline.id, stepId, from, path, content, log),
+      const { to } = await limitHeavy(node, control, () =>
+        executeNode(resolved, from, allowedDirs, (path, content = from) =>
+          recordPlacement(pipeline.id, stepId, from, path, content, log),
+        ),
       );
       const result = await describeFile(to);
 

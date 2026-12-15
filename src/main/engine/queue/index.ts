@@ -1,4 +1,4 @@
-export { createQueue } from './queue.ts';
+export { JOB_LIMIT, createQueue } from './queue.ts';
 export { reduce } from './reducer.ts';
 export { resumeQueued } from './resume.ts';
 export { logStore } from './store.ts';

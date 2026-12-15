@@ -19,17 +19,22 @@ test('reducer는 인자를 바꾸지 않는다', () => {
 
 test('들어온 순서대로 하나씩 실행하고, 실패해도 다음을 처리한다', async () => {
   const events: string[] = [];
-  const queue = createQueue(async (job) => {
-    events.push(`start ${job.path}`);
-    await nextTick();
-    events.push(`end ${job.path}`);
+  const queue = createQueue(
+    async (job) => {
+      events.push(`start ${job.path}`);
+      await nextTick();
+      events.push(`end ${job.path}`);
 
-    if (job.path === 'a') {
-      throw new Error('boom');
-    }
+      if (job.path === 'a') {
+        throw new Error('boom');
+      }
 
-    return { status: 'succeeded' };
-  });
+      return { status: 'succeeded' };
+    },
+    undefined,
+    undefined,
+    1,
+  );
 
   queue.enqueue(pipeline, 'a');
   queue.enqueue(pipeline, 'b');
@@ -46,11 +51,16 @@ test('들어온 순서대로 하나씩 실행하고, 실패해도 다음을 처�
 });
 
 test('멈추면 실행 중인 항목만 끝내고 대기 항목은 남긴다', async () => {
-  const queue = createQueue(async () => {
-    await nextTick();
+  const queue = createQueue(
+    async () => {
+      await nextTick();
 
-    return { status: 'failed', error: 'reason' };
-  });
+      return { status: 'failed', error: 'reason' };
+    },
+    undefined,
+    undefined,
+    1,
+  );
 
   queue.enqueue(pipeline, 'a');
   queue.enqueue(pipeline, 'b');
@@ -63,4 +73,44 @@ test('멈추면 실행 중인 항목만 끝내고 대기 항목은 남긴다', a
       ['waiting', undefined],
     ],
   );
+});
+
+test('서로 다른 파일은 한도까지 동시에 실행하고 같은 경로는 겹치지 않는다', async () => {
+  let running = 0;
+  let peak = 0;
+  const samePathPeak = new Map<string, number>();
+  const live = new Map<string, number>();
+
+  const queue = createQueue(
+    async (job) => {
+      running += 1;
+      peak = Math.max(peak, running);
+      live.set(job.path, (live.get(job.path) ?? 0) + 1);
+      samePathPeak.set(
+        job.path,
+        Math.max(samePathPeak.get(job.path) ?? 0, live.get(job.path) ?? 0),
+      );
+
+      await nextTick();
+      await nextTick();
+
+      running -= 1;
+      live.set(job.path, (live.get(job.path) ?? 1) - 1);
+
+      return { status: 'succeeded' };
+    },
+    undefined,
+    undefined,
+    2,
+  );
+  const other = { ...pipeline, id: 'q' };
+
+  queue.enqueue(pipeline, 'a');
+  queue.enqueue(other, 'a');
+  queue.enqueue(pipeline, 'b');
+  queue.enqueue(pipeline, 'c');
+  await queue.idle();
+
+  assert.equal(peak, 2);
+  assert.equal(samePathPeak.get('a'), 1);
 });

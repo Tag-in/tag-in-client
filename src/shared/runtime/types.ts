@@ -3,6 +3,7 @@ export interface RuntimeSettings {
   extraTemporaryExtensions: string[];
   extraIgnoredNames: string[];
   runLimit: number;
+  heavyLimit: number;
   lockRetries: number;
   zipEntryLimit: number;
   zipSizeLimitGb: number;

@@ -24,6 +24,7 @@ test('기본 설정은 지금까지 고정돼 있던 값과 같다', () => {
     extraTemporaryExtensions: [],
     extraIgnoredNames: [],
     runLimit: 1000,
+    heavyLimit: 1,
     lockRetries: 5,
     zipEntryLimit: 10_000,
     zipSizeLimitGb: 4,

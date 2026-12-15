@@ -26,6 +26,7 @@ export const RUNTIME = z.strictObject({
   extraTemporaryExtensions: z.array(EXTENSION).max(LIST_ITEM_LIMIT),
   extraIgnoredNames: z.array(NAME).max(LIST_ITEM_LIMIT),
   runLimit: numberOf('runLimit'),
+  heavyLimit: numberOf('heavyLimit'),
   lockRetries: numberOf('lockRetries'),
   zipEntryLimit: numberOf('zipEntryLimit'),
   zipSizeLimitGb: numberOf('zipSizeLimitGb'),
