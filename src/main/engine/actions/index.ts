@@ -1,5 +1,6 @@
 export { planCommand } from './command.ts';
 export { executeCommand, CANCELLED, refuseCommand } from './execute-command.ts';
+export { planModifiedTime } from './date.ts';
 export { executeFixExtension, planFixExtension } from './fix-extension.ts';
 export { executeRename, planRename } from './rename.ts';
 export { executeReplaceName, planReplaceName } from './replace-name.ts';

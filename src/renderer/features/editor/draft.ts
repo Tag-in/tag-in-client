@@ -16,6 +16,7 @@ const DEFAULT_OPTIONS: Record<string, Record<string, unknown>> = {
   rename: { template: '${name}' },
   command: { name: '${name}' },
   replaceName: { spaces: 'trim' },
+  setDate: { basis: 'name' },
   switch: {
     cases: [
       {

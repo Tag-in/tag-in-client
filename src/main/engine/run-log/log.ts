@@ -98,6 +98,10 @@ export function openRunLog(databasePath: string): RunLog {
   const insertOutput = db.prepare(
     'INSERT OR REPLACE INTO command_outputs (step_id, stdout, stderr) VALUES (?, ?, ?)',
   );
+  const insertDate = db.prepare(
+    'INSERT OR REPLACE INTO previous_dates (step_id, modified_at) VALUES (?, ?)',
+  );
+  const findDate = db.prepare('SELECT modified_at FROM previous_dates WHERE step_id = ?');
   const endRun = db.prepare('UPDATE runs SET status = ?, finished_at = ? WHERE id = ?');
 
   const rememberFile = db.prepare(
@@ -236,6 +240,16 @@ export function openRunLog(databasePath: string): RunLog {
 
     saveCommandOutput(stepId: number, { stdout, stderr }): void {
       insertOutput.run(stepId, stdout, stderr);
+    },
+
+    savePreviousDate(stepId: number, modifiedAt: number): void {
+      insertDate.run(stepId, modifiedAt);
+    },
+
+    previousDate(stepId: number): number | undefined {
+      const row = findDate.get(stepId);
+
+      return row === undefined ? undefined : Number(row.modified_at);
     },
 
     finishRun(runId: number, status: RunStatus): void {

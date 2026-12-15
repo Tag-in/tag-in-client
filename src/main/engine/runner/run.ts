@@ -12,6 +12,7 @@ import { describeFile, type RunLog } from '../run-log/index.ts';
 import { explainFailure, type Trash } from '../safe-fs/index.ts';
 import { executeNode } from './action.ts';
 import { runCommandStep } from './command-step.ts';
+import { runDateStep } from './date-step.ts';
 import { RunLimitError } from './run-limit-error.ts';
 import { refuseTrash, runTrashStep } from './trash-step.ts';
 import type { RunControl, RunResult } from './types.ts';
@@ -145,6 +146,16 @@ export async function runSteps(
 
       if (node.type === 'trash') {
         await runTrashStep(pipeline.id, stepId, from, allowedDirs, log, trash);
+        node = nextNode(pipeline, node);
+
+        continue;
+      }
+
+      if (node.type === 'setDate') {
+        const basis = node.options.basis as string;
+        const step = { pipelineId: pipeline.id, stepId, path: from, basis, allowedDirs, log };
+
+        await runDateStep(step);
         node = nextNode(pipeline, node);
 
         continue;
