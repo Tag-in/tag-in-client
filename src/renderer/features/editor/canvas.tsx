@@ -3,12 +3,11 @@ import { Background, Controls, ReactFlow } from '@xyflow/react';
 import type { Edge, EdgeChangeset, NodeChangeset, ReactFlowInstance } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { leave } from '@/lib/motion';
-import { NODE_TYPES, type Pipeline } from '../../../shared/pipeline/index.ts';
+import { NODE_TYPES, portLabel, type Pipeline } from '../../../shared/pipeline/index.ts';
 import { connect, disconnect, moveNode, reconnectProblem, removeNode } from './draft.ts';
 import { FlowNode, type StepNode } from './flow-node.tsx';
 import { useGlide } from './use-glide.ts';
 import { nodeNames } from './names.ts';
-import { PORT_LABELS } from './node-style.ts';
 import type { Problem } from './problems.ts';
 
 const FLOW_NODE_TYPES = { step: FlowNode };
@@ -75,6 +74,7 @@ export function Canvas(props: Props) {
 
   const edges: Edge[] = pipeline.edges.map(({ from, fromPort, to }) => {
     const id = JSON.stringify([from, fromPort]);
+    const source = pipeline.nodes.find((node) => node.id === from)!;
 
     return {
       id,
@@ -82,7 +82,7 @@ export function Canvas(props: Props) {
       sourceHandle: fromPort,
       target: to,
       selected: id === selectedEdge,
-      ariaLabel: `${names.get(from)}의 ${PORT_LABELS[fromPort]}에서 ${names.get(to)}까지 가는 선`,
+      ariaLabel: `${names.get(from)}의 ${portLabel(source, fromPort)}에서 ${names.get(to)}까지 가는 선`,
     };
   });
 

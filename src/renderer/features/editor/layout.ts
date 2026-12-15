@@ -1,4 +1,9 @@
-import { NODE_TYPES, type Pipeline, type PipelineNode } from '../../../shared/pipeline/index.ts';
+import {
+  NODE_TYPES,
+  outputsOf,
+  type Pipeline,
+  type PipelineNode,
+} from '../../../shared/pipeline/index.ts';
 import { COLUMN_WIDTH, ROW_HEIGHT } from './draft.ts';
 
 function depthsOf({ nodes, edges }: Pipeline): Map<string, number> {
@@ -16,7 +21,7 @@ function depthsOf({ nodes, edges }: Pipeline): Map<string, number> {
 }
 
 function childrenOf({ nodes, edges }: Pipeline, node: PipelineNode): PipelineNode[] {
-  return NODE_TYPES[node.type].outputs.flatMap((port) => {
+  return outputsOf(node).flatMap((port) => {
     const edge = edges.find(({ from, fromPort }) => from === node.id && fromPort === port);
 
     return nodes.filter((candidate) => candidate.id === edge?.to);

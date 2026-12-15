@@ -1,6 +1,6 @@
-import { keepsSource } from '../../../shared/pipeline/index.ts';
+import { keepsSource, outputsOf } from '../../../shared/pipeline/index.ts';
 import { refuseCommand, type CommandHost } from '../actions/index.ts';
-import { conditionPort } from '../condition/index.ts';
+import { conditionPort, isBranch } from '../condition/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
 import {
   describeFile,
@@ -44,9 +44,10 @@ function followSteps(pipeline: Pipeline, finished: readonly StepRecord[]): Progr
   let path: string | undefined;
 
   for (const step of finished) {
-    const isCondition = node?.type === 'condition';
+    const isCondition = node !== undefined && isBranch(node);
     const port = isCondition ? conditionPort(step.operation) : undefined;
-    const isSameKind = isCondition ? port !== undefined : node?.type === step.operation;
+    const hasPort = port !== undefined && node !== undefined && outputsOf(node).includes(port);
+    const isSameKind = isCondition ? hasPort : node?.type === step.operation;
 
     if (!node || node.id !== step.nodeId || !isSameKind) {
       throw new Error(`끝난 단계가 지금 파이프라인과 다릅니다: ${step.nodeId}`);

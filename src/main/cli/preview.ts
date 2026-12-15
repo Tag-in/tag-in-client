@@ -3,7 +3,17 @@ import { readPipeline } from '../engine/pipeline/index.ts';
 import { listSources, previewPipeline, type FilePreview } from '../engine/preview/index.ts';
 import type { PreviewOptions } from './types.ts';
 
-const PORT_LABELS = { true: '참', false: '거짓' };
+const CONDITION_LABELS: Record<string, string> = {
+  true: '조건: 참',
+  false: '조건: 거짓',
+  else: '갈래: 그 외',
+};
+
+function conditionLabel(operation: string, port: string): string {
+  const name = operation.slice(operation.indexOf(':') + 1);
+
+  return CONDITION_LABELS[port] ?? `갈래: ${name}`;
+}
 
 function print({ source, steps, error }: FilePreview): void {
   console.log(source);
@@ -16,7 +26,7 @@ function print({ source, steps, error }: FilePreview): void {
     } else if (port === undefined) {
       console.log(`  ${operation} → ${to}`);
     } else {
-      console.log(`  조건: ${PORT_LABELS[port]}`);
+      console.log(`  ${conditionLabel(operation, port)}`);
     }
 
     for (const argument of filled ?? []) {

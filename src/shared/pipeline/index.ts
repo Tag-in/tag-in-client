@@ -1,5 +1,9 @@
 export { connectionProblem, reachedFrom } from './graph.ts';
 export {
+  CASE_LIMIT,
+  ELSE_PORT,
+  outputsOf,
+  portLabel,
   folderOptions,
   keepsSource,
   NODE_TYPES,
@@ -17,5 +21,6 @@ export type {
   Pipeline,
   PipelineEdge,
   PipelineNode,
+  SwitchCase,
   WatchScope,
 } from './types.ts';

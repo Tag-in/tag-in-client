@@ -93,3 +93,50 @@ test('원본을 넘기는 복사는 뒤 단계가 원본을 처리하고, 실패
   assert.ok(existsSync(join(done, 'a.txt')));
   assert.equal(existsSync(source), false);
 });
+
+test('여러 갈래는 처음 맞는 갈래로 보내고, 없는 갈래로는 연결할 수 없다', async () => {
+  const { root, input, output, log } = setup();
+  const images = join(root, 'images');
+  const rest = join(root, 'rest');
+  const ruleFor = (value: string) => ({ op: 'match', field: 'extension', cmp: 'is', value });
+  const cases = [
+    { id: 'case-1', name: '사진', rule: ruleFor('jpg') },
+    { id: 'case-2', name: '글', rule: ruleFor('txt') },
+  ];
+  const nodes = [
+    node('watch', 'watch', { folder: input }),
+    node('s', 'switch', { cases }),
+    node('i', 'move', { folder: images }),
+    node('t', 'move', { folder: output }),
+    node('e', 'move', { folder: rest }),
+  ];
+  const edges = [
+    { from: 'watch', fromPort: 'out', to: 's' },
+    { from: 's', fromPort: 'case-1', to: 'i' },
+    { from: 's', fromPort: 'case-2', to: 't' },
+    { from: 's', fromPort: 'else', to: 'e' },
+  ];
+  const definition = { schemaVersion: 1, id: 'p', name: 'test', nodes, edges };
+  const pipeline = parsePipeline(definition);
+  const missing = [...edges.slice(0, 3), { from: 's', fromPort: 'case-9', to: 'e' }];
+
+  assert.throws(() => parsePipeline({ ...definition, edges: missing }), /없는 출력/);
+
+  for (const folder of [images, rest]) {
+    mkdirSync(folder);
+  }
+
+  for (const name of ['a.jpg', 'b.txt', 'c.bin']) {
+    writeFileSync(join(input, name), name);
+    await runPipeline(pipeline, join(input, name), [root], log);
+  }
+
+  const operations = log.listRuns(3).map((run) => log.stepsOf(run.id)[0].operation);
+
+  log.close();
+
+  assert.ok(existsSync(join(images, 'a.jpg')));
+  assert.ok(existsSync(join(output, 'b.txt')));
+  assert.ok(existsSync(join(rest, 'c.bin')));
+  assert.deepEqual(operations, ['condition-else', 'condition-case-2:글', 'condition-case-1:사진']);
+});
