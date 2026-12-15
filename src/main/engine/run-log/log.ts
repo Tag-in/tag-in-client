@@ -119,6 +119,7 @@ export function openRunLog(databasePath: string): RunLog {
   const rememberOutput = db.prepare(
     'INSERT OR REPLACE INTO outputs (pipeline_id, path_key, size, modified_at) VALUES (?, ?, ?, ?)',
   );
+  const findOutputPath = db.prepare('SELECT 1 FROM outputs WHERE pipeline_id = ? AND path_key = ?');
   const findOutput = db.prepare(
     'SELECT 1 FROM outputs WHERE pipeline_id = ? AND path_key = ? AND size = ? AND ABS(modified_at - ?) <= ?',
   );
@@ -262,6 +263,10 @@ export function openRunLog(databasePath: string): RunLog {
       const row = findOutput.get(pipelineId, key, size, modifiedAt, COARSEST_TIMESTAMP_MS);
 
       return row !== undefined;
+    },
+
+    hasOutputPath(pipelineId: string, key: string): boolean {
+      return findOutputPath.get(pipelineId, key) !== undefined;
     },
 
     countRunsSince(pipelineId: string, since: Date): number {

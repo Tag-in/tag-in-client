@@ -23,6 +23,7 @@ export interface FileFacts {
   name: string;
   extension: string;
   kind: string;
+  folder: string;
   size: number;
   createdAt: Date;
   modifiedAt: Date;

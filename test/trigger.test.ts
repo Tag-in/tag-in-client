@@ -1,10 +1,19 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { pipeline } from 'node:stream/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { after, test } from 'node:test';
+import { ZipFile } from 'yazl';
 import { parsePipeline } from '../src/main/engine/pipeline/index.ts';
 import { openRunLog } from '../src/main/engine/run-log/index.ts';
 import { runPipeline } from '../src/main/engine/runner/index.ts';
@@ -153,4 +162,55 @@ test('이전 버전 로그는 기록을 남긴 채 올린다', () => {
     assert.equal(runs.length, 1);
     assert.equal(version?.user_version, 5);
   }
+});
+
+test('깊이를 늘리면 기존 하위 파일은 두고, 해제한 폴더 안은 처리하지 않는다', async (context) => {
+  const { root, input, database } = folders();
+  const position = { x: 0, y: 0 };
+  const nodesOf = (depth?: number) => [
+    { id: 'watch', type: 'watch', options: { folder: input, depth }, position },
+    { id: 'unzip', type: 'unzip', options: { folder: input }, position },
+  ];
+  const edges = [{ from: 'watch', fromPort: 'out', to: 'unzip' }];
+  const base = { schemaVersion: 1, id: 'p', name: 'test', edges };
+  const shallow = parsePipeline({ ...base, nodes: nodesOf(0) });
+  const deeper = parsePipeline({ ...base, nodes: nodesOf(2) });
+  const log = openRunLog(database);
+  const found: string[] = [];
+  const archive = join(input, 'pack.zip');
+  const fail = (error: Error) => assert.fail(error);
+
+  context.after(() => log.close());
+
+  const first = await startTrigger(shallow, [root], log, (path) => found.push(path), fail);
+
+  await first.close();
+  mkdirSync(join(input, 'sub'));
+  writeFileSync(join(input, 'sub', 'old.txt'), 'old');
+
+  const second = await startTrigger(deeper, [root], log, (path) => found.push(path), fail);
+
+  context.after(() => second.close());
+
+  const zip = new ZipFile();
+
+  zip.addBuffer(Buffer.from('data'), 'inside.txt');
+  zip.end();
+  await pipeline(zip.outputStream, createWriteStream(archive));
+
+  const deadline = Date.now() + 10_000;
+
+  while (found.length < 1 && Date.now() < deadline) {
+    await delay(50);
+  }
+
+  assert.deepEqual(found, [archive]);
+
+  const run = await runPipeline(deeper, archive, [root], log);
+
+  assert.equal(run.status, 'succeeded');
+  await delay(3500);
+
+  assert.deepEqual(found, [archive]);
+  assert.ok(existsSync(join(input, 'pack', 'inside.txt')));
 });

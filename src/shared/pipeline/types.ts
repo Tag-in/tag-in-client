@@ -30,7 +30,8 @@ export type InputKind =
   | 'arguments'
   | 'outputName'
   | 'extension'
-  | 'minutes';
+  | 'minutes'
+  | 'depth';
 
 export interface OptionField {
   label: string;
@@ -44,4 +45,10 @@ export interface NodeType {
   outputs: readonly string[];
   options: Record<string, OptionField>;
   problem?: (options: Record<string, unknown>) => string | undefined;
+}
+
+export interface WatchScope {
+  folder: string;
+  depth: number;
+  destinations: string[];
 }

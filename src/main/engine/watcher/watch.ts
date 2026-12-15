@@ -1,8 +1,9 @@
 import { stat } from 'node:fs/promises';
-import { basename, join } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path';
 import { assertAllowed, realpathNative } from '../path-check/index.ts';
 import { waitUntilComplete } from './completion.ts';
-import { isCandidate, listCandidates } from './list.ts';
+import { folderFilter } from './folder-filter.ts';
+import { isCandidate, listCandidates, TOP_ONLY } from './list.ts';
 import { subscribe } from './shared-watch.ts';
 import type { FolderWatcher } from './types.ts';
 
@@ -11,6 +12,7 @@ export async function watchFolder(
   allowedDirs: readonly string[],
   onFile: (path: string) => void,
   onError: (error: Error) => void,
+  scope = TOP_ONLY,
 ): Promise<FolderWatcher> {
   await assertAllowed(folder, allowedDirs);
 
@@ -21,6 +23,7 @@ export async function watchFolder(
   }
 
   const location = await realpathNative(folder);
+  const isSkipped = await folderFilter(location, scope.destinations);
   const pending = new Map<string, AbortController>();
 
   async function reportWhenComplete(path: string): Promise<void> {
@@ -34,7 +37,7 @@ export async function watchFolder(
       const complete = await waitUntilComplete(path, controller.signal);
 
       if (complete) {
-        onFile(join(folder, basename(path)));
+        onFile(join(folder, relative(location, path)));
       }
     } catch (error) {
       onError(error as Error);
@@ -45,11 +48,13 @@ export async function watchFolder(
     }
   }
 
-  const subscription = subscribe(location, {
+  const subscription = subscribe(location, scope.depth, {
     onAdd(path, stats): void {
       const name = basename(path);
 
-      if (stats?.isFile() && isCandidate(name)) {
+      const directory = relative(location, dirname(path));
+
+      if (stats?.isFile() && isCandidate(name) && !isSkipped(directory)) {
         void reportWhenComplete(path);
       }
     },
@@ -67,7 +72,7 @@ export async function watchFolder(
 
   return {
     listFiles(): Promise<string[]> {
-      return listCandidates(location);
+      return listCandidates(location, scope);
     },
 
     report(path: string): void {

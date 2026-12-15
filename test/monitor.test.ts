@@ -231,3 +231,13 @@ test('모두 멈춘 동안 들어온 파일은 다시 시작하면 처리한다'
 
   assert.deepEqual(readdirSync(first).sort(), ['a.txt', 'b.txt']);
 });
+
+test('하위 폴더를 볼 때는 앱 데이터 폴더를 품은 폴더를 감시하지 않는다', async (context) => {
+  const { root, first, monitor } = setup(context);
+  const pipeline = pipelineOf('one', root, first);
+
+  pipeline.nodes[0].options.depth = 1;
+  await monitor.sync([pipeline], [root]);
+
+  assert.match(monitor.activity('one').problem ?? '', /앱 데이터 폴더/);
+});

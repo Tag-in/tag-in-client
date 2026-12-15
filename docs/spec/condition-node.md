@@ -52,7 +52,7 @@ ext in ["jpg", "png"] && age(modified) < 7 && !name.startsWith("임시")
 
 | 항목 | 내용 |
 | --- | --- |
-| 값 | `name`(전체 이름), `stem`(확장자를 뺀 이름), `ext`, `kind`, `size`(바이트), `created`, `modified` |
+| 값 | `name`(전체 이름), `stem`(확장자를 뺀 이름), `ext`, `kind`, `folder`(감시 폴더 안의 하위 폴더 경로, `/`로 구분. 최상위이거나 감시 폴더 밖이면 빈 문자열), `size`(바이트), `created`, `modified` |
 | 연산 | `&&`, `\|\|`, `!`, `()`, `==`, `!=`, `>`, `>=`, `<`, `<=`, `in [ ]` |
 | 글자 | `contains`, `startsWith`, `endsWith`, `matches /정규식/`. `name contains "a"`와 `name.contains("a")`는 같다 |
 | 함수 | `age(created)`, `age(modified)`: 지난 일수(소수 포함) |

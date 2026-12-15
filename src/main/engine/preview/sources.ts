@@ -1,5 +1,5 @@
 import { lstat } from 'node:fs/promises';
-import { basename, join } from 'node:path';
+import { watchScope } from '../../../shared/pipeline/index.ts';
 import { assertAllowed } from '../path-check/index.ts';
 import type { Pipeline } from '../pipeline/index.ts';
 import { listCandidates } from '../watcher/index.ts';
@@ -8,21 +8,18 @@ export async function listSources(
   pipeline: Pipeline,
   allowedDirs: readonly string[],
 ): Promise<string[]> {
-  const trigger = pipeline.nodes.find((node) => node.type === 'watch');
-  const folder = trigger?.options.folder as string;
+  const scope = watchScope(pipeline);
 
-  await assertAllowed(folder, allowedDirs);
+  await assertAllowed(scope.folder, allowedDirs);
 
-  const candidates = await listCandidates(folder);
+  const candidates = await listCandidates(scope.folder, scope);
   const sources: string[] = [];
 
   for (const candidate of candidates.sort()) {
     const { size } = await lstat(candidate);
 
     if (size > 0) {
-      const name = basename(candidate);
-
-      sources.push(join(folder, name));
+      sources.push(candidate);
     }
   }
 

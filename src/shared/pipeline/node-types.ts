@@ -1,7 +1,7 @@
 import { parseArguments, usesVariable } from '../command/index.ts';
 import { isRule } from '../condition/index.ts';
 import { isTemplate } from '../template/index.ts';
-import type { Check, InputKind, NodeType, OptionField, Pipeline } from './types.ts';
+import type { Check, InputKind, NodeType, OptionField, Pipeline, WatchScope } from './types.ts';
 
 const ABSOLUTE_PATH = /^([\\/]|[A-Za-z]:[\\/])/;
 
@@ -76,6 +76,12 @@ function commandProblem(options: Record<string, unknown>): string | undefined {
   return undefined;
 }
 
+export const WATCH_DEPTH_LIMIT = 5;
+
+const isDepth: Check = (value) => {
+  return Number.isInteger(value) && Number(value) >= 0 && Number(value) <= WATCH_DEPTH_LIMIT;
+};
+
 export const OPTION_CHECKS: Record<InputKind, Check> = {
   folder: isFolder,
   subfolder: isSubfolder,
@@ -86,6 +92,7 @@ export const OPTION_CHECKS: Record<InputKind, Check> = {
   outputName: isOutputName,
   extension: isExtension,
   minutes: isMinutes,
+  depth: isDepth,
 };
 
 const transfer: Record<string, OptionField> = {
@@ -98,7 +105,10 @@ export const NODE_TYPES: Record<string, NodeType> = {
     label: '폴더 감시',
     trigger: true,
     outputs: ['out'],
-    options: { folder: { label: '감시 폴더', input: 'folder' } },
+    options: {
+      folder: { label: '감시 폴더', input: 'folder' },
+      depth: { label: '하위 폴더', input: 'depth', optional: true },
+    },
   },
   condition: {
     label: '조건',
@@ -141,4 +151,14 @@ export function folderOptions(pipeline: Pipeline): string[] {
       return typeof value === 'string' ? [value] : [];
     });
   });
+}
+
+export function watchScope(pipeline: Pipeline): WatchScope {
+  const trigger = pipeline.nodes.find((node) => node.type === 'watch');
+
+  return {
+    folder: trigger?.options.folder as string,
+    depth: (trigger?.options.depth as number | undefined) ?? 0,
+    destinations: folderOptions(pipeline),
+  };
 }

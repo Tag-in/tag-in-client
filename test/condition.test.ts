@@ -20,6 +20,7 @@ const facts: FileFacts = {
   name: '보고서(1).PDF',
   extension: 'PDF',
   kind: '문서',
+  folder: '',
   size: 100,
   createdAt: new Date(2026, 0, 10, 12),
   modifiedAt: new Date(2026, 5, 14, 12),

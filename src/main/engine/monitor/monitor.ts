@@ -1,7 +1,7 @@
 import { basename, dirname } from 'node:path';
 import type { Activity, QueuedJob, UndoOutcome } from '../../../shared/ipc/index.ts';
 import { refuseCommand, type CommandHost } from '../actions/index.ts';
-import { pathKey } from '../path-check/index.ts';
+import { isWithin, pathKey } from '../path-check/index.ts';
 import type { Pipeline } from '../pipeline/index.ts';
 import { ApprovalError } from '../program/index.ts';
 import { createQueue, logStore, resumeQueued, type Job } from '../queue/index.ts';
@@ -16,6 +16,7 @@ import {
 } from '../runner/index.ts';
 import { explainFailure, type Trash } from '../safe-fs/index.ts';
 import { startTrigger } from '../trigger/index.ts';
+import { watchScope } from '../../../shared/pipeline/index.ts';
 import { undoRun } from '../undo/index.ts';
 import { reduce } from './reducer.ts';
 import type { Monitor, MonitorOptions, ProblemAction, Problems, Session } from './types.ts';
@@ -163,22 +164,37 @@ export function createMonitor(options: MonitorOptions): Monitor {
     }
   }
 
-  async function assertOutsideData(folder: string): Promise<void> {
-    const watched = await pathKey(folder);
-    const data = await pathKey(dataDir);
+  function dataFolderError(folder: string): Error {
+    return new Error(`앱 데이터 폴더의 파일은 처리하지 않습니다: ${folder}`);
+  }
 
-    if (watched === data) {
-      throw new Error(`앱 데이터 폴더의 파일은 처리하지 않습니다: ${folder}`);
+  async function assertOutsideData(folder: string, depth: number): Promise<void> {
+    let isData = (await pathKey(folder)) === (await pathKey(dataDir));
+
+    if (depth > 0) {
+      isData = await isWithin(dataDir, folder);
+    }
+
+    if (isData) {
+      throw dataFolderError(folder);
+    }
+  }
+
+  async function assertWatchable(folder: string, depth: number): Promise<void> {
+    await assertOutsideData(folder, depth);
+
+    if (depth > 0 && (await isWithin(folder, dataDir))) {
+      throw dataFolderError(folder);
     }
   }
 
   async function start(pipeline: Pipeline): Promise<void> {
-    const { id, nodes } = pipeline;
+    const { id } = pipeline;
     const session: Session = {
       definition: JSON.stringify(pipeline),
       resumption: new AbortController(),
     };
-    const folder = nodes.find((node) => node.type === 'watch')?.options.folder;
+    const { folder, depth } = watchScope(pipeline);
 
     function isCurrent(): boolean {
       return sessions.get(id) === session;
@@ -198,7 +214,7 @@ export function createMonitor(options: MonitorOptions): Monitor {
     dispatch({ type: 'cleared', id });
 
     try {
-      await assertOutsideData(String(folder));
+      await assertWatchable(folder, depth);
 
       const watcher = await startTrigger(
         pipeline,
@@ -283,9 +299,10 @@ export function createMonitor(options: MonitorOptions): Monitor {
         }
 
         const folders = new Set(paths.map((path) => dirname(path)));
+        const { depth } = watchScope(pipeline);
 
         for (const folder of folders) {
-          await assertOutsideData(folder);
+          await assertOutsideData(folder, depth);
         }
 
         const isSaved = sessions.has(pipeline.id);

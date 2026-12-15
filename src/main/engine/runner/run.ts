@@ -5,6 +5,7 @@ import {
   type Port,
   type Rule,
 } from '../condition/index.ts';
+import { watchScope } from '../../../shared/pipeline/index.ts';
 import {
   CANCELLED,
   refuseCommand,
@@ -66,11 +67,12 @@ async function recordPlacement(
 async function testCondition(
   node: PipelineNode,
   path: string,
+  watchFolder: string,
   allowedDirs: readonly string[],
 ): Promise<Port> {
   await assertAllowed(path, allowedDirs);
 
-  const facts = await readFacts(path);
+  const facts = await readFacts(path, watchFolder);
   const isMet = evaluate(node.options.rule as Rule, facts);
 
   return isMet ? 'true' : 'false';
@@ -139,7 +141,7 @@ export async function runSteps(
       const from = currentPath;
 
       if (node.type === 'condition') {
-        const port = await testCondition(node, from, allowedDirs);
+        const port = await testCondition(node, from, watchScope(pipeline).folder, allowedDirs);
 
         log.passStep(stepId, conditionOperation(port));
         node = nextNode(pipeline, node, port);

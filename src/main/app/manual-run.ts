@@ -1,4 +1,5 @@
 import { basename } from 'node:path';
+import { watchScope } from '../../shared/pipeline/index.ts';
 import type { Library } from '../engine/library/index.ts';
 import { collectFiles, type SkippedPath } from '../engine/manual/index.ts';
 import { authorizeCommands } from '../engine/runner/index.ts';
@@ -49,7 +50,8 @@ export async function runManually(
   await assertRunnable(library, pipelineId);
 
   let { allowedFolders } = await library.active();
-  let collected = await collectFiles(paths, allowedFolders);
+  const scope = watchScope(await library.read(pipelineId));
+  let collected = await collectFiles(paths, allowedFolders, scope);
 
   const { outsideFolders } = collected;
 
@@ -64,7 +66,7 @@ export async function runManually(
       await monitoring.sync();
 
       ({ allowedFolders } = await library.active());
-      collected = await collectFiles(paths, allowedFolders);
+      collected = await collectFiles(paths, allowedFolders, scope);
     }
   }
 
