@@ -11,6 +11,7 @@ import {
   exportPipeline,
   numberedName,
   parsePipeline,
+  PIPELINE_EXAMPLES,
 } from '../src/shared/pipeline/index.ts';
 
 const position = { x: 0, y: 0 };
@@ -110,4 +111,22 @@ test('내보낸 텍스트를 다시 가져올 수 있다', async (context) => {
   const name = await library.importText(text);
 
   assert.equal(name, '변환 (2)');
+});
+
+test('예시 파이프라인은 모두 꺼진 채 저장되고 폴더를 정해야 켜진다', async (context) => {
+  const { library } = await prepare(context);
+
+  for (const example of PIPELINE_EXAMPLES) {
+    await library.importText(JSON.stringify(example.pipeline));
+  }
+
+  const { pipelines } = await library.snapshot();
+
+  assert.equal(pipelines.length, PIPELINE_EXAMPLES.length);
+
+  for (const pipeline of pipelines) {
+    assert.equal(pipeline.enabled, false);
+    assert.equal(pipeline.missingFolders.includes(UNSET_FOLDER), true);
+    await assert.rejects(library.setEnabled(pipeline.id, true));
+  }
 });

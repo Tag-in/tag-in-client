@@ -16,6 +16,8 @@ export {
   WATCH_DEPTH_LIMIT,
   watchScope,
 } from './node-types.ts';
+export { PIPELINE_EXAMPLES } from './examples.ts';
+export type { PipelineExample } from './examples.ts';
 export { declaredNames, undeclaredName } from './names.ts';
 export { parsePipeline } from './parse.ts';
 export {

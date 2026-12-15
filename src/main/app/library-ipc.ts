@@ -11,6 +11,7 @@ import {
   PIPELINE_APPROVE_CHANNEL,
   PIPELINE_CREATE_CHANNEL,
   PIPELINE_DUPLICATE_CHANNEL,
+  PIPELINE_EXAMPLE_CHANNEL,
   PIPELINE_EXPORT_CHANNEL,
   PIPELINE_IMPORT_CHANNEL,
   PIPELINE_ENABLE_CHANNEL,
@@ -32,7 +33,7 @@ import {
 } from '../../shared/ipc/index.ts';
 import { DASHBOARD, openLibrary, type Library } from '../engine/library/index.ts';
 import { assertAllowed, realpathNative } from '../engine/path-check/index.ts';
-import { folderTrigger } from '../../shared/pipeline/index.ts';
+import { folderTrigger, PIPELINE_EXAMPLES } from '../../shared/pipeline/index.ts';
 import { parsePipeline } from '../engine/pipeline/index.ts';
 import { listSources, previewPipeline } from '../engine/preview/index.ts';
 import { writeAtomic } from '../engine/safe-fs/index.ts';
@@ -215,6 +216,16 @@ export async function registerLibrary(): Promise<Registered> {
     await writeAtomic(file, text);
 
     return true;
+  });
+
+  handle(ipcMain, PIPELINE_EXAMPLE_CHANNEL, z.tuple([ID]), async (key) => {
+    const found = PIPELINE_EXAMPLES.find((candidate) => candidate.key === key);
+
+    if (found === undefined) {
+      throw new Error('모르는 예시입니다');
+    }
+
+    await library.importText(JSON.stringify(found.pipeline));
   });
 
   handle(ipcMain, PIPELINE_IMPORT_CHANNEL, z.tuple([]), async () => {
