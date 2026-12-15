@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { runChecks } from '../src/shared/pipeline/index.ts';
-import { parsePipeline } from '../src/main/engine/pipeline/index.ts';
+import { parsePipeline, type Pipeline } from '../src/main/engine/pipeline/index.ts';
 import { initialValue, variablesProblem } from '../src/shared/pipeline/index.ts';
 
 const position = { x: 0, y: 0 };
@@ -87,4 +87,50 @@ test('값 추출 노드가 만든 이름과 같은 변수는 막는다', () => {
   ];
 
   assert.throws(() => parsePipeline(source), /겹칩니다/);
+});
+
+function withSetNode(options: object, variables: object): Pipeline {
+  const source = build('${name}', variables) as { nodes: unknown[]; edges: unknown[] };
+
+  source.nodes.splice(1, 0, { id: 'set', type: 'set', options, position });
+  source.edges = [
+    { from: 'watch', fromPort: 'out', to: 'set' },
+    { from: 'set', fromPort: 'out', to: 'rename' },
+  ];
+
+  return parsePipeline(source);
+}
+
+function messages(pipeline: Pipeline): string[] {
+  return runChecks(pipeline, { programIds: new Set() }).map((result) => result.message);
+}
+
+test('set 노드의 정적 검사', () => {
+  const declared = {
+    n: { type: 'number', initial: 0 },
+    m: { type: 'map', initial: {} },
+  };
+
+  assert.deepEqual(
+    messages(withSetNode({ name: 'n', operation: 'assign', value: 'n + 1' }, declared)),
+    [],
+  );
+  assert.match(
+    messages(withSetNode({ name: 'z', operation: 'assign', value: '1' }, declared))[0],
+    /선언하지 않았습니다/,
+  );
+  assert.match(
+    messages(withSetNode({ name: 'n', operation: 'assign', value: '"a"' }, declared))[0],
+    /넣을 수 없습니다/,
+  );
+  assert.match(
+    messages(withSetNode({ name: 'm', operation: 'add', value: '1' }, declared))[0],
+    /더하기/,
+  );
+  assert.match(
+    messages(withSetNode({ name: 'n', operation: 'assign', value: 'nope + 1' }, declared))[0],
+    /모르는 변수/,
+  );
+  assert.deepEqual(messages(withSetNode({ name: 'n', operation: 'delete' }, declared)), []);
+  assert.throws(() => withSetNode({ name: 'n', operation: 'assign' }, declared), /값/);
 });

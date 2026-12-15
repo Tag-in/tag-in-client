@@ -1,5 +1,6 @@
 import { parseArguments } from '../../command/index.ts';
 import { isRule } from '../../condition/index.ts';
+import { parseExpression } from '../../expression/index.ts';
 import { isTemplate, usesCounter } from '../../template/index.ts';
 import type { Check, InputKind, SwitchCase } from '../types.ts';
 
@@ -45,6 +46,20 @@ const isArguments: Check = (value) => {
 
 const isOutputName: Check = (value) => {
   return typeof value === 'string' && isTemplate(value) && !usesCounter(value);
+};
+
+const isExpression: Check = (value) => {
+  if (typeof value !== 'string') {
+    return false;
+  }
+
+  try {
+    parseExpression(value);
+
+    return true;
+  } catch {
+    return false;
+  }
 };
 
 const isExtension: Check = (value) => {
@@ -140,6 +155,7 @@ export const OPTION_CHECKS: Record<InputKind, Check> = {
   folder: isFolder,
   subfolder: isSubfolder,
   template: isTemplate,
+  expression: isExpression,
   rule: isRule,
   program: isText,
   arguments: isArguments,

@@ -133,3 +133,76 @@ test('지속하지 않는 변수는 저장하지 않는다', async () => {
 
   assert.equal(existsSync(join(directory, 'p.json')), false);
 });
+
+function withSet(operations: object[], template: string, variables: object): Case {
+  const root = mkdtempSync(join(base, 'case-'));
+  const input = join(root, 'in');
+  const source = join(input, 'a.txt');
+
+  mkdirSync(input);
+  writeFileSync(source, 'a');
+
+  const nodes = operations.map((options, index) => ({
+    id: `set${index}`,
+    type: 'set',
+    options,
+    position,
+  }));
+  const chain = ['watch', ...nodes.map((node) => node.id), 'rename'];
+  const edges = chain.slice(1).map((to, index) => ({ from: chain[index], fromPort: 'out', to }));
+
+  const pipeline = parsePipeline({
+    schemaVersion: 1,
+    id: 'p',
+    name: 'test',
+    nodes: [
+      { id: 'watch', type: 'watch', options: { folder: input }, position },
+      ...nodes,
+      { id: 'rename', type: 'rename', options: { template }, position },
+    ],
+    edges,
+    variables,
+  });
+
+  return { pipeline, source, root };
+}
+
+test('set 노드가 변수를 대입하고 더하고 초기값으로 되돌린다', async () => {
+  const declared = {
+    count: { type: 'number', initial: 1 },
+    tags: { type: 'list', initial: [] },
+    label: { type: 'text', initial: 'x' },
+  };
+  const { pipeline, source, root } = withSet(
+    [
+      { name: 'count', operation: 'assign', value: 'count * 10' },
+      { name: 'count', operation: 'add', value: '5' },
+      { name: 'tags', operation: 'add', value: '"a"' },
+      { name: 'tags', operation: 'add', value: '"b"' },
+      { name: 'label', operation: 'assign', value: 'upper(name)' },
+      { name: 'label', operation: 'add', value: '"!"' },
+      { name: 'label', operation: 'delete' },
+    ],
+    '${count}_${join(tags, "+")}_${label}',
+    declared,
+  );
+  const log = openRunLog(join(root, 'log.db'));
+  const result = await runPipeline(pipeline, source, [root], log);
+
+  assert.equal(result.status, 'succeeded', result.error);
+  assert.ok(existsSync(join(root, 'in', '15_a+b_x.txt')));
+});
+
+test('set 노드의 타입이 선언과 다르면 실행이 실패한다', async () => {
+  const declared = { count: { type: 'number', initial: 1 } };
+  const { pipeline, source, root } = withSet(
+    [{ name: 'count', operation: 'assign', value: '"글자"' }],
+    '${count}',
+    declared,
+  );
+  const log = openRunLog(join(root, 'log.db'));
+  const result = await runPipeline(pipeline, source, [root], log);
+
+  assert.equal(result.status, 'failed');
+  assert.match(result.error ?? '', /count/);
+});

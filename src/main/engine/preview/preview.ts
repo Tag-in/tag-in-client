@@ -12,7 +12,7 @@ import { keepsSource, watchScope } from '../../../shared/pipeline/index.ts';
 import { assertAllowed } from '../path-check/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
 import { explainFailure } from '../safe-fs/index.ts';
-import { initialVariables, withScope } from '../variables/index.ts';
+import { applySet, initialVariables, withScope } from '../variables/index.ts';
 import { TemplateError } from '../template/index.ts';
 import { previewCommand, previewNode } from './step.ts';
 import type { FilePreview, PreviewStep } from './types.ts';
@@ -127,6 +127,14 @@ export async function previewPipeline(
 
             steps.push({ operation, to: current });
             node = nextNode(pipeline, node, port);
+
+            continue;
+          }
+
+          if (node.type === 'set') {
+            await applySet(pipeline, node, source, scope);
+            steps.push({ operation: 'set', to: current });
+            node = nextNode(pipeline, node);
 
             continue;
           }

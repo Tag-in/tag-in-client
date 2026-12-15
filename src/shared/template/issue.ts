@@ -1,5 +1,6 @@
 import {
   ExpressionError,
+  parseExpression,
   parseTemplate,
   typeOfExpression,
   type StaticType,
@@ -49,4 +50,23 @@ export function templateIssue(value: string, scope: TemplateScope): ExpressionEr
   }
 
   return undefined;
+}
+
+export interface ExpressionResult {
+  type?: StaticType;
+  error?: ExpressionError;
+}
+
+export function expressionResult(value: string, scope: TemplateScope): ExpressionResult {
+  const types = typesFor(scope.allowCounter, scope.variables ?? {}, scope.declared);
+
+  try {
+    return { type: typeOfExpression(parseExpression(value), types) };
+  } catch (error) {
+    if (error instanceof ExpressionError) {
+      return { error };
+    }
+
+    throw error;
+  }
 }

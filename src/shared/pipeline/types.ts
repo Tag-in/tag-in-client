@@ -43,6 +43,7 @@ export type InputKind =
   | 'folder'
   | 'subfolder'
   | 'template'
+  | 'expression'
   | 'rule'
   | 'program'
   | 'arguments'

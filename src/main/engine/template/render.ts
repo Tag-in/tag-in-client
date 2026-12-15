@@ -1,4 +1,10 @@
-import { ExpressionError, renderTemplate, type Value } from '../../../shared/expression/index.ts';
+import {
+  ExpressionError,
+  evaluate,
+  parseExpression,
+  renderTemplate,
+  type Value,
+} from '../../../shared/expression/index.ts';
 import { scopeVariables } from '../variables/index.ts';
 import { TemplateError } from './error.ts';
 import type { TemplateValues } from './types.ts';
@@ -30,6 +36,25 @@ export function render(
       variables: { ...scopeVariables(), ...variablesOf(values) },
       now,
     });
+  } catch (error) {
+    if (error instanceof ExpressionError) {
+      throw new TemplateError(input, error);
+    }
+
+    throw error;
+  }
+}
+
+export function evaluateValue(
+  source: string,
+  values: Partial<TemplateValues>,
+  input = '입력칸',
+  now = new Date(),
+): Value {
+  try {
+    const variables = { ...scopeVariables(), ...variablesOf(values as TemplateValues) };
+
+    return evaluate(parseExpression(source), { variables, now });
   } catch (error) {
     if (error instanceof ExpressionError) {
       throw new TemplateError(input, error);

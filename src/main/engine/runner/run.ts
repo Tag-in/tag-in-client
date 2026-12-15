@@ -22,6 +22,7 @@ import { currentRuntime } from '../runtime/index.ts';
 import { explainFailure, type Trash } from '../safe-fs/index.ts';
 import { TemplateError } from '../template/index.ts';
 import {
+  applySet,
   initialVariables,
   persistentNames,
   serial,
@@ -276,6 +277,17 @@ async function walkSteps(
       }
 
       const resolved = resolveNode(node, extracted);
+
+      if (node.type === 'set') {
+        await applySet(pipeline, node, from, scope);
+
+        const file = await describeFile(from);
+
+        log.finishStep(stepId, { size: file?.size ?? 0, modifiedAt: file?.modifiedAt ?? 0 });
+        node = nextNode(pipeline, node);
+
+        continue;
+      }
 
       if (node.type === 'trash') {
         await runTrashStep(pipeline.id, stepId, from, allowedDirs, log, trash);
