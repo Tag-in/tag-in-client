@@ -28,8 +28,12 @@ interface Pipeline {
   name: string;
   nodes: { id: string; type: string; options: object; position: { x: number; y: number } }[];
   edges: { from: string; fromPort: string; to: string }[];
+  settings?: { maxIterations?: number; maxDepth?: number; maxSeconds?: number };
+  variables?: Record<string, unknown>;
 }
 ```
+
+- `settings`(안전선)와 `variables`는 6단계에서 더하는 선택 필드다. `schemaVersion`은 올리지 않는다. 구버전 앱은 모르는 필드를 거부하므로 조용히 잘못 실행하지 않는다. 기본값과 범위는 묶음 1의 안전선 이슈에서 정한다.
 
 - 노드는 아래와 같다. 형식의 기준은 `src/shared/pipeline/`다.
 
@@ -127,7 +131,7 @@ interface Pipeline {
 
 **변수 전달 (PL-3)**
 - 지금은 앞 노드의 결과 파일 경로만 다음 노드에 넘긴다. 이름 변경과 하위 폴더 템플릿의 `${name}`, `${ext}`, `${date}`(수정일), `${year}`, `${month}`, `${kind}`, `${taken}`, `${takenYear}`, `${takenMonth}`, `${width}`, `${height}`, `${counter}`는 노드가 실행될 때 그 시점의 파일에서 새로 계산한다([액션 노드](action-node.md)). 명령 노드의 변수는 [명령 노드](command-node.md)를 따른다.
-- 실행 중인 파일마다 컨텍스트를 하나 만들어 노드별 출력값을 담는 방식은 만들지 않았다. 앞 노드가 만든 값을 뒤 노드가 쓰는 요구가 생기면 만든다.
+- 6단계부터 입력칸은 `${식}`을 받는다. 값 타입, 문법, 내장 함수, 오류 규칙은 [식과 값](expression.md)을 따른다. 실행 중인 파일마다 컨텍스트를 하나 만들어 변수와 현재 시각을 담는다. 앞 노드가 만든 값과 사용자 변수는 묶음 2에서 더한다.
 
 **실행 순서**
 - 트리거에서 선을 따라 하나씩 실행한다. 다음 노드는 앞 노드의 결과 파일을 받는다. 복사 다음 노드가 받는 것은 복사본이고 원본은 그대로 남는다. 조건 노드는 파일을 바꾸지 않고 받은 파일을 그대로 고른 분기로 넘긴다. 이어진 노드가 없는 출력으로 나가면 거기서 성공으로 끝난다.
