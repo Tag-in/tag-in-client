@@ -73,6 +73,7 @@ src/
 | `shared/dashboard` | 대시보드 카드의 기본 배치, 크기, 순서 정리 |
 | `shared/pipeline` | 파이프라인 형식, 노드 정의, 검증. 편집기, 저장, 실행이 함께 쓴다 |
 | `shared/condition` | 조건 규칙의 형식과 검증 |
+| `shared/pipeline/check` | 저장 전 정적 검사의 형식과 등록 틀 (6단계 계획, [저장 전 사전 방어](spec/pre-save-check.md)) |
 | `shared/template` | 변수 이름, 템플릿 검증, 파일 종류 |
 | `shared/command` | 명령 인자 나누기와 변수 치환 |
 | `preload` | `window.tagIn`에 기능별 함수 노출 |
