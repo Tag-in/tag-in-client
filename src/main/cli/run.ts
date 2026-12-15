@@ -45,6 +45,10 @@ export async function runCli(options: RunOptions): Promise<void> {
   const trigger = pipeline.nodes.find((node) => node.type === 'watch');
   const folder = trigger?.options.folder as string;
 
+  if (trigger === undefined) {
+    throw new Error(`감시 트리거가 없는 파이프라인은 run으로 실행할 수 없습니다: ${pipeline.name}`);
+  }
+
   await assertDatabaseOutside(folder, databasePath);
 
   const log = openRunLog(databasePath);

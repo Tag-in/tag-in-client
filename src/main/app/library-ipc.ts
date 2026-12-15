@@ -221,7 +221,7 @@ export async function registerLibrary(): Promise<Registered> {
     const pipeline = parsePipeline(value);
     const { allowedFolders } = await library.active();
     const trigger = pipeline.nodes.find((node) => node.type === 'watch');
-    const file = await chooseSample(trigger?.options.folder as string);
+    const file = await chooseSample(trigger?.options.folder as string | undefined);
 
     if (file === undefined) {
       return undefined;

@@ -4,6 +4,10 @@ import { kindOf } from '../template/index.ts';
 import type { FileFacts } from './types.ts';
 
 function folderOf(watchFolder: string, path: string): string {
+  if (watchFolder === '') {
+    return '';
+  }
+
   const directory = relative(watchFolder, dirname(path));
   const segments = directory.split(sep);
 

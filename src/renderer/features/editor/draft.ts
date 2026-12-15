@@ -196,6 +196,10 @@ export function setOption(pipeline: Pipeline, id: string, key: string, value: un
   return updateNode(pipeline, id, { options });
 }
 
+export function setTrigger(pipeline: Pipeline, id: string, type: string): Pipeline {
+  return updateNode(pipeline, id, { type, options: {} });
+}
+
 export function disconnect(pipeline: Pipeline, from: string, fromPort: string): Pipeline {
   const edges = pipeline.edges.filter((edge) => edge.from !== from || edge.fromPort !== fromPort);
 

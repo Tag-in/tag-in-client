@@ -4,7 +4,7 @@ import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import { useFileDrop } from '../file-drop.ts';
 import { StatusBadge } from '../history/status-badge.tsx';
-import { isBlocked, PIPELINE_STATES, pipelineState } from '../pipeline-status.ts';
+import { isBlocked, isManual, PIPELINE_STATES, pipelineState } from '../pipeline-status.ts';
 
 interface Props {
   pipelines: PipelineSummary[];
@@ -30,12 +30,14 @@ function Row({ pipeline, run, onEdit }: Omit<Props, 'pipelines'> & { pipeline: P
         {name}
       </button>
       <StatusBadge status={PIPELINE_STATES[pipelineState(pipeline)]} />
-      <Switch
-        aria-label={`${name} 켜기`}
-        checked={enabled}
-        disabled={isBlocked(pipeline) && !enabled}
-        onCheckedChange={(checked) => run(() => window.tagIn.setPipelineEnabled(id, checked))}
-      />
+      {!isManual(pipeline) && (
+        <Switch
+          aria-label={`${name} 켜기`}
+          checked={enabled}
+          disabled={isBlocked(pipeline) && !enabled}
+          onCheckedChange={(checked) => run(() => window.tagIn.setPipelineEnabled(id, checked))}
+        />
+      )}
     </li>
   );
 }

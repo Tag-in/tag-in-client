@@ -103,9 +103,7 @@ export function PreviewDialog({ result, onClose, onPickFile, onCloseAutoFocus }:
         </dl>
 
         {total === 0 && (
-          <p className="text-muted-foreground">
-            감시 폴더에 파일이 없습니다. 파일을 넣거나 파일을 골라 보세요.
-          </p>
+          <p className="text-muted-foreground">미리 볼 파일이 없습니다. 파일을 골라 보세요.</p>
         )}
 
         <ul className="flex max-h-[45vh] flex-col gap-2 overflow-y-auto">

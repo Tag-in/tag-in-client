@@ -15,7 +15,7 @@ import type { RunStats, Snapshot, StatusCounts } from '../../../shared/ipc/index
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatBytes } from '@/lib/size';
-import { isBlocked } from '../pipeline-status.ts';
+import { isBlocked, isManual } from '../pipeline-status.ts';
 
 interface Metric {
   label: string;
@@ -62,7 +62,8 @@ function metricsOf({ snapshot, stats, days }: Props): Metric[] {
   const previousRate = previous && successRate(previous);
   const running = snapshot.queue.filter((job) => job.status === 'running').length;
   const waiting = snapshot.queue.length - running;
-  const enabled = snapshot.pipelines.filter((pipeline) => pipeline.enabled).length;
+  const watching = snapshot.pipelines.filter((pipeline) => !isManual(pipeline));
+  const enabled = watching.filter((pipeline) => pipeline.enabled).length;
   const blocked = snapshot.pipelines.filter(isBlocked);
 
   const runChange = current && previous && changeOf(totalOf(current), totalOf(previous), '건');
@@ -106,7 +107,7 @@ function metricsOf({ snapshot, stats, days }: Props): Metric[] {
     },
     {
       label: '켜진 파이프라인',
-      value: `${enabled} / ${snapshot.pipelines.length}`,
+      value: `${enabled} / ${watching.length}`,
       note: snapshot.paused ? '감시 일시정지 중' : '감시 중',
       Icon: Power,
     },
