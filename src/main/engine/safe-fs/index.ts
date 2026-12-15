@@ -3,7 +3,7 @@ export { copyFile } from './copy.ts';
 export { assertDirectory, ensureDirectory, prepareDirectory } from './directory.ts';
 export { createFolder, fillFolder, removeCreated } from './folder.ts';
 export { moveFile, placeFile } from './move.ts';
-export { probeRead } from './probe.ts';
+export { probeRead, readHead } from './probe.ts';
 export { numberedFolder, numberedPath } from './reserve.ts';
 export { codeOf, isLockError } from './retry.ts';
 export { keepTimes, writeTemporary } from './stream.ts';

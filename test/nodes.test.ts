@@ -184,3 +184,29 @@ test('이름 바꾸기는 확장자를 두고 찾아 바꾸기, 공백, 대소�
 
   assert.ok(existsSync(run.source));
 });
+
+test('확장자 바로잡기는 내용과 다른 확장자만 고치고 모르는 형식은 둔다', async () => {
+  const png = Buffer.from('\x89PNG\r\n\x1a\n0000', 'latin1');
+  const zip = Buffer.from('PK\x03\x040000', 'latin1');
+  const cases = [
+    ['a.jpg', png, 'a.png'],
+    ['b', png, 'b.png'],
+    ['c.docx', zip, 'c.docx'],
+    ['d.sketch', zip, 'd.sketch'],
+    ['e.jpg', zip, 'e.zip'],
+    ['f.jpg', Buffer.from('plain'), 'f.jpg'],
+  ] as const;
+
+  for (const [name, content, expected] of cases) {
+    const run = await runOne([node('x', 'fixExtension')], name, content);
+    const target = join(run.input, expected);
+
+    assert.equal(run.result.status, 'succeeded', name);
+    assert.equal(run.preview.steps[0].to, target, name);
+    assert.ok(existsSync(target), name);
+
+    await run.undo();
+
+    assert.ok(existsSync(run.source), name);
+  }
+});

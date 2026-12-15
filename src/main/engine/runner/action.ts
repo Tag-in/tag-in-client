@@ -1,5 +1,6 @@
 import {
   executeCopy,
+  executeFixExtension,
   executeMove,
   executeRename,
   executeReplaceName,
@@ -26,6 +27,10 @@ export async function executeNode(
 
   if (type === 'replaceName') {
     return executeReplaceName(source, options as ReplaceOptions, allowedDirs, onPlace);
+  }
+
+  if (type === 'fixExtension') {
+    return executeFixExtension(source, allowedDirs, onPlace);
   }
 
   if (type === 'move') {

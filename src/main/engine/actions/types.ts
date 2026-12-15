@@ -1,5 +1,5 @@
 export interface ActionResult {
-  operation: 'rename' | 'replaceName' | 'move' | 'copy' | 'zip' | 'unzip';
+  operation: 'rename' | 'replaceName' | 'fixExtension' | 'move' | 'copy' | 'zip' | 'unzip';
   from: string;
   to: string;
 }
