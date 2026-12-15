@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
-import { History as HistoryIcon, SearchX } from 'lucide-react';
+import { History as HistoryIcon, SearchX, X } from 'lucide-react';
 import type { RunItem, Snapshot } from '../../../shared/ipc/index.ts';
-import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Empty } from '@/components/ui/empty';
-import { Table, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { errorMessage } from '@/lib/error';
 import { EMPTY_FILTER, RunFilterBar, toRunFilter, type FilterValues } from './run-filter.tsx';
-import { QueueList } from './queue-list.tsx';
-import { RunRow } from './run-row.tsx';
+import { QueuePanel } from './queue-panel.tsx';
+import { RunSelection } from './run-selection.tsx';
+import { RunTable } from './run-table.tsx';
 import { RunDetail } from './run-detail.tsx';
 import { RunReport, type Report } from './run-report.tsx';
 import { canRetry, canUndo } from './status.ts';
@@ -44,7 +43,6 @@ export function History({ snapshot, run, initialPipelineId = '' }: Props) {
   const retryableIds = selectedRuns
     .filter((item) => canRetry(item) && names.has(item.pipelineId))
     .map(({ id }) => id);
-  const isAllSelected = undoable.length > 0 && selectedIds.length === undoable.length;
   const isFiltered = Object.keys(toRunFilter(filter)).length > 0;
 
   function changeFilter(next: FilterValues): void {
@@ -116,101 +114,83 @@ export function History({ snapshot, run, initialPipelineId = '' }: Props) {
   }
 
   return (
-    <section className="flex flex-col">
-      <PageHeader title="실행 기록">
-        <div className="flex flex-wrap gap-2">
-          <Button
-            disabled={isBusy || retryableIds.length === 0}
-            onClick={() => retry(retryableIds)}
-            variant="outline"
-          >
-            선택한 실행 {retryableIds.length}개 재시도
-          </Button>
-          <Button disabled={isBusy || selectedIds.length === 0} onClick={() => undo(selectedIds)}>
-            선택한 실행 {selectedIds.length}개 되돌리기
-          </Button>
-        </div>
-      </PageHeader>
+    <section className="mx-auto flex w-full max-w-6xl shrink-0 flex-col gap-4 p-4 md:p-6">
+      <div>
+        <h1 className="text-xl font-semibold">실행 기록</h1>
+        <p className="text-muted-foreground">
+          감시 폴더에서 처리한 파일입니다. 줄을 누르면 단계별 결과를 봅니다.
+        </p>
+      </div>
 
-      {report !== undefined && (
-        <div className="border-b border-border px-4 py-3">
-          <RunReport report={report} />
-        </div>
-      )}
+      <QueuePanel queue={queue} runs={runs ?? []} nameOf={nameOf} run={run} />
 
-      <h2 className="border-b border-border px-4 py-2 text-xs text-muted-foreground">대기열</h2>
-      <QueueList queue={queue} nameOf={nameOf} run={run} />
+      <div className="@container overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
+        <RunFilterBar values={filter} pipelines={pipelines} onChange={changeFilter} />
 
-      <h2 className="border-y border-border px-4 py-2 text-xs text-muted-foreground">기록</h2>
+        {selectedIds.length > 0 && (
+          <RunSelection
+            selectedCount={selectedIds.length}
+            retryableCount={retryableIds.length}
+            isBusy={isBusy}
+            onRetry={() => retry(retryableIds)}
+            onUndo={() => undo(selectedIds)}
+            onClear={() => setSelected(new Set())}
+          />
+        )}
 
-      <RunFilterBar values={filter} pipelines={pipelines} onChange={changeFilter} />
+        {report !== undefined && (
+          <div className="flex items-start gap-2 border-b border-border px-4 py-2 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-2">
+            <div className="min-w-0 flex-1 py-1">
+              <RunReport report={report} />
+            </div>
+            <Button
+              aria-label="결과 안내 닫기"
+              onClick={() => setReport(undefined)}
+              size="icon-sm"
+              variant="ghost"
+            >
+              <X aria-hidden />
+            </Button>
+          </div>
+        )}
 
-      {runs === undefined && <p className="px-4 py-3 text-muted-foreground">불러오는 중</p>}
+        {runs === undefined && <p className="px-4 py-3 text-muted-foreground">불러오는 중</p>}
 
-      {runs?.length === 0 && !isFiltered && (
-        <Empty className="border-b border-border" data-testid="empty-runs">
-          <HistoryIcon aria-hidden />
-          <p className="text-foreground">아직 실행 기록이 없습니다.</p>
-          <p>파이프라인을 켜고 감시 폴더에 파일을 넣어 주세요.</p>
-        </Empty>
-      )}
+        {runs?.length === 0 && !isFiltered && (
+          <Empty data-testid="empty-runs">
+            <HistoryIcon aria-hidden />
+            <p className="text-foreground">아직 실행 기록이 없습니다.</p>
+            <p>파이프라인을 켜고 감시 폴더에 파일을 넣어 주세요.</p>
+          </Empty>
+        )}
 
-      {runs?.length === 0 && isFiltered && (
-        <Empty className="border-b border-border" data-testid="no-matching-runs">
-          <SearchX aria-hidden />
-          <p className="text-foreground">조건에 맞는 기록이 없습니다.</p>
-          <p>검색어나 필터를 바꿔 주세요.</p>
-        </Empty>
-      )}
+        {runs?.length === 0 && isFiltered && (
+          <Empty data-testid="no-matching-runs">
+            <SearchX aria-hidden />
+            <p className="text-foreground">조건에 맞는 기록이 없습니다.</p>
+            <p>검색어나 필터를 바꿔 주세요.</p>
+          </Empty>
+        )}
 
-      {runs !== undefined && runs.length > 0 && (
-        <div className="overflow-x-auto">
-          <Table className="min-w-4xl table-fixed">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-10">
-                  <input
-                    aria-label="모두 선택"
-                    checked={isAllSelected}
-                    className="size-4 accent-primary"
-                    disabled={undoable.length === 0}
-                    onChange={(event) => selectAll(event.target.checked)}
-                    type="checkbox"
-                  />
-                </TableHead>
-                <TableHead className="w-40">시각</TableHead>
-                <TableHead className="w-32">파이프라인</TableHead>
-                <TableHead>파일</TableHead>
-                <TableHead className="w-28">상태</TableHead>
-                <TableHead className="w-44">
-                  <span className="sr-only">동작</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <tbody>
-              {runs.map((item) => (
-                <RunRow
-                  key={item.id}
-                  item={item}
-                  name={nameOf(item.pipelineId)}
-                  isDeleted={!names.has(item.pipelineId)}
-                  isBusy={isBusy}
-                  isSelected={selected.has(item.id)}
-                  onOpen={(opener) => setDetail({ runId: item.id, opener })}
-                  onSelect={(isSelected) => select(item.id, isSelected)}
-                  onRetry={() => retry([item.id])}
-                  onUndo={() => undo([item.id])}
-                  run={run}
-                />
-              ))}
-            </tbody>
-          </Table>
-        </div>
-      )}
+        {runs !== undefined && runs.length > 0 && (
+          <RunTable
+            runs={runs}
+            names={names}
+            selected={selected}
+            isBusy={isBusy}
+            onOpen={(runId, opener) => setDetail({ runId, opener })}
+            onSelect={select}
+            onSelectAll={selectAll}
+            onRetry={(runId) => retry([runId])}
+            onUndo={(runId) => undo([runId])}
+            run={run}
+          />
+        )}
+      </div>
 
       {runs !== undefined && runs.length === limit && (
         <Button
-          className="m-4 self-start"
+          className="self-center"
           onClick={() => setLimit(limit + PAGE_SIZE)}
           variant="outline"
         >

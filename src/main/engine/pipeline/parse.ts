@@ -5,6 +5,7 @@ import {
   parsePipeline as parseDefinition,
   type Pipeline,
 } from '../../../shared/pipeline/index.ts';
+import { explainFailure } from '../safe-fs/index.ts';
 
 export function parsePipeline(value: unknown): Pipeline {
   const pipeline = parseDefinition(value);
@@ -27,7 +28,7 @@ export async function readPipeline(path: string): Promise<Pipeline> {
 
     return parsePipeline(json);
   } catch (error) {
-    const reason = (error as Error).message;
+    const reason = explainFailure(error as Error);
 
     throw new Error(`${path}: ${reason}`, { cause: error });
   }

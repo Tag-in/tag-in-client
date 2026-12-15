@@ -3,6 +3,7 @@ import type { StepItem } from '../../../shared/ipc/index.ts';
 import { PathText } from '@/components/path-text';
 import { StatusBadge } from './status-badge.tsx';
 import { formatBytes } from '@/lib/size';
+import { cn } from '@/lib/utils';
 import { operationLabel, STATUSES } from './status.ts';
 
 interface Props {
@@ -40,9 +41,19 @@ export function RunSteps({ runId, version, run }: Props) {
   }
 
   return (
-    <ol className="flex flex-col gap-2">
+    <ol className="flex flex-col motion-safe:animate-in motion-safe:fade-in-0">
       {steps.map(({ id, operation, from, to, size, status, error, stdout, stderr }) => (
-        <li key={id} className="flex flex-col gap-1">
+        <li
+          key={id}
+          className="relative ml-1 flex min-w-0 flex-col gap-1 border-l border-border pb-4 pl-4 last:border-transparent last:pb-0"
+        >
+          <span
+            aria-hidden
+            className={cn(
+              'absolute top-1.5 -left-[5px] size-2.5 rounded-full bg-current',
+              STATUSES[status].color,
+            )}
+          />
           <div className="flex items-center gap-2">
             <span>{operationLabel(operation)}</span>
             <StatusBadge status={STATUSES[status]} />

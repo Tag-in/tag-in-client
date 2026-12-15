@@ -91,6 +91,9 @@ export interface RunItem {
   startedAt: string;
   isPartlyUndone: boolean;
   runningStep?: string;
+  error?: string;
+  failedStep?: string;
+  isUnchanged: boolean;
 }
 
 export interface RunFilter {

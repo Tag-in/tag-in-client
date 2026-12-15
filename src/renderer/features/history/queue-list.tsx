@@ -22,13 +22,19 @@ interface Props {
   run: (command: () => Promise<void>) => void;
 }
 
-function CancelWaiting({ jobIds, run }: { jobIds: number[]; run: Props['run'] }) {
+interface CancelProps {
+  jobIds: number[];
+  run: Props['run'];
+  className?: string;
+}
+
+export function CancelWaiting({ jobIds, run, className }: CancelProps) {
   const count = jobIds.length;
 
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button className="m-2 self-start" variant="outline">
+        <Button className={className} variant="outline">
           대기 {count}개 취소
         </Button>
       </DialogTrigger>
@@ -64,7 +70,9 @@ export function QueueList({ queue, nameOf, run }: Props) {
 
   return (
     <>
-      {waitingIds.length > 0 && <CancelWaiting jobIds={waitingIds} run={run} />}
+      {waitingIds.length > 0 && (
+        <CancelWaiting className="m-2 self-start" jobIds={waitingIds} run={run} />
+      )}
       <div className="max-h-48 shrink-0 overflow-auto">
         <Table className="min-w-lg table-fixed">
           <TableHeader>
