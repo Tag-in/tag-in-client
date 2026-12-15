@@ -5,10 +5,9 @@ import { z } from 'zod';
 import {
   PROVIDER_IDS,
   providerOf,
+  providerOfKey,
   type AgentEntry,
-  type AgentSettingsChange,
   type AgentState,
-  type ProviderId,
 } from '../../shared/agent/index.ts';
 import {
   AGENT_CHANGED_CHANNEL,
@@ -37,13 +36,12 @@ const MODEL = z.string().trim().max(200);
 const STORED = z.object({
   provider: PROVIDER,
   model: MODEL,
-  keys: z.partialRecord(PROVIDER, z.string()).default({}),
+  key: z.string().optional(),
 });
 
 const CHANGE = z.strictObject({
-  provider: PROVIDER,
-  model: MODEL,
   key: z.string().trim().min(1).max(500).nullable().optional(),
+  model: MODEL.min(1).optional(),
 });
 
 const MESSAGE = z.string().trim().min(1).max(4000);
@@ -52,7 +50,7 @@ type Stored = z.infer<typeof STORED>;
 
 const FILE_NAME = 'agent.json';
 
-const DEFAULT_STORED: Stored = { provider: 'tagin-free', model: '', keys: {} };
+const DEFAULT_STORED: Stored = { provider: 'tagin-free', model: '' };
 
 const RELAY_URL = process.env.TAGIN_AI_URL ?? 'http://localhost:3000/api/ai';
 
@@ -82,18 +80,28 @@ function decrypt(stored: string | undefined): string | undefined {
   return safeStorage.decryptString(Buffer.from(stored, 'base64'));
 }
 
-function nextKeys(stored: Stored, change: AgentSettingsChange): Stored['keys'] {
-  const keys = { ...stored.keys };
+async function storedForKey(key: string, model: string | undefined): Promise<Stored> {
+  const provider = providerOfKey(key);
 
-  if (change.key === null) {
-    delete keys[change.provider];
+  if (provider === undefined) {
+    throw new Error(
+      '어느 회사의 키인지 알 수 없습니다. OpenAI, Anthropic, Google Gemini, OpenRouter의 API 키를 넣어 주세요.',
+    );
   }
 
-  if (typeof change.key === 'string') {
-    keys[change.provider] = encrypt(change.key);
-  }
+  await listModels({ provider: provider.id, model: '', key }).catch((error: unknown) => {
+    const status = (error as { status?: unknown }).status;
 
-  return keys;
+    if (status === 401 || status === 403) {
+      throw new Error(`${provider.label} 키가 올바르지 않습니다. 키를 다시 확인해 주세요.`);
+    }
+
+    throw new Error(
+      `${provider.label}에 연결하지 못해 키를 저장하지 않았습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.`,
+    );
+  });
+
+  return { provider: provider.id, model: model ?? provider.defaultModel, key: encrypt(key) };
 }
 
 export async function registerAgent(dataDir: string, tools: readonly AgentTool[]): Promise<void> {
@@ -108,7 +116,7 @@ export async function registerAgent(dataDir: string, tools: readonly AgentTool[]
     const settings = {
       provider: stored.provider,
       model: stored.model,
-      hasKey: stored.keys[stored.provider] !== undefined,
+      hasKey: stored.key !== undefined,
     };
 
     return { version, settings, entries, busy: isBusy };
@@ -138,8 +146,26 @@ export async function registerAgent(dataDir: string, tools: readonly AgentTool[]
     broadcast();
   }
 
-  function connectionFor(provider: ProviderId, model: string): Connection {
-    return { provider, model, key: decrypt(stored.keys[provider]) };
+  function connection(): Connection {
+    const model = stored.model === '' ? providerOf(stored.provider).defaultModel : stored.model;
+
+    return { provider: stored.provider, model, key: decrypt(stored.key) };
+  }
+
+  async function nextStored(change: z.infer<typeof CHANGE>): Promise<Stored> {
+    if (change.key === null) {
+      return DEFAULT_STORED;
+    }
+
+    if (typeof change.key === 'string') {
+      return storedForKey(change.key, change.model);
+    }
+
+    if (stored.key === undefined) {
+      throw new Error('먼저 API 키를 넣어 주세요');
+    }
+
+    return { ...stored, model: change.model ?? stored.model };
   }
 
   function assertIdle(): void {
@@ -153,8 +179,7 @@ export async function registerAgent(dataDir: string, tools: readonly AgentTool[]
   handle(ipcMain, AGENT_CONFIGURE_CHANNEL, z.tuple([CHANGE]), async (change) => {
     assertIdle();
 
-    const keys = nextKeys(stored, change);
-    const next = { provider: change.provider, model: change.model, keys };
+    const next = await nextStored(change);
 
     await writeAtomic(file, `${JSON.stringify(next, null, 2)}\n`);
 
@@ -163,9 +188,13 @@ export async function registerAgent(dataDir: string, tools: readonly AgentTool[]
     broadcast();
   });
 
-  handle(ipcMain, AGENT_MODELS_CHANNEL, z.tuple([PROVIDER]), (provider) =>
-    listModels(connectionFor(provider, '')),
-  );
+  handle(ipcMain, AGENT_MODELS_CHANNEL, z.tuple([]), async () => {
+    if (stored.key === undefined) {
+      return [];
+    }
+
+    return listModels(connection());
+  });
 
   handle(ipcMain, AGENT_RESET_CHANNEL, z.tuple([]), () => {
     assertIdle();
@@ -178,15 +207,14 @@ export async function registerAgent(dataDir: string, tools: readonly AgentTool[]
   handle(ipcMain, AGENT_SEND_CHANNEL, z.tuple([MESSAGE]), async (text) => {
     assertIdle();
 
-    const model = stored.model === '' ? providerOf(stored.provider).defaultModel : stored.model;
-
     isBusy = true;
     add({ kind: 'user', text });
 
     try {
-      const connection = connectionFor(stored.provider, model);
-
-      conversation ??= openConversation(connection, { system: SYSTEM_PROMPT, relayUrl: RELAY_URL });
+      conversation ??= openConversation(connection(), {
+        system: SYSTEM_PROMPT,
+        relayUrl: RELAY_URL,
+      });
 
       await runTurn({ conversation, tools, text, onEntry: add });
     } catch (error) {

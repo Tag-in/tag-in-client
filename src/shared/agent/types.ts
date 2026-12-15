@@ -1,15 +1,13 @@
-export const PROVIDER_IDS = ['tagin-free', 'openai', 'anthropic', 'gemini'] as const;
+export const PROVIDER_IDS = ['tagin-free', 'openai', 'anthropic', 'gemini', 'openrouter'] as const;
 
 export type ProviderId = (typeof PROVIDER_IDS)[number];
 
 export interface ProviderInfo {
   id: ProviderId;
   label: string;
-  description: string;
   baseUrl: string;
   defaultModel: string;
-  needsKey: boolean;
-  isFree: boolean;
+  keyPrefix: string;
 }
 
 export interface AgentSettings {
@@ -19,9 +17,8 @@ export interface AgentSettings {
 }
 
 export interface AgentSettingsChange {
-  provider: ProviderId;
-  model: string;
   key?: string | null;
+  model?: string;
 }
 
 export type ToolStatus = 'running' | 'done' | 'error';

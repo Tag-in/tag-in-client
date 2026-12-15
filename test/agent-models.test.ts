@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { openConversation } from '../src/main/engine/agent/connect.ts';
 import { listModels } from '../src/main/engine/agent/models.ts';
+import { providerOfKey } from '../src/shared/agent/index.ts';
 
 function reply(): Response {
   return new Response(JSON.stringify({ choices: [{ message: { content: '안녕하세요' } }] }));
@@ -73,4 +74,20 @@ test('유료 연결의 모델 목록을 불러온다', async () => {
   const listed = await listModels({ provider: 'openai', model: '', key: 'key' }, fetcher);
 
   assert.deepEqual(listed, ['gpt-a', 'gpt-b']);
+});
+
+test('API 키 모양으로 어느 회사의 AI인지 알아낸다', () => {
+  const cases = [
+    ['sk-ant-api03-abc', 'anthropic'],
+    ['sk-or-v1-abc', 'openrouter'],
+    ['AIzaSyAbc', 'gemini'],
+    ['sk-proj-abc', 'openai'],
+    ['  sk-abc  ', 'openai'],
+    ['gsk_abc', undefined],
+    ['', undefined],
+  ] as const;
+
+  for (const [key, expected] of cases) {
+    assert.equal(providerOfKey(key)?.id, expected, key);
+  }
 });

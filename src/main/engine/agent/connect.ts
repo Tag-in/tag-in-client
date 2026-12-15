@@ -14,9 +14,10 @@ const RELAY_MODEL = 'auto';
 export function openConversation(connection: Connection, options: ConnectOptions): Conversation {
   const provider = providerOf(connection.provider);
   const { system, fetcher } = options;
+  const needsKey = provider.id !== 'tagin-free';
 
-  if (provider.needsKey && (connection.key === undefined || connection.key === '')) {
-    throw new Error('API 키가 없습니다. "AI 연결" 탭에서 키를 넣거나 기본 무료 AI를 골라 주세요.');
+  if (needsKey && (connection.key === undefined || connection.key === '')) {
+    throw new Error('API 키가 없습니다. 설정의 "AI 도우미" 탭에서 키를 넣어 주세요.');
   }
 
   if (connection.provider === 'anthropic') {

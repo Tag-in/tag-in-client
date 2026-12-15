@@ -75,7 +75,8 @@ export function AgentWidget({ isOpen, onOpenChange, onOpenSettings }: Props) {
 
   const isBusy = state?.busy === true;
   const hasEntries = (state?.entries.length ?? 0) > 0;
-  const providerLabel = state === undefined ? undefined : providerOf(state.settings.provider).label;
+  const hasOwnKey = state?.settings.hasKey === true;
+  const providerLabel = hasOwnKey ? providerOf(state.settings.provider).label : undefined;
 
   return (
     <TooltipProvider>

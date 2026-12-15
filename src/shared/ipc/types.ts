@@ -1,4 +1,4 @@
-import type { AgentSettingsChange, AgentState, ProviderId } from '../agent/index.ts';
+import type { AgentSettingsChange, AgentState } from '../agent/index.ts';
 import type { DashboardCard, SavedCard } from '../dashboard/index.ts';
 import type { Pipeline } from '../pipeline/index.ts';
 import type { RuntimeSettings } from '../runtime/index.ts';
@@ -236,5 +236,5 @@ export interface TagInApi {
   sendToAgent(text: string): Promise<void>;
   resetAgent(): Promise<void>;
   configureAgent(change: AgentSettingsChange): Promise<void>;
-  agentModels(provider: ProviderId): Promise<string[]>;
+  agentModels(): Promise<string[]>;
 }

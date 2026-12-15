@@ -104,7 +104,7 @@ const api: TagInApi = {
   sendToAgent: (text) => ipcRenderer.invoke(AGENT_SEND_CHANNEL, text),
   resetAgent: () => ipcRenderer.invoke(AGENT_RESET_CHANNEL),
   configureAgent: (change) => ipcRenderer.invoke(AGENT_CONFIGURE_CHANNEL, change),
-  agentModels: (provider) => ipcRenderer.invoke(AGENT_MODELS_CHANNEL, provider),
+  agentModels: () => ipcRenderer.invoke(AGENT_MODELS_CHANNEL),
 };
 
 contextBridge.exposeInMainWorld('tagIn', api);
