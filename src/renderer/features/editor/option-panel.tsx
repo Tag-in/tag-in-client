@@ -1,4 +1,5 @@
 import { CopyPlus, Trash2, X } from 'lucide-react';
+import type { CommandExample } from '../../../shared/command/index.ts';
 import type { ProgramSummary } from '../../../shared/ipc/index.ts';
 import {
   declaredNames,
@@ -49,6 +50,20 @@ export function OptionPanel(props: Props) {
 
   const Icon = NODE_ICONS[node.type];
 
+  const hasExtension = node.options.extension !== undefined;
+
+  function applyExample(example: CommandExample): void {
+    onChange((current) => {
+      const withArguments = setOption(current, id, 'arguments', example.arguments);
+
+      if (hasExtension) {
+        return withArguments;
+      }
+
+      return setOption(withArguments, id, 'extension', example.extension);
+    });
+  }
+
   return (
     <div
       key={id}
@@ -91,6 +106,7 @@ export function OptionPanel(props: Props) {
             field={field}
             programs={programs}
             onChange={(value) => onChange((current) => setOption(current, id, key, value))}
+            onExample={applyExample}
             run={run}
             value={node.options[key]}
           />

@@ -140,7 +140,6 @@
 | P1 | 예약 실행(TR-4) | [트리거](../spec/trigger.md) |
 | P1 | 내용 검색(CD-4), 중복 판별(CD-5) | [조건 노드](../spec/condition-node.md) |
 | P1 | 이미지 처리(AC-5), 알림(AC-6) | [액션 노드](../spec/action-node.md) |
-| P1 | 명령 템플릿 예시(EX-8) | [명령 노드](../spec/command-node.md) |
 
 ## 결정이 필요한 항목
 

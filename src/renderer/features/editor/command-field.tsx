@@ -1,7 +1,19 @@
-import { parseArguments } from '../../../shared/command/index.ts';
+import { ChevronDown } from 'lucide-react';
+import {
+  COMMAND_EXAMPLES,
+  parseArguments,
+  type CommandExample,
+} from '../../../shared/command/index.ts';
 import type { ProgramSummary } from '../../../shared/ipc/index.ts';
 import { ArgumentList } from '@/components/argument-list';
 import { PathText } from '@/components/path-text';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Select } from '@/components/ui/select';
 import { errorMessage } from '@/lib/error';
 import { VariableField } from './variable-field.tsx';
@@ -53,6 +65,7 @@ interface ArgumentsFieldProps {
   label: string;
   value: unknown;
   onChange: (value: unknown) => void;
+  onExample: (example: CommandExample) => void;
 }
 
 function parse(template: string): { values: string[]; problem?: string } {
@@ -63,9 +76,20 @@ function parse(template: string): { values: string[]; problem?: string } {
   }
 }
 
-export function ArgumentsField({ extractedNames, label, value, onChange }: ArgumentsFieldProps) {
+export function ArgumentsField(props: ArgumentsFieldProps) {
+  const { extractedNames, label, value, onChange, onExample } = props;
   const text = typeof value === 'string' ? value : '';
   const { values, problem } = parse(text);
+
+  function chooseExample(example: CommandExample): void {
+    const isReplacing = text.trim() !== '' && text !== example.arguments;
+
+    if (isReplacing && !window.confirm('적어 둔 인자를 예시로 바꿀까요?')) {
+      return;
+    }
+
+    onExample(example);
+  }
 
   return (
     <VariableField
@@ -76,6 +100,21 @@ export function ArgumentsField({ extractedNames, label, value, onChange }: Argum
       value={text}
       variables={[...VARIABLES.arguments, ...extractedVariables(extractedNames)]}
     >
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button className="self-start" size="sm" variant="outline">
+            예시 불러오기
+            <ChevronDown aria-hidden className="size-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          {COMMAND_EXAMPLES.map((example) => (
+            <DropdownMenuItem key={example.name} onSelect={() => chooseExample(example)}>
+              {example.name}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
       {problem !== undefined && <p className="text-xs text-destructive">{problem}</p>}
       {values.length > 0 && <ArgumentList values={values} />}
     </VariableField>
