@@ -101,7 +101,7 @@ src/
 | `engine/runtime` | 실행 설정(완료 판단 시간, 한도, 제외 목록)의 현재 값. 모듈 상태 하나이며 `engine/library`가 갱신하고 감시, 실행기, `safe-fs`, ZIP이 읽는다. 값은 `preferences.json`의 `execution`이다 |
 | `engine/run-log` | SQLite 작업 로그 |
 | `engine/result-file` | 실행 결과 파일의 현재 위치 확인 |
-| `engine/agent` | AI 도우미. 제공사 연결(OpenAI 호환, Anthropic), 무료 모델 목록과 차례 바꾸기, 도구 호출 반복. → [AI 도우미](spec/agent.md) |
+| `engine/agent` | AI 도우미. 제공사 연결(OpenAI 호환, Anthropic, Tag-in 서버의 무료 AI 중계), 도구 호출 반복. → [AI 도우미](spec/agent.md) |
 
 앱은 `monitor`가 `trigger`와 `queue`를 묶는다. 저장 위치는 모두 `userData` 아래다. 로그는 `logs.db`, 파이프라인은 `pipelines/*.json`, 허용 폴더와 켜 둔 파이프라인은 `settings.json`, 등록 프로그램과 승인은 `programs.json`, 환경 설정은 `preferences.json`, AI 도우미의 연결과 암호화한 키는 `agent.json`이다.
 

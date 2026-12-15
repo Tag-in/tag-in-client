@@ -1,11 +1,4 @@
-export const PROVIDER_IDS = [
-  'openrouter-free',
-  'ollama',
-  'openai',
-  'anthropic',
-  'gemini',
-  'openrouter',
-] as const;
+export const PROVIDER_IDS = ['tagin-free', 'openai', 'anthropic', 'gemini'] as const;
 
 export type ProviderId = (typeof PROVIDER_IDS)[number];
 
@@ -39,7 +32,7 @@ export type AgentEntry =
 
 export interface AgentState {
   version: number;
-  settings?: AgentSettings;
+  settings: AgentSettings;
   entries: AgentEntry[];
   busy: boolean;
 }

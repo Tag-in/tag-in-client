@@ -15,7 +15,8 @@ interface WireMessage {
 
 interface WireResponse {
   choices?: { message?: { content?: string | null; tool_calls?: WireCall[] } }[];
-  error?: { message?: string };
+  error?: { message?: string } | string;
+  message?: string | string[];
 }
 
 export interface OpenAiOptions {
@@ -26,7 +27,7 @@ export interface OpenAiOptions {
   fetcher?: Fetcher;
 }
 
-const TIMEOUT_MS = 120_000;
+const TIMEOUT_MS = 240_000;
 
 export class ProviderError extends Error {
   readonly status: number;
@@ -61,7 +62,9 @@ export function headersFor(key: string | undefined): Record<string, string> {
 
 export async function readFailure(response: Response): Promise<ProviderError> {
   const body = (await response.json().catch(() => ({}))) as WireResponse;
-  const detail = body.error?.message ?? response.statusText;
+  const providerMessage = typeof body.error === 'object' ? body.error.message : undefined;
+  const serverMessage = Array.isArray(body.message) ? body.message.join(', ') : body.message;
+  const detail = providerMessage ?? serverMessage ?? response.statusText;
 
   return new ProviderError(response.status, `AI 응답 오류 (${response.status}): ${detail}`);
 }

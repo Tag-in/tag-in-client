@@ -13,7 +13,7 @@ import {
 } from '../../../shared/agent/index.ts';
 
 interface Props {
-  settings?: AgentSettings;
+  settings: AgentSettings;
   disabled: boolean;
   onSaved: () => void;
 }
@@ -24,14 +24,14 @@ const PROVIDER_OPTIONS = PROVIDERS.map((provider) => ({
 }));
 
 export function AgentConnect({ settings, disabled, onSaved }: Props) {
-  const [provider, setProvider] = useState<ProviderId>(settings?.provider ?? 'openrouter-free');
-  const [model, setModel] = useState(settings?.model ?? '');
+  const [provider, setProvider] = useState<ProviderId>(settings.provider);
+  const [model, setModel] = useState(settings.model);
   const [key, setKey] = useState('');
   const [models, setModels] = useState<string[]>([]);
   const [isLoading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
   const info = providerOf(provider);
-  const isSavedProvider = settings?.provider === provider;
+  const isSavedProvider = settings.provider === provider;
   const hasSavedKey = isSavedProvider && settings.hasKey;
   const needsKey = info.needsKey && !hasSavedKey && key.trim() === '';
 
@@ -39,7 +39,7 @@ export function AgentConnect({ settings, disabled, onSaved }: Props) {
     const chosen = providerOf(next as ProviderId);
 
     setProvider(chosen.id);
-    setModel(settings?.provider === chosen.id ? settings.model : chosen.defaultModel);
+    setModel(settings.provider === chosen.id ? settings.model : chosen.defaultModel);
     setKey('');
     setModels([]);
     setError(undefined);
@@ -77,8 +77,7 @@ export function AgentConnect({ settings, disabled, onSaved }: Props) {
   }
 
   const keyPlaceholder = hasSavedKey ? '저장된 키가 있습니다. 바꾸려면 새 키 입력' : 'API 키 입력';
-  const modelPlaceholder =
-    provider === 'openrouter-free' ? '비워 두면 무료 모델을 자동으로 바꿔 가며 씁니다' : '';
+  const isRelay = provider === 'tagin-free';
 
   return (
     <form
@@ -140,42 +139,45 @@ export function AgentConnect({ settings, disabled, onSaved }: Props) {
         </div>
       )}
 
-      <div className="flex flex-col gap-1.5">
-        <label className="font-medium" htmlFor="agent-model">
-          모델
-        </label>
-        <div className="flex gap-2">
-          <Input
-            id="agent-model"
-            list="agent-model-list"
-            onChange={(event) => setModel(event.target.value)}
-            placeholder={modelPlaceholder}
-            value={model}
-          />
-          <Button
-            disabled={isLoading || (info.needsKey && !hasSavedKey)}
-            onClick={() => loadModels()}
-            type="button"
-            variant="outline"
-          >
-            {isLoading && <Loader2 aria-hidden className="motion-safe:animate-spin" />}
-            목록 불러오기
-          </Button>
+      {!isRelay && (
+        <div className="flex flex-col gap-1.5">
+          <label className="font-medium" htmlFor="agent-model">
+            모델
+          </label>
+          <div className="flex gap-2">
+            <Input
+              id="agent-model"
+              list="agent-model-list"
+              onChange={(event) => setModel(event.target.value)}
+              value={model}
+            />
+            <Button
+              disabled={isLoading || (info.needsKey && !hasSavedKey)}
+              onClick={() => loadModels()}
+              type="button"
+              variant="outline"
+            >
+              {isLoading && <Loader2 aria-hidden className="motion-safe:animate-spin" />}
+              목록 불러오기
+            </Button>
+          </div>
+          <datalist id="agent-model-list">
+            {models.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
+          {info.needsKey && !hasSavedKey && (
+            <p className="text-xs text-muted-foreground">
+              목록은 키를 저장한 뒤 불러올 수 있습니다.
+            </p>
+          )}
+          {models.length > 0 && (
+            <p className="text-xs text-muted-foreground">
+              모델 {models.length}개를 불러왔습니다. 입력란에서 고르세요.
+            </p>
+          )}
         </div>
-        <datalist id="agent-model-list">
-          {models.map((name) => (
-            <option key={name} value={name} />
-          ))}
-        </datalist>
-        {info.needsKey && !hasSavedKey && (
-          <p className="text-xs text-muted-foreground">목록은 키를 저장한 뒤 불러올 수 있습니다.</p>
-        )}
-        {models.length > 0 && (
-          <p className="text-xs text-muted-foreground">
-            모델 {models.length}개를 불러왔습니다. 입력란에서 고르세요.
-          </p>
-        )}
-      </div>
+      )}
 
       {error !== undefined && (
         <p role="alert" className="text-destructive">
@@ -184,7 +186,7 @@ export function AgentConnect({ settings, disabled, onSaved }: Props) {
       )}
 
       <Button className="mt-auto" disabled={disabled || needsKey} type="submit">
-        저장하고 대화하기
+        {isRelay ? '이 AI로 대화하기' : '저장하고 대화하기'}
       </Button>
     </form>
   );

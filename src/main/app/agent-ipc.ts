@@ -52,6 +52,10 @@ type Stored = z.infer<typeof STORED>;
 
 const FILE_NAME = 'agent.json';
 
+const DEFAULT_STORED: Stored = { provider: 'tagin-free', model: '', keys: {} };
+
+const RELAY_URL = process.env.TAGIN_AI_URL ?? 'http://localhost:3000/api/ai';
+
 async function readStored(file: string): Promise<Stored | undefined> {
   try {
     const text = await readFile(file, 'utf8');
@@ -78,8 +82,8 @@ function decrypt(stored: string | undefined): string | undefined {
   return safeStorage.decryptString(Buffer.from(stored, 'base64'));
 }
 
-function nextKeys(stored: Stored | undefined, change: AgentSettingsChange): Stored['keys'] {
-  const keys = { ...stored?.keys };
+function nextKeys(stored: Stored, change: AgentSettingsChange): Stored['keys'] {
+  const keys = { ...stored.keys };
 
   if (change.key === null) {
     delete keys[change.provider];
@@ -94,14 +98,14 @@ function nextKeys(stored: Stored | undefined, change: AgentSettingsChange): Stor
 
 export async function registerAgent(dataDir: string, tools: readonly AgentTool[]): Promise<void> {
   const file = join(dataDir, FILE_NAME);
-  let stored = await readStored(file);
+  let stored = (await readStored(file)) ?? DEFAULT_STORED;
   let entries: AgentEntry[] = [];
   let conversation: Conversation | undefined;
   let isBusy = false;
   let version = 0;
 
   function state(): AgentState {
-    const settings = stored && {
+    const settings = {
       provider: stored.provider,
       model: stored.model,
       hasKey: stored.keys[stored.provider] !== undefined,
@@ -126,7 +130,7 @@ export async function registerAgent(dataDir: string, tools: readonly AgentTool[]
   }
 
   function connectionFor(provider: ProviderId, model: string): Connection {
-    return { provider, model, key: decrypt(stored?.keys[provider]) };
+    return { provider, model, key: decrypt(stored.keys[provider]) };
   }
 
   function assertIdle(): void {
@@ -165,17 +169,15 @@ export async function registerAgent(dataDir: string, tools: readonly AgentTool[]
   handle(ipcMain, AGENT_SEND_CHANNEL, z.tuple([MESSAGE]), async (text) => {
     assertIdle();
 
-    if (stored === undefined) {
-      throw new Error('먼저 "AI 연결" 탭에서 쓸 AI를 골라 주세요');
-    }
-
     const model = stored.model === '' ? providerOf(stored.provider).defaultModel : stored.model;
 
     isBusy = true;
     add({ kind: 'user', text });
 
     try {
-      conversation ??= openConversation(connectionFor(stored.provider, model), SYSTEM_PROMPT);
+      const connection = connectionFor(stored.provider, model);
+
+      conversation ??= openConversation(connection, { system: SYSTEM_PROMPT, relayUrl: RELAY_URL });
 
       await runTurn({ conversation, tools, text, onEntry: add });
     } catch (error) {

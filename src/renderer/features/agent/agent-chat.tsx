@@ -69,7 +69,7 @@ export function AgentChat({ state, onConnect }: Props) {
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const { settings, entries, busy } = state;
-  const canSend = settings !== undefined && !busy;
+  const canSend = !busy;
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' });
@@ -100,7 +100,7 @@ export function AgentChat({ state, onConnect }: Props) {
     send(draft);
   }
 
-  const providerLabel = settings === undefined ? undefined : providerOf(settings.provider).label;
+  const providerLabel = providerOf(settings.provider).label;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -114,18 +114,13 @@ export function AgentChat({ state, onConnect }: Props) {
             파이프라인 만들기와 고치기, 켜고 끄기, 실행 기록 확인, 화면 설정을 대신 해 드립니다.
           </p>
 
-          {providerLabel !== undefined && (
-            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <span aria-hidden className="size-2 rounded-full bg-success" />
-              {providerLabel}에 연결됨
-            </p>
-          )}
-
-          {settings === undefined && (
-            <Button onClick={onConnect} size="sm" variant="outline">
-              AI 연결하기
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span aria-hidden className="size-2 rounded-full bg-success" />
+            {providerLabel} 사용 중
+            <Button className="h-auto px-1 py-0 text-xs" onClick={onConnect} variant="link">
+              바꾸기
             </Button>
-          )}
+          </p>
         </div>
 
         {entries.map((entry, index) => (
@@ -139,7 +134,7 @@ export function AgentChat({ state, onConnect }: Props) {
           </p>
         )}
 
-        {entries.length === 0 && settings !== undefined && (
+        {entries.length === 0 && (
           <div className="mt-auto flex flex-col items-end gap-2">
             {SUGGESTIONS.map((suggestion) => (
               <Button
@@ -175,11 +170,10 @@ export function AgentChat({ state, onConnect }: Props) {
         </label>
         <textarea
           className="max-h-32 min-h-9 flex-1 resize-none bg-transparent py-1.5 outline-none placeholder:text-muted-foreground disabled:opacity-50"
-          disabled={settings === undefined}
           id="agent-message"
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={handleKey}
-          placeholder={settings === undefined ? '먼저 AI를 연결해 주세요' : '메시지 입력'}
+          placeholder="메시지 입력"
           ref={inputRef}
           rows={1}
           value={draft}

@@ -1,24 +1,76 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { openConversation } from '../src/main/engine/agent/connect.ts';
 import { listModels } from '../src/main/engine/agent/models.ts';
 
-test('OpenRouter 무료 연결은 무료이면서 도구를 지원하는 모델만 고른다', async () => {
-  const models = [
-    {
-      id: 'free-tools',
-      pricing: { prompt: '0', completion: '0' },
-      supported_parameters: ['tools'],
-    },
-    { id: 'free-no-tools', pricing: { prompt: '0', completion: '0' }, supported_parameters: [] },
-    { id: 'paid', pricing: { prompt: '0.1', completion: '0.2' }, supported_parameters: ['tools'] },
-  ];
-  const fetcher: typeof fetch = async (url) => {
-    assert.equal(String(url), 'https://openrouter.ai/api/v1/models');
+function reply(): Response {
+  return new Response(JSON.stringify({ choices: [{ message: { content: '안녕하세요' } }] }));
+}
 
-    return new Response(JSON.stringify({ data: models }));
+test('기본 무료 AI는 키 없이 Tag-in 서버로 보낸다', async () => {
+  const sent: { url: string; authorization: string | null; model: string }[] = [];
+  const fetcher: typeof fetch = async (url, init) => {
+    const headers = new Headers(init?.headers);
+    const body = JSON.parse(String(init?.body)) as { model: string };
+
+    sent.push({ url: String(url), authorization: headers.get('Authorization'), model: body.model });
+
+    return reply();
+  };
+  const conversation = openConversation(
+    { provider: 'tagin-free', model: '' },
+    { system: '시스템', relayUrl: 'http://relay.test/api/ai', fetcher },
+  );
+
+  conversation.addUser('안녕');
+
+  const step = await conversation.step([]);
+
+  assert.equal(step.text, '안녕하세요');
+  assert.deepEqual(sent, [
+    { url: 'http://relay.test/api/ai/chat/completions', authorization: null, model: 'auto' },
+  ]);
+});
+
+test('유료 연결은 키가 없으면 대화를 시작하지 않는다', () => {
+  assert.throws(
+    () =>
+      openConversation({ provider: 'openai', model: 'gpt-4.1-mini' }, { system: '', relayUrl: '' }),
+    /API 키가 없습니다/,
+  );
+});
+
+test('서버의 한도 오류 메시지를 그대로 보여 준다', async () => {
+  const fetcher: typeof fetch = async () =>
+    new Response(
+      JSON.stringify({
+        statusCode: 429,
+        message: '오늘 한도를 모두 썼습니다',
+        error: 'Too Many Requests',
+      }),
+      {
+        status: 429,
+      },
+    );
+  const conversation = openConversation(
+    { provider: 'tagin-free', model: '' },
+    { system: '', relayUrl: 'http://relay.test/api/ai', fetcher },
+  );
+
+  conversation.addUser('안녕');
+
+  await assert.rejects(conversation.step([]), /429.*오늘 한도를 모두 썼습니다/);
+});
+
+test('유료 연결의 모델 목록을 불러온다', async () => {
+  const fetcher: typeof fetch = async (url, init) => {
+    assert.equal(String(url), 'https://api.openai.com/v1/models');
+    assert.equal(new Headers(init?.headers).get('Authorization'), 'Bearer key');
+
+    return new Response(JSON.stringify({ data: [{ id: 'gpt-a' }, { id: 'gpt-b' }] }));
   };
 
-  const listed = await listModels({ provider: 'openrouter-free', model: '', key: 'k' }, fetcher);
+  const listed = await listModels({ provider: 'openai', model: '', key: 'key' }, fetcher);
 
-  assert.deepEqual(listed, ['free-tools']);
+  assert.deepEqual(listed, ['gpt-a', 'gpt-b']);
 });
