@@ -51,6 +51,14 @@ const NUMBER_FIELDS: NumberField[] = [
     unit: '회',
   },
   {
+    key: 'heavyLimit',
+    id: 'heavy-limit',
+    title: '무거운 작업 동시 실행 수',
+    description:
+      '압축, 압축 풀기, 이미지·인코딩 변환, 중복 검사, 명령을 동시에 실행하는 최대 수입니다. 가벼운 작업은 이 수와 상관없이 함께 진행됩니다.',
+    unit: '개',
+  },
+  {
     key: 'lockRetries',
     id: 'lock-retries',
     title: '파일 잠금 재시도',

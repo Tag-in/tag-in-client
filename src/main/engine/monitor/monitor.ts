@@ -17,6 +17,7 @@ import {
 import { explainFailure, type Trash } from '../safe-fs/index.ts';
 import { startTrigger } from '../trigger/index.ts';
 import { watchScope } from '../../../shared/pipeline/index.ts';
+import { createWorkLock } from './work-lock.ts';
 import { undoRun } from '../undo/index.ts';
 import { reduce } from './reducer.ts';
 import type { Monitor, MonitorOptions, ProblemAction, Problems, Session } from './types.ts';
@@ -32,23 +33,17 @@ export function createMonitor(options: MonitorOptions): Monitor {
   let problems: Problems = {};
   let allowedDirs: readonly string[] = [];
   let tail: Promise<unknown> = Promise.resolve();
-  let fileWork: Promise<unknown> = Promise.resolve();
-  let current: { runId: number; cancel: () => void } | undefined;
+  const workLock = createWorkLock();
+  const cancels = new Map<number, () => void>();
 
-  function exclusive<Result>(task: () => Promise<Result>): Promise<Result> {
-    const result = fileWork.then(task);
-
-    fileWork = result.catch(() => undefined);
-
-    return result;
-  }
+  const { exclusive, shared } = workLock;
 
   function commandsUntil(signal: AbortSignal): CommandHost {
     return { ...host, signal: AbortSignal.any([quitting.signal, signal]) };
   }
 
   function track(runId: number, cancel: () => void): void {
-    current = { runId, cancel };
+    cancels.set(runId, cancel);
     onChange?.();
   }
 
@@ -114,7 +109,10 @@ export function createMonitor(options: MonitorOptions): Monitor {
   function runInTurn(job: Job, signal: AbortSignal): Promise<RunResult> {
     const { id, pipeline, path } = job;
 
+    let startedRun: number | undefined;
+
     function onStart(runId: number): void {
+      startedRun = runId;
       track(runId, () => {
         queue.cancel(id).catch((error: Error) => report(pipeline.id, error));
       });
@@ -133,7 +131,7 @@ export function createMonitor(options: MonitorOptions): Monitor {
 
       signal.addEventListener('abort', skip, { once: true });
 
-      exclusive(async () => {
+      shared(async () => {
         if (signal.aborted) {
           return;
         }
@@ -143,7 +141,13 @@ export function createMonitor(options: MonitorOptions): Monitor {
         const commands = commandsUntil(signal);
         const control = { ...options.effects, signal, onStart };
 
-        resolve(await runPipeline(pipeline, path, allowedDirs, log, discard, commands, control));
+        try {
+          resolve(await runPipeline(pipeline, path, allowedDirs, log, discard, commands, control));
+        } finally {
+          if (startedRun !== undefined) {
+            cancels.delete(startedRun);
+          }
+        }
       }).catch(reject);
     });
   }
@@ -288,7 +292,7 @@ export function createMonitor(options: MonitorOptions): Monitor {
 
         await Promise.all(ids.map(pause));
         await drained;
-        await fileWork;
+        await exclusive(async () => undefined);
       }),
 
     run: (pipeline, paths) =>
@@ -330,9 +334,7 @@ export function createMonitor(options: MonitorOptions): Monitor {
     cancelWaiting: (jobIds) => queue.cancelWaiting(jobIds),
 
     cancelRun(runId) {
-      if (current?.runId === runId) {
-        current.cancel();
-      }
+      cancels.get(runId)?.();
     },
 
     history: (limit, filter) => log.listRuns(limit, filter),
@@ -368,6 +370,7 @@ export function createMonitor(options: MonitorOptions): Monitor {
 
           return result;
         } finally {
+          cancels.delete(runId);
           onChange?.();
         }
       }),

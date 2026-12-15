@@ -35,11 +35,16 @@ function setup() {
 }
 
 function queueOf(root: string, log: RunLog, ran: string[]) {
-  return createQueue((job) => {
-    ran.push(job.path);
+  return createQueue(
+    (job) => {
+      ran.push(job.path);
 
-    return runPipeline(job.pipeline, job.path, [root], log);
-  }, logStore(log));
+      return runPipeline(job.pipeline, job.path, [root], log);
+    },
+    logStore(log),
+    undefined,
+    1,
+  );
 }
 
 async function saveWhileStopped(
