@@ -8,6 +8,7 @@ import {
   JSON_SAVE_CHANNEL,
   FOLDER_REMOVE_CHANNEL,
   NODE_FOLDER_CHOOSE_CHANNEL,
+  PIPELINE_ALLOW_FOLDERS_CHANNEL,
   PIPELINE_APPROVE_CHANNEL,
   PIPELINE_CREATE_CHANNEL,
   PIPELINE_DUPLICATE_CHANNEL,
@@ -45,6 +46,7 @@ import {
   chooseImportFile,
   chooseProgram,
   chooseSample,
+  confirmAllowFolders,
   confirmCommands,
   confirmFolderRemoval,
   confirmInterpreter,
@@ -260,6 +262,30 @@ export async function registerLibrary(): Promise<Registered> {
 
   handle(ipcMain, PIPELINE_APPROVE_CHANNEL, z.tuple([ID]), async (id) => {
     await requestApproval(id);
+    await monitoring.sync();
+  });
+
+  handle(ipcMain, PIPELINE_ALLOW_FOLDERS_CHANNEL, z.tuple([ID]), async (id) => {
+    const { pipelines } = await library.snapshot();
+    const summary = pipelines.find((pipeline) => pipeline.id === id);
+    const folders = summary?.unallowedFolders ?? [];
+
+    if (folders.length === 0) {
+      return;
+    }
+
+    const isConfirmed = await confirmAllowFolders(folders);
+
+    if (!isConfirmed) {
+      return;
+    }
+
+    for (const folder of folders) {
+      const location = await realpathNative(folder);
+
+      await library.addFolder(location);
+    }
+
     await monitoring.sync();
   });
 

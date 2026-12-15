@@ -30,6 +30,8 @@ export const PIPELINE_ENABLE_CHANNEL = 'pipelines:set-enabled';
 
 export const PIPELINE_APPROVE_CHANNEL = 'pipelines:approve';
 
+export const PIPELINE_ALLOW_FOLDERS_CHANNEL = 'pipelines:allow-folders';
+
 export const JSON_READ_CHANNEL = 'json:read';
 
 export const JSON_SAVE_CHANNEL = 'json:save';

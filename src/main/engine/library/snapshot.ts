@@ -31,6 +31,35 @@ async function deniedAmong(folders: readonly string[]): Promise<string[]> {
   return denied;
 }
 
+async function unallowedAmong(
+  folders: readonly string[],
+  allowedFolders: string[],
+  denied: readonly string[],
+): Promise<string[]> {
+  const unallowed: string[] = [];
+
+  for (const folder of folders) {
+    if (denied.includes(folder)) {
+      continue;
+    }
+
+    const exists = await assertDirectory(folder).then(
+      () => true,
+      () => false,
+    );
+    const allowed = await assertAllowed(folder, allowedFolders).then(
+      () => true,
+      () => false,
+    );
+
+    if (exists && !allowed) {
+      unallowed.push(folder);
+    }
+  }
+
+  return unallowed;
+}
+
 async function missingAmong(folders: readonly string[], denied: string[]): Promise<string[]> {
   const missing: string[] = [];
 
@@ -94,6 +123,7 @@ export async function summarize(entry: Entry, state: LibraryState): Promise<Pipe
   }
 
   const deniedFolders = await deniedAmong(missingFolders);
+  const unallowedFolders = await unallowedAmong(missingFolders, allowedFolders, deniedFolders);
 
   const blockedBy = commandState(entry.pipeline, state);
   const summary = {
@@ -104,6 +134,7 @@ export async function summarize(entry: Entry, state: LibraryState): Promise<Pipe
     nodeTypes: nodes.map((node) => node.type),
     missingFolders,
     deniedFolders,
+    unallowedFolders,
   };
 
   return blockedBy === undefined ? summary : { ...summary, commandState: blockedBy };
