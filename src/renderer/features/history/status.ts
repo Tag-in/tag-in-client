@@ -29,6 +29,8 @@ const CONDITION_RESULTS: Record<string, string> = {
   'condition-true': '조건: 참',
   'condition-false': '조건: 거짓',
   'condition-else': '갈래: 그 외',
+  'condition-duplicate': '중복 확인: 중복',
+  'condition-new': '중복 확인: 새 파일',
 };
 
 const CASE_OPERATION = /^condition-case-[0-9]+:(.*)$/s;

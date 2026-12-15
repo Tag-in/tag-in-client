@@ -4,7 +4,7 @@ import { conditionOperation } from './operation.ts';
 import type { Branch, FileFacts, Rule } from './types.ts';
 
 export function isBranch({ type }: PipelineNode): boolean {
-  return type === 'condition' || type === 'switch';
+  return type === 'condition' || type === 'switch' || type === 'duplicate';
 }
 
 export function chooseBranch({ type, options }: PipelineNode, facts: FileFacts): Branch {

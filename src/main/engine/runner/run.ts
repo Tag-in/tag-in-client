@@ -1,4 +1,10 @@
-import { chooseBranch, isBranch, readFacts, type Branch } from '../condition/index.ts';
+import {
+  chooseBranch,
+  chooseDuplicateBranch,
+  isBranch,
+  readFacts,
+  type Branch,
+} from '../condition/index.ts';
 import { keepsSource, watchScope } from '../../../shared/pipeline/index.ts';
 import {
   CANCELLED,
@@ -69,6 +75,10 @@ async function testCondition(
   allowedDirs: readonly string[],
 ): Promise<Branch> {
   await assertAllowed(path, allowedDirs);
+
+  if (node.type === 'duplicate') {
+    return chooseDuplicateBranch(node, path, allowedDirs);
+  }
 
   const facts = await readFacts(path, watchFolder);
 

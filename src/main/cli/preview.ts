@@ -7,6 +7,8 @@ const CONDITION_LABELS: Record<string, string> = {
   true: '조건: 참',
   false: '조건: 거짓',
   else: '갈래: 그 외',
+  duplicate: '중복 확인: 중복',
+  new: '중복 확인: 새 파일',
 };
 
 function conditionLabel(operation: string, port: string): string {

@@ -1,5 +1,11 @@
 import { lstat } from 'node:fs/promises';
-import { chooseBranch, isBranch, readFacts, type Branch } from '../condition/index.ts';
+import {
+  chooseBranch,
+  chooseDuplicateBranch,
+  isBranch,
+  readFacts,
+  type Branch,
+} from '../condition/index.ts';
 import { keepsSource, watchScope } from '../../../shared/pipeline/index.ts';
 import { assertAllowed } from '../path-check/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
@@ -35,6 +41,10 @@ async function previewCondition(
   isCopy: boolean,
 ): Promise<Branch> {
   await assertAllowed(current, allowedDirs);
+
+  if (node.type === 'duplicate') {
+    return chooseDuplicateBranch(node, original, allowedDirs);
+  }
 
   const facts = await readFacts(current, watchFolder, original);
   const createdAt = isCopy ? new Date() : facts.createdAt;
