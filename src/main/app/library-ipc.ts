@@ -59,6 +59,8 @@ import {
   confirmRemoval,
   confirmWatchFolder,
 } from './dialogs.ts';
+import { registerAgent } from './agent-ipc.ts';
+import { createAgentTools } from './agent-tools.ts';
 import { handle } from './ipc.ts';
 import { readLoginItem, setLoginItem } from './login-item.ts';
 import { writeAppLog } from './app-log.ts';
@@ -143,7 +145,7 @@ export async function registerLibrary(): Promise<Registered> {
     }
   }
 
-  handle(ipcMain, PREFERENCES_CHANGE_CHANNEL, z.tuple([PREFERENCES]), async (change) => {
+  async function changePreferences(change: z.infer<typeof PREFERENCES>): Promise<void> {
     await library.changePreferences(change);
 
     nativeTheme.themeSource = library.preferences().theme;
@@ -151,7 +153,9 @@ export async function registerLibrary(): Promise<Registered> {
     if (change.rememberWindowSize === true) {
       await rememberCurrentSize();
     }
-  });
+  }
+
+  handle(ipcMain, PREFERENCES_CHANGE_CHANNEL, z.tuple([PREFERENCES]), changePreferences);
 
   handle(ipcMain, LOGIN_ITEM_CHANNEL, z.tuple([]), readLoginItem);
 
@@ -297,19 +301,19 @@ export async function registerLibrary(): Promise<Registered> {
     await monitoring.sync();
   });
 
-  handle(ipcMain, PIPELINE_ALLOW_FOLDERS_CHANNEL, z.tuple([ID]), async (id) => {
+  async function allowPipelineFolders(id: string): Promise<boolean> {
     const { pipelines } = await library.snapshot();
     const summary = pipelines.find((pipeline) => pipeline.id === id);
     const folders = summary?.unallowedFolders ?? [];
 
     if (folders.length === 0) {
-      return;
+      return true;
     }
 
     const isConfirmed = await confirmAllowFolders(folders);
 
     if (!isConfirmed) {
-      return;
+      return false;
     }
 
     for (const folder of folders) {
@@ -319,6 +323,12 @@ export async function registerLibrary(): Promise<Registered> {
     }
 
     await monitoring.sync();
+
+    return true;
+  }
+
+  handle(ipcMain, PIPELINE_ALLOW_FOLDERS_CHANNEL, z.tuple([ID]), async (id) => {
+    await allowPipelineFolders(id);
   });
 
   handle(ipcMain, PIPELINE_PREVIEW_CHANNEL, z.tuple([PIPELINE]), async (value) => {
@@ -385,7 +395,7 @@ export async function registerLibrary(): Promise<Registered> {
     return folder;
   });
 
-  handle(ipcMain, PIPELINE_REMOVE_CHANNEL, z.tuple([ID]), async (id) => {
+  async function removePipeline(id: string): Promise<boolean> {
     const { pipelines } = await library.snapshot();
     const target = pipelines.find((pipeline) => pipeline.id === id);
 
@@ -399,9 +409,15 @@ export async function registerLibrary(): Promise<Registered> {
       await library.remove(id);
       await monitoring.disable(id);
     }
+
+    return confirmed;
+  }
+
+  handle(ipcMain, PIPELINE_REMOVE_CHANNEL, z.tuple([ID]), async (id) => {
+    await removePipeline(id);
   });
 
-  handle(ipcMain, PIPELINE_ENABLE_CHANNEL, z.tuple([ID, z.boolean()]), async (id, enabled) => {
+  async function setPipelineEnabled(id: string, enabled: boolean): Promise<void> {
     await library.setEnabled(id, enabled);
 
     if (!enabled) {
@@ -409,7 +425,9 @@ export async function registerLibrary(): Promise<Registered> {
     }
 
     await monitoring.sync();
-  });
+  }
+
+  handle(ipcMain, PIPELINE_ENABLE_CHANNEL, z.tuple([ID, z.boolean()]), setPipelineEnabled);
 
   handle(ipcMain, JSON_READ_CHANNEL, z.tuple([JSON_TARGET]), (target) => library.readJson(target));
 
@@ -502,6 +520,23 @@ export async function registerLibrary(): Promise<Registered> {
 
     await library.removeProgram(id);
     await monitoring.sync();
+  });
+
+  const tools = createAgentTools({
+    library,
+    monitoring,
+    pickedFolders,
+    requestApproval,
+    allowPipelineFolders,
+    removePipeline,
+    setPipelineEnabled,
+    changePreferences,
+  });
+
+  await registerAgent(dataDir, tools, async (id) => {
+    const { pipelines } = await library.snapshot();
+
+    return pipelines.find((pipeline) => pipeline.id === id)?.name;
   });
 
   return { monitoring, library };

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { TriangleAlert } from 'lucide-react';
 import { Tabs } from 'radix-ui';
 import type { Snapshot } from '../../shared/ipc/index.ts';
+import { AgentSettingsPanel } from './settings-agent.tsx';
 import { DataSettings } from './settings-data.tsx';
 import { FolderSettings } from './settings-folders.tsx';
 import { InfoSettings } from './settings-info.tsx';
@@ -12,20 +13,24 @@ import { RuntimeSettings } from './settings-runtime.tsx';
 interface Props {
   snapshot: Snapshot;
   run: (command: () => Promise<void>) => void;
+  initialTab?: SettingsTab;
 }
 
-const TABS = [
+export type SettingsTab = 'general' | 'access' | 'agent' | 'data';
+
+const TABS: { value: SettingsTab; label: string }[] = [
   { value: 'general', label: '일반' },
   { value: 'access', label: '폴더와 프로그램' },
+  { value: 'agent', label: 'AI' },
   { value: 'data', label: '데이터와 정보' },
 ];
 
 const PANEL =
   'flex flex-col gap-4 outline-none motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:duration-200';
 
-export function Settings({ snapshot, run }: Props) {
+export function Settings({ snapshot, run, initialTab = 'general' }: Props) {
   const { deniedFolders, missingAllowedFolders, programsError, settingsError } = snapshot;
-  const [tab, setTab] = useState(TABS[0].value);
+  const [tab, setTab] = useState<string>(initialTab);
   const index = TABS.findIndex((candidate) => candidate.value === tab);
 
   const hasFolderProblem = deniedFolders.length > 0 || missingAllowedFolders.length > 0;
@@ -43,7 +48,7 @@ export function Settings({ snapshot, run }: Props) {
 
       <Tabs.Root className="flex flex-col gap-4" onValueChange={setTab} value={tab}>
         <div className="border-b border-border">
-          <Tabs.List aria-label="설정 분류" className="relative -mb-px grid max-w-md grid-cols-3">
+          <Tabs.List aria-label="설정 분류" className="relative -mb-px grid max-w-xl grid-cols-4">
             {TABS.map(({ value, label }) => (
               <Tabs.Trigger
                 className="flex h-9 items-center justify-center gap-1.5 rounded-md whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-active:font-medium data-active:text-foreground"
@@ -61,7 +66,7 @@ export function Settings({ snapshot, run }: Props) {
             ))}
             <span
               aria-hidden
-              className="absolute bottom-0 left-0 h-0.5 w-1/3 bg-foreground motion-safe:transition-transform motion-safe:duration-200"
+              className="absolute bottom-0 left-0 h-0.5 w-1/4 bg-foreground motion-safe:transition-transform motion-safe:duration-200"
               style={{ transform: `translateX(${index * 100}%)` }}
             />
           </Tabs.List>
@@ -76,6 +81,10 @@ export function Settings({ snapshot, run }: Props) {
         <Tabs.Content className={PANEL} value="access">
           <FolderSettings snapshot={snapshot} run={run} />
           <ProgramSettings snapshot={snapshot} run={run} />
+        </Tabs.Content>
+
+        <Tabs.Content className={PANEL} value="agent">
+          <AgentSettingsPanel />
         </Tabs.Content>
 
         <Tabs.Content className={PANEL} value="data">

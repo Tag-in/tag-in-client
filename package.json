@@ -50,6 +50,7 @@
     "vite": "^8.4.2"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0",
     "@zip.js/zip.js": "^2.27.0",
     "chokidar": "^5.0.0",
     "exifr": "^7.1.3",
