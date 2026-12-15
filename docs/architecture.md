@@ -75,6 +75,7 @@ src/
 | `shared/condition` | 조건 규칙의 형식과 검증 |
 | `shared/pipeline/check` | 저장 전 정적 검사의 형식과 등록 틀 (6단계 계획, [저장 전 사전 방어](spec/pre-save-check.md)) |
 | `shared/template` | 변수 이름, 템플릿 검증, 파일 종류 |
+| `shared/expression` | 값 모델, 식 파서와 평가기, 내장 함수 (6단계 묶음 1, [식과 값](spec/expression.md)). 순수 함수만 둔다 |
 | `shared/command` | 명령 인자 나누기와 변수 치환 |
 | `preload` | `window.tagIn`에 기능별 함수 노출 |
 | `renderer` | React 화면. 대시보드는 `features/dashboard/`, 노드 편집기는 `features/editor/`, 실행 기록은 `features/history/`, JSON 편집은 `features/json/`, 사이드바와 화면 전환은 `features/shell/`, shadcn/ui 구성 요소는 `components/ui/` |
