@@ -1,4 +1,5 @@
 import { FolderOpen } from 'lucide-react';
+import type { CommandExample } from '../../../shared/command/index.ts';
 import type { Rule } from '../../../shared/condition/index.ts';
 import type { ProgramSummary } from '../../../shared/ipc/index.ts';
 import {
@@ -31,12 +32,13 @@ interface Props {
   programs: readonly ProgramSummary[];
   value: unknown;
   onChange: (value: unknown) => void;
+  onExample: (example: CommandExample) => void;
   run: (command: () => Promise<void>) => void;
   extractedNames?: readonly string[];
 }
 
 export function OptionField(props: Props) {
-  const { field, programs, value, onChange, run, extractedNames = [] } = props;
+  const { field, programs, value, onChange, onExample, run, extractedNames = [] } = props;
   const { label, input, optional } = field;
 
   if (input === 'folder') {
@@ -116,6 +118,7 @@ export function OptionField(props: Props) {
         extractedNames={extractedNames}
         label={label}
         onChange={onChange}
+        onExample={onExample}
         value={value}
       />
     );
