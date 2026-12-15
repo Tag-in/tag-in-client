@@ -28,7 +28,16 @@ import type {
 } from './types.ts';
 
 export async function openLibrary(options: LibraryOptions): Promise<Library> {
-  const { dataDir, trash, onChange, activityOf, queueOf, isPaused, monitorError } = options;
+  const {
+    dataDir,
+    trash,
+    onChange,
+    activityOf,
+    queueOf,
+    isPaused,
+    notificationProblem,
+    monitorError,
+  } = options;
   const settingsPath = join(dataDir, 'settings.json');
   const pipelineFolder = join(dataDir, 'pipelines');
   const programsPath = join(dataDir, 'programs.json');
@@ -68,7 +77,15 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
     const saved = state.entries.map((entry) => entry.pipeline);
     const programs = await summarizePrograms(state.programs, saved);
 
-    return { ...snapshot, pipelines, programs, queue, paused, monitorError };
+    return {
+      ...snapshot,
+      pipelines,
+      programs,
+      queue,
+      paused,
+      monitorError,
+      notificationProblem: notificationProblem?.(),
+    };
   }
 
   async function active(): Promise<ActivePipelines> {

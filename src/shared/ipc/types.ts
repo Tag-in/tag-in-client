@@ -162,6 +162,7 @@ export interface Snapshot {
   programs: ProgramSummary[];
   programsError?: string;
   monitorError?: string;
+  notificationProblem?: string;
   paused?: boolean;
   preferences: Preferences;
   preferencesError?: string;

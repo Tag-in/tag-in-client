@@ -96,6 +96,7 @@ export async function registerLibrary(): Promise<Registered> {
     activityOf: monitoring.activity,
     queueOf: monitoring.queued,
     isPaused: monitoring.isPaused,
+    notificationProblem: monitoring.notificationProblem,
     monitorError: monitoring.error,
   });
 
