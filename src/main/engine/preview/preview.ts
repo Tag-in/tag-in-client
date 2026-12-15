@@ -10,7 +10,15 @@ import {
   waitSeconds,
   type Branch,
 } from '../condition/index.ts';
-import { ERROR_PORT, keepsSource, watchScope } from '../../../shared/pipeline/index.ts';
+import {
+  ERROR_PORT,
+  isLoop,
+  isLoopControl,
+  keepsSource,
+  watchScope,
+} from '../../../shared/pipeline/index.ts';
+import { CANCELLED } from '../actions/index.ts';
+import { createLoops, executionBudget, ExecutionLimitError } from '../loops/index.ts';
 import { assertAllowed } from '../path-check/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
 import { explainFailure } from '../safe-fs/index.ts';
@@ -19,6 +27,15 @@ import { TemplateError } from '../template/index.ts';
 import { previewCommand, previewNode } from './step.ts';
 import type { FilePreview, PreviewStep } from './types.ts';
 import { VirtualFiles } from './virtual-files.ts';
+
+interface PreviewFile {
+  original: string;
+  copied?: boolean;
+  zipped?: boolean;
+  converted?: boolean;
+  commandOutput?: boolean;
+  redated?: boolean;
+}
 
 const DATE_VARIABLE = /\$\{(date|year|month)\}/;
 
@@ -83,47 +100,83 @@ export async function previewPipeline(
     const preview: FilePreview = { source, steps };
     let current = source;
     let node = start;
-    let isCopy = false;
-    let isZipped = false;
-    let isConverted = false;
-    let isCommandOutput = false;
-    let isRedated = false;
+    const currentFiles = new Map<string, PreviewFile>([[source, { original: source }]]);
+    let changed = false;
     const extracted: Record<string, string> = {};
 
-    const scope = { variables: initialVariables(pipeline) };
+    const budget = executionBudget(pipeline);
+    const scope = { variables: initialVariables(pipeline), measure: budget.measure };
+    const loops = createLoops({
+      pipeline,
+      scope,
+      allowedDirs,
+      budget,
+      isStopped: shouldStop,
+      listFolder: (path) => files.folder(path, allowedDirs, shouldStop),
+      isGone: (path) => files.isGone(path),
+    });
 
     await withScope(scope, async () => {
       try {
         await assertSource(source, files);
 
-        while (node) {
+        while (true) {
+          const cursor = loops.resume(node, current);
+          current = cursor.path;
+          node = cursor.node;
+
+          if (node === undefined || shouldStop()) {
+            break;
+          }
+
           const active = node;
+          const file: PreviewFile = currentFiles.get(current) ?? {
+            original: await files.originalOf(current),
+          };
 
           try {
-            if (isRedated && usesDate(node)) {
+            if (isLoop(node)) {
+              const iteration = await loops.advance(node, current, file.original);
+
+              steps.push({ operation: node.type, to: current });
+              current = iteration.path;
+              node = iteration.node;
+
+              continue;
+            }
+
+            if (isLoopControl(node)) {
+              loops.jump(node);
+              steps.push({ operation: node.type, to: current });
+              node = undefined;
+
+              continue;
+            }
+
+            if (file.redated && usesDate(node)) {
               throw new Error('수정일을 바꾼 뒤 날짜를 쓰는 단계의 결과는 실행해야 알 수 있습니다');
             }
 
             if (isBranch(node)) {
-              if (isZipped) {
+              if (file.zipped) {
                 throw new Error('압축 뒤의 조건 결과는 실행해야 알 수 있습니다');
               }
 
-              if (isConverted) {
+              if (file.converted) {
                 throw new Error('파일을 변환한 뒤의 조건 결과는 실행해야 알 수 있습니다');
               }
 
-              if (isCommandOutput) {
+              if (file.commandOutput) {
                 throw new Error('명령 결과의 조건은 실행해야 알 수 있습니다');
               }
 
               const branch = await previewCondition(
                 node,
                 current,
-                source,
+                file.original,
                 folder,
                 allowedDirs,
-                isCopy,
+                file.copied === true,
               );
               const { port, operation, values } = branch;
 
@@ -137,7 +190,7 @@ export async function previewPipeline(
             }
 
             if (node.type === 'set') {
-              await applySet(pipeline, node, source, scope);
+              await applySet(pipeline, node, current, scope, file.original);
               steps.push({ operation: 'set', to: current });
               node = nextNode(pipeline, node);
 
@@ -145,7 +198,7 @@ export async function previewPipeline(
             }
 
             if (node.type === 'stop') {
-              const message = await stopMessage(node, current, source);
+              const message = await stopMessage(node, current, file.original);
 
               if (node.options.status === 'failure') {
                 throw new Error(message || '실행 끝내기 노드에서 실패로 끝났습니다');
@@ -157,7 +210,7 @@ export async function previewPipeline(
             }
 
             if (node.type === 'wait') {
-              await waitSeconds(node, current, source);
+              await waitSeconds(node, current, file.original);
               steps.push({ operation: 'wait', to: current });
               node = nextNode(pipeline, node);
 
@@ -167,9 +220,19 @@ export async function previewPipeline(
             const resolved = resolveNode(node, extracted);
 
             if (node.type === 'command') {
-              const step = await previewCommand(resolved, current, source, allowedDirs, files);
+              const step = await previewCommand(
+                resolved,
+                current,
+                file.original,
+                allowedDirs,
+                files,
+              );
 
-              isCommandOutput = isCommandOutput || step.to !== current;
+              if (step.to !== current) {
+                changed = true;
+                currentFiles.set(step.to, { ...file, commandOutput: true });
+              }
+
               current = step.to;
               steps.push(step);
               node = nextNode(pipeline, node);
@@ -177,30 +240,38 @@ export async function previewPipeline(
               continue;
             }
 
-            const to = await previewNode(resolved, current, source, allowedDirs, files);
-
-            isRedated = isRedated || node.type === 'setDate';
+            const to = await previewNode(resolved, current, file.original, allowedDirs, files);
 
             steps.push({ operation: node.type, to });
+            changed ||= to !== current || node.type === 'trash' || node.type === 'setDate';
 
             if (!keepsSource(node) && node.type !== 'appendRecord') {
+              const converted =
+                file.converted ||
+                ['convertEncoding', 'imageConvert', 'imageResize', 'stripMetadata'].includes(
+                  node.type,
+                );
+
+              currentFiles.set(to, {
+                ...file,
+                copied: file.copied || node.type === 'copy',
+                zipped: file.zipped || node.type === 'zip',
+                redated: file.redated || node.type === 'setDate',
+                converted,
+              });
               current = to;
-              isCopy = isCopy || node.type === 'copy';
-              isZipped = isZipped || node.type === 'zip';
-              isConverted =
-                isConverted ||
-                node.type === 'convertEncoding' ||
-                node.type === 'imageConvert' ||
-                node.type === 'imageResize' ||
-                node.type === 'stripMetadata';
             }
 
             node = nextNode(pipeline, node);
           } catch (error) {
-            const handler = nextNode(pipeline, active, ERROR_PORT);
-            const reachedLimit = error instanceof TemplateError && error.kind === 'limit';
+            loops.fail(active);
 
-            if (handler === undefined || reachedLimit) {
+            const handler = nextNode(pipeline, active, ERROR_PORT);
+            const reachedLimit =
+              error instanceof ExecutionLimitError ||
+              (error instanceof TemplateError && error.kind === 'limit');
+
+            if (handler === undefined || reachedLimit || (error as Error).message === CANCELLED) {
               throw error;
             }
 
@@ -217,9 +288,16 @@ export async function previewPipeline(
       } catch (error) {
         preview.error = explainFailure(error as Error);
         preview.failedNodeId = node?.id;
-        preview.reachedLimit = error instanceof TemplateError && error.kind === 'limit';
+        preview.reachedLimit =
+          error instanceof ExecutionLimitError ||
+          (error instanceof TemplateError && error.kind === 'limit');
       }
     });
+
+    if (budget.iterations > 0) {
+      preview.iterations = budget.iterations;
+      preview.changed = changed;
+    }
 
     preview.collided = files.collisions > collisionsBefore;
 

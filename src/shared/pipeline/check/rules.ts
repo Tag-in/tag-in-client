@@ -66,7 +66,9 @@ export const outputLoopCheck: PipelineCheck = {
     const watchKey = folderKey(watched.folder);
     const depth =
       typeof watched.trigger.options.depth === 'number' ? watched.trigger.options.depth : 0;
-    const others = pipeline.nodes.filter((node) => node.id !== watched.trigger.id);
+    const others = pipeline.nodes.filter(
+      (node) => node.id !== watched.trigger.id && node.type !== 'forEach',
+    );
 
     return others.flatMap((node) => {
       const looping = folderOptionsOf(node).filter((folder) => isWatched(watchKey, depth, folder));

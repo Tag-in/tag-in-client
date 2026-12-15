@@ -1,7 +1,9 @@
 import {
   connectionProblem,
+  isShown,
   NODE_TYPES,
   outputsOf,
+  OPTION_CHECKS,
   portsOf,
   reachedFrom,
   type Pipeline,
@@ -24,6 +26,8 @@ const DEFAULT_OPTIONS: Record<string, Record<string, unknown>> = {
   set: { name: '', operation: 'assign', value: '0' },
   stop: { status: 'success' },
   wait: { seconds: '0' },
+  forEach: { source: 'list', list: '[]', from: '0', to: '3', itemName: 'item', indexName: 'index' },
+  while: { condition: 'false' },
   notify: { message: '${name} 처리를 마쳤습니다' },
   convertEncoding: { encoding: 'auto' },
   imageConvert: { format: 'jpeg' },
@@ -221,7 +225,20 @@ export function setOption(pipeline: Pipeline, id: string, key: string, value: un
     delete options[key];
   }
 
-  const ports = portsOf({ ...node, options });
+  const updated = { ...node, options };
+
+  if (node.type === 'forEach' && key === 'source') {
+    for (const [name, field] of Object.entries(NODE_TYPES.forEach.options)) {
+      const hidden = !isShown(updated, field);
+      const valid = OPTION_CHECKS[field.input](options[name], field);
+
+      if (hidden && !valid) {
+        delete options[name];
+      }
+    }
+  }
+
+  const ports = portsOf(updated);
   const edges = pipeline.edges.filter(
     ({ from, fromPort }) => from !== id || ports.includes(fromPort),
   );

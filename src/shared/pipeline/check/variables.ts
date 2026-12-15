@@ -1,8 +1,9 @@
 import { expressionResult } from '../../template/index.ts';
 import type { StaticType } from '../../expression/index.ts';
+import { loopBodies, loopTypesAt } from '../loops.ts';
 import { declaredNames } from '../names.ts';
 import type { PipelineNode } from '../types.ts';
-import { scopeTypesOf } from '../variables.ts';
+import { scopeTypesOf, variableTypesOf } from '../variables.ts';
 import type { Finding, PipelineCheck } from './types.ts';
 
 function addProblem(declared: StaticType, given: StaticType): string | undefined {
@@ -44,10 +45,11 @@ function setFindings(
   node: PipelineNode,
   types: Record<string, StaticType>,
   names: Set<string>,
+  declaredTypes: Record<string, StaticType>,
 ): Finding[] {
   const name = String(node.options.name);
 
-  if (!Object.hasOwn(types, name)) {
+  if (!Object.hasOwn(declaredTypes, name)) {
     return [{ nodeId: node.id, message: `변수 '${name}'를 선언하지 않았습니다` }];
   }
 
@@ -77,6 +79,13 @@ export const variableCheck: PipelineCheck = {
     const names = declaredNames(pipeline.nodes);
     const sets = pipeline.nodes.filter((node) => node.type === 'set');
 
-    return sets.flatMap((node) => setFindings(node, types, names));
+    const bodies = loopBodies(pipeline);
+    const declaredTypes = variableTypesOf(pipeline.variables);
+
+    return sets.flatMap((node) => {
+      const scoped = { ...types, ...loopTypesAt(bodies, node.id) };
+
+      return setFindings(node, scoped, names, declaredTypes);
+    });
   },
 };

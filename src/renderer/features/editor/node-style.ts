@@ -19,6 +19,10 @@ import {
   SquareArrowOutUpRight,
   PencilLine,
   Replace,
+  Repeat,
+  Repeat1,
+  SkipForward,
+  CornerDownRight,
   Split,
   Waypoints,
   SquareTerminal,
@@ -57,6 +61,10 @@ export const NODE_ICONS: Record<string, LucideIcon> = {
   set: Variable,
   stop: Square,
   wait: Timer,
+  forEach: Repeat,
+  while: Repeat1,
+  break: CornerDownRight,
+  continue: SkipForward,
 };
 
 export const NODE_DESCRIPTIONS: Record<string, string> = {
@@ -86,4 +94,8 @@ export const NODE_DESCRIPTIONS: Record<string, string> = {
   set: '변수에 값을 넣거나 더하거나 초기값으로 되돌립니다',
   stop: '현재 파일의 실행을 성공 또는 실패로 끝냅니다',
   wait: '식으로 계산한 시간만큼 기다렸다가 계속합니다',
+  forEach: '목록, 폴더 또는 숫자 범위의 항목마다 본문을 실행합니다',
+  while: '조건이 참인 동안 본문을 반복합니다',
+  break: '가장 가까운 반복을 끝내고 완료 단계로 갑니다',
+  continue: '가장 가까운 반복의 다음 회차로 갑니다',
 };

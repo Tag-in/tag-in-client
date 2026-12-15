@@ -16,6 +16,8 @@ export interface FilePreview {
   error?: string;
   failedNodeId?: string;
   reachedLimit?: boolean;
+  iterations?: number;
+  changed?: boolean;
   collided?: boolean;
 }
 
@@ -33,6 +35,7 @@ export interface GateFinding {
 export interface GateResult {
   findings: GateFinding[];
   tested: number;
+  maxIterationsObserved?: number;
 }
 
 export type JsonTarget =
@@ -104,6 +107,7 @@ export interface QueuedJob {
   pipelineId: string;
   path: string;
   status: 'waiting' | 'running';
+  startedAt?: number;
 }
 
 export interface RunItem {

@@ -4,7 +4,8 @@ import {
   type CommandHost,
   type CommandOptions,
 } from '../actions/index.ts';
-import { ERROR_PORT } from '../../../shared/pipeline/index.ts';
+import { ERROR_PORT, isLoop, isLoopControl } from '../../../shared/pipeline/index.ts';
+import { createLoops, ExecutionLimitError, executionBudget } from '../loops/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
 import { describeFile, type RunLog } from '../run-log/index.ts';
 import { currentRuntime } from '../runtime/index.ts';
@@ -17,7 +18,7 @@ import {
   withScope,
   type RunScope,
 } from '../variables/index.ts';
-import type { Frame, RunContext } from './context.ts';
+import type { RunContext } from './context.ts';
 import { RunLimitError } from './run-limit-error.ts';
 import { executeStep } from './step.ts';
 import { refuseTrash } from './trash-step.ts';
@@ -129,7 +130,10 @@ export function runSteps(
   start: PipelineNode | undefined,
   startPath: string,
 ): Promise<RunResult> {
-  return withScope(context.scope, () => walkSteps(context, start, startPath));
+  const budget = executionBudget(context.pipeline);
+  const scope = { ...context.scope, measure: budget.measure };
+
+  return withScope(scope, () => walkSteps(context, start, startPath, budget));
 }
 
 function catchableTarget(
@@ -143,7 +147,12 @@ function catchableTarget(
     error.message === CANCELLED;
   const reachedLimit = error instanceof TemplateError && error.kind === 'limit';
 
-  if (isStopped || reachedLimit || error instanceof RunLimitError) {
+  if (
+    isStopped ||
+    reachedLimit ||
+    error instanceof RunLimitError ||
+    error instanceof ExecutionLimitError
+  ) {
     return undefined;
   }
 
@@ -154,9 +163,19 @@ async function walkSteps(
   context: RunContext,
   start: PipelineNode | undefined,
   startPath: string,
+  budget: ReturnType<typeof executionBudget>,
 ): Promise<RunResult> {
   const { pipeline, runId, log, control, scope } = context;
-  const stack: Frame[] = [{ node: start, path: startPath }];
+  const isStopped = () => control.signal?.aborted === true;
+  const loops = createLoops({
+    pipeline,
+    scope,
+    allowedDirs: context.allowedDirs,
+    budget,
+    isStopped,
+  });
+  let next = start;
+  let finished = false;
   let currentPath = startPath;
   let pending: TraceEvent | undefined;
 
@@ -167,17 +186,16 @@ async function walkSteps(
     }
   }
 
-  while (stack.length > 0) {
-    const frame = stack[stack.length - 1];
-    const { node } = frame;
+  while (!finished) {
+    finishTrace();
+
+    const cursor = loops.resume(next, currentPath);
+    const { node } = cursor;
+    currentPath = cursor.path;
 
     if (node === undefined) {
-      stack.pop();
-
-      continue;
+      break;
     }
-
-    finishTrace();
 
     const nodeId = node.id;
     pending = { runId, nodeId, type: node.type, from: currentPath };
@@ -193,6 +211,25 @@ async function walkSteps(
         throw new Error(CANCELLED);
       }
 
+      if (isLoop(node)) {
+        const iteration = await loops.advance(node, currentPath);
+
+        pending = { ...pending, port: iteration.port };
+        log.passStep(stepId, node.type);
+        next = iteration.node;
+        currentPath = iteration.path;
+
+        continue;
+      }
+
+      if (isLoopControl(node)) {
+        loops.jump(node);
+        log.passStep(stepId, node.type);
+        next = undefined;
+
+        continue;
+      }
+
       const outcome = await executeStep(context, node, currentPath, stepId);
 
       if (outcome.port !== undefined) {
@@ -200,9 +237,11 @@ async function walkSteps(
       }
 
       currentPath = outcome.path;
-      frame.node = outcome.next;
-      frame.path = outcome.path;
+      next = outcome.next;
+      finished = node.type === 'stop';
     } catch (error) {
+      loops.fail(node);
+
       const failure = explainFailure(error as Error);
       const reason = error instanceof TemplateError ? `노드 '${nodeId}': ${failure}` : failure;
       const handler = catchableTarget(context, node, error as Error);
@@ -214,8 +253,7 @@ async function walkSteps(
       if (handler !== undefined) {
         scope.variables.error = reason;
         scope.variables.errorNode = nodeId;
-        frame.node = handler;
-        frame.path = currentPath;
+        next = handler;
 
         continue;
       }
@@ -227,6 +265,16 @@ async function walkSteps(
   }
 
   finishTrace();
+
+  if (isStopped()) {
+    const nodeId = start?.id ?? '';
+    const stepId = log.startStep({ runId, nodeId, operation: 'stop', from: currentPath });
+
+    log.failStep(stepId, CANCELLED);
+    log.finishRun(runId, 'failed');
+
+    return { status: 'failed', error: CANCELLED };
+  }
 
   try {
     await control.variables?.save(pipeline, scope.variables);

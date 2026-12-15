@@ -1,5 +1,6 @@
 import type { QueuedJob, RunItem } from '../../../shared/ipc/index.ts';
 import { CancelButton } from './cancel-button.tsx';
+import { ElapsedTime } from './elapsed-time.tsx';
 import { splitPath } from './file-path.ts';
 import { CancelWaiting } from './queue-list.tsx';
 import { StatusBadge } from './status-badge.tsx';
@@ -55,10 +56,12 @@ export function QueuePanel({ queue, runs, nameOf, run }: Props) {
               </p>
               <p className="truncate text-xs text-muted-foreground">{detailOf(job)}</p>
             </div>
+            {job.startedAt !== undefined && <ElapsedTime startedAt={job.startedAt} />}
             <CancelButton
               key={job.status}
-              label={`${job.path} ${job.status === 'waiting' ? '대기 취소' : '실행 취소'}`}
+              label={`${job.path} ${job.status === 'waiting' ? '대기 취소' : '실행 정지'}`}
               onCancel={() => run(() => window.tagIn.cancelQueued(job.id))}
+              running={job.status === 'running'}
             />
           </li>
         ))}

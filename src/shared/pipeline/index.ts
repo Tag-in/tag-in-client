@@ -1,6 +1,8 @@
 export { runChecks } from './check/index.ts';
 export { WAIT_RANGE_MESSAGE } from './check/wait.ts';
 export type { CheckContext, CheckLevel, CheckResult } from './check/index.ts';
+export { loopBodies, loopBindings, loopTypesAt } from './loops.ts';
+export { isLoop, isLoopControl } from './node-types/index.ts';
 export { connectionProblem, reachedFrom } from './graph.ts';
 export {
   CASE_LIMIT,

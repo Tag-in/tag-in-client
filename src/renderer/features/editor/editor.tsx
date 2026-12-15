@@ -356,7 +356,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
         return;
       }
 
-      setGate({ name: sent.name, findings, tested: result.tested });
+      setGate({ ...result, name: sent.name, findings });
     });
   }
 

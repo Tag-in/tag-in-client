@@ -7,13 +7,15 @@ export interface GateMetrics {
   unchanged: number;
   collided: number;
   limited: number;
+  maxIterationsObserved: number;
   failuresByNode: Map<string, number>;
 }
 
 function isTrashed(file: FilePreview): boolean {
-  const last = file.steps.at(-1);
-
-  return file.error === undefined && last?.operation === 'trash';
+  return (
+    file.error === undefined &&
+    file.steps.some((step) => step.operation === 'trash' && step.failedNodeId === undefined)
+  );
 }
 
 function isUnchanged(file: FilePreview): boolean {
@@ -21,7 +23,7 @@ function isUnchanged(file: FilePreview): boolean {
     return false;
   }
 
-  return file.steps.every((step) => step.to === file.source);
+  return !(file.changed ?? file.steps.some((step) => step.to !== file.source));
 }
 
 export function measure(files: readonly FilePreview[]): GateMetrics {
@@ -32,10 +34,13 @@ export function measure(files: readonly FilePreview[]): GateMetrics {
     unchanged: 0,
     collided: 0,
     limited: 0,
+    maxIterationsObserved: 0,
     failuresByNode: new Map(),
   };
 
   for (const file of files) {
+    metrics.maxIterationsObserved = Math.max(metrics.maxIterationsObserved, file.iterations ?? 0);
+
     if (file.error !== undefined) {
       metrics.failed += 1;
 
