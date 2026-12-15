@@ -2,7 +2,8 @@ import { parseEdge } from './edge.ts';
 import { checkGraph } from './graph.ts';
 import { collectNodes } from './node.ts';
 import { undeclaredName } from './names.ts';
-import { isText } from './node-types.ts';
+import { isText } from './node-types/index.ts';
+import { settingsProblem } from './settings.ts';
 import type { Pipeline } from './types.ts';
 import { ensure, fields } from './validation.ts';
 
@@ -11,7 +12,11 @@ export function parsePipeline(value: unknown): Pipeline {
 
   ensure(version === 1, `지원하지 않는 schemaVersion: ${version}`);
 
-  const pipeline = fields(value, ['schemaVersion', 'id', 'name', 'nodes', 'edges'], '파이프라인');
+  const pipeline = fields(
+    value,
+    ['schemaVersion', 'id', 'name', 'nodes', 'edges', 'settings', 'variables'],
+    '파이프라인',
+  );
 
   ensure(isText(pipeline.id), '파이프라인: id가 없습니다');
   ensure(isText(pipeline.name), '파이프라인 이름을 입력해 주세요');
@@ -19,6 +24,20 @@ export function parsePipeline(value: unknown): Pipeline {
   const hasLists = Array.isArray(pipeline.nodes) && Array.isArray(pipeline.edges);
 
   ensure(hasLists, 'nodes와 edges는 배열이어야 합니다');
+
+  if (pipeline.settings !== undefined) {
+    const problem = settingsProblem(pipeline.settings);
+
+    ensure(problem === undefined, `${problem}`);
+  }
+
+  if (pipeline.variables !== undefined) {
+    const { variables } = pipeline;
+    const isObject =
+      typeof variables === 'object' && variables !== null && !Array.isArray(variables);
+
+    ensure(isObject, 'variables는 객체여야 합니다');
+  }
 
   const nodes = collectNodes(pipeline.nodes as unknown[]);
   const edges = (pipeline.edges as unknown[]).map(parseEdge);

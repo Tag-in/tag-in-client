@@ -20,6 +20,7 @@ import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeli
 import { describeFile, type RunLog } from '../run-log/index.ts';
 import { currentRuntime } from '../runtime/index.ts';
 import { explainFailure, type Trash } from '../safe-fs/index.ts';
+import { TemplateError } from '../template/index.ts';
 import { executeNode } from './action.ts';
 import { runCommandStep } from './command-step.ts';
 import { runDateStep } from './date-step.ts';
@@ -28,7 +29,7 @@ import { runNotifyStep } from './notify-step.ts';
 import { runRecordStep } from './record-step.ts';
 import { RunLimitError } from './run-limit-error.ts';
 import { refuseTrash, runTrashStep } from './trash-step.ts';
-import type { RunControl, RunResult } from './types.ts';
+import type { RunControl, RunResult, TraceEvent } from './types.ts';
 
 const RUN_WINDOW_MS = 10 * 60 * 1000;
 
@@ -142,8 +143,20 @@ export async function runSteps(
 ): Promise<RunResult> {
   let node = start;
   let currentPath = startPath;
+  let pending: TraceEvent | undefined;
+
+  function finishTrace(): void {
+    if (pending !== undefined) {
+      control.onTrace?.({ ...pending, to: currentPath });
+      pending = undefined;
+    }
+  }
 
   while (node) {
+    finishTrace();
+
+    const nodeId = node.id;
+    pending = { runId, nodeId, type: node.type, from: currentPath };
     const stepId = log.startStep({
       runId,
       nodeId: node.id,
@@ -166,6 +179,7 @@ export async function runSteps(
         );
 
         log.passStep(stepId, operation);
+        pending = { ...pending, port };
 
         if (values !== undefined) {
           log.saveExtracted(stepId, values);
@@ -255,8 +269,11 @@ export async function runSteps(
       currentPath = keepsSource(node) ? from : to;
       node = nextNode(pipeline, node);
     } catch (error) {
-      const reason = explainFailure(error as Error);
+      const failure = explainFailure(error as Error);
+      const reason = error instanceof TemplateError ? `노드 '${nodeId}': ${failure}` : failure;
 
+      control.onTrace?.({ ...pending, error: reason } as TraceEvent);
+      pending = undefined;
       log.failStep(stepId, reason);
       log.finishRun(runId, 'failed');
 
@@ -264,6 +281,7 @@ export async function runSteps(
     }
   }
 
+  finishTrace();
   log.finishRun(runId, 'succeeded');
 
   return { status: 'succeeded' };

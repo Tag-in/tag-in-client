@@ -1,5 +1,6 @@
 import { dirname, extname, join } from 'node:path';
 import { moveFile, numberedPath, type Candidate, type OnPlace } from '../safe-fs/index.ts';
+import { usesCounter } from '../../../shared/template/index.ts';
 import { fileValues, render } from '../template/index.ts';
 import { cleanName } from './clean-name.ts';
 import type { ActionResult } from './types.ts';
@@ -24,13 +25,13 @@ export async function planRename(
   const extension = extname(source);
 
   function pathFor(counter: number): string {
-    const rendered = render(template, { ...values, counter: String(counter) });
+    const rendered = render(template, { ...values, counter: String(counter) }, '새 이름');
     const stem = withoutExtension(rendered, extension);
 
     return join(directory, cleanName(stem, extension));
   }
 
-  if (template.includes('${counter}')) {
+  if (usesCounter(template)) {
     return (number) => pathFor(number + 1);
   }
 

@@ -13,7 +13,7 @@ export async function planTransfer(
   const values = { ...(await fileValues(source, statPath)), counter: '' };
 
   const segments = subfolder.split(/[\\/]/).filter((segment) => segment !== '.');
-  const rendered = segments.map((segment) => render(segment, values));
+  const rendered = segments.map((segment) => render(segment, values, '하위 폴더'));
   const names = rendered.filter((name) => name !== '');
   const cleanedNames = names.map((name) => cleanName(name, ''));
 

@@ -1,4 +1,4 @@
-import { folderTrigger, NODE_TYPES, outputsOf } from '../node-types.ts';
+import { folderTrigger, NODE_TYPES, outputsOf } from '../node-types/index.ts';
 import { nextNode } from '../traverse.ts';
 import type { Pipeline, PipelineNode } from '../types.ts';
 import type { Finding, PipelineCheck } from './types.ts';

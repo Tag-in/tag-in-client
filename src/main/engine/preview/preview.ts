@@ -12,6 +12,7 @@ import { keepsSource, watchScope } from '../../../shared/pipeline/index.ts';
 import { assertAllowed } from '../path-check/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
 import { explainFailure } from '../safe-fs/index.ts';
+import { TemplateError } from '../template/index.ts';
 import { previewCommand, previewNode } from './step.ts';
 import type { FilePreview, PreviewStep } from './types.ts';
 import { VirtualFiles } from './virtual-files.ts';
@@ -154,6 +155,7 @@ export async function previewPipeline(
     } catch (error) {
       preview.error = explainFailure(error as Error);
       preview.failedNodeId = node?.id;
+      preview.reachedLimit = error instanceof TemplateError && error.kind === 'limit';
     }
 
     preview.collided = files.collisions > collisionsBefore;

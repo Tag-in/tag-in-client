@@ -9,5 +9,5 @@ export async function runNotifyStep(
 ): Promise<void> {
   const values = await fileValues(path);
 
-  notify?.(title, render(message, { ...values, counter: '' }));
+  notify?.(title, render(message, { ...values, counter: '' }, '문구'));
 }

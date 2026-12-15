@@ -5,8 +5,19 @@ export interface Effects {
   reveal?: (path: string) => void;
 }
 
+export interface TraceEvent {
+  runId: number;
+  nodeId: string;
+  type: string;
+  from: string;
+  to?: string;
+  port?: string;
+  error?: string;
+}
+
 export interface RunControl extends Effects {
   signal?: AbortSignal;
+  onTrace?: (event: TraceEvent) => void;
   onStart?: (runId: number) => void;
 }
 

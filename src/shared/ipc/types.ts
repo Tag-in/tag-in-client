@@ -13,6 +13,7 @@ export interface FilePreview {
   steps: PreviewStep[];
   error?: string;
   failedNodeId?: string;
+  reachedLimit?: boolean;
   collided?: boolean;
 }
 

@@ -6,6 +6,7 @@ export interface GateMetrics {
   trashed: number;
   unchanged: number;
   collided: number;
+  limited: number;
   failuresByNode: Map<string, number>;
 }
 
@@ -30,6 +31,7 @@ export function measure(files: readonly FilePreview[]): GateMetrics {
     trashed: 0,
     unchanged: 0,
     collided: 0,
+    limited: 0,
     failuresByNode: new Map(),
   };
 
@@ -50,6 +52,10 @@ export function measure(files: readonly FilePreview[]): GateMetrics {
 
     if (isUnchanged(file)) {
       metrics.unchanged += 1;
+    }
+
+    if (file.reachedLimit === true) {
+      metrics.limited += 1;
     }
 
     if (file.collided === true) {

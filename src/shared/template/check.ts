@@ -1,3 +1,4 @@
+import { parseTemplate, variableNames } from '../expression/index.ts';
 import type { Variable } from './types.ts';
 
 const VARIABLES: readonly Variable[] = [
@@ -26,9 +27,25 @@ export function isTemplate(value: unknown): boolean {
     return false;
   }
 
-  const rest = value.replace(PLACEHOLDER, '');
+  try {
+    parseTemplate(value);
+  } catch {
+    return false;
+  }
 
-  return !rest.includes('${');
+  return true;
+}
+
+export function usesCounter(value: string): boolean {
+  try {
+    const parts = parseTemplate(value);
+
+    return parts.some((part) => {
+      return part.kind === 'expression' && variableNames(part.expression).includes('counter');
+    });
+  } catch {
+    return value.includes('${counter}');
+  }
 }
 
 export function placeholderNames(value: string): string[] {

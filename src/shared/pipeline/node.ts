@@ -1,4 +1,4 @@
-import { isText, NODE_TYPES, OPTION_CHECKS } from './node-types.ts';
+import { isText, NODE_TYPES, OPTION_CHECKS } from './node-types/index.ts';
 import type { NodeType, PipelineNode } from './types.ts';
 import { ensure, fields } from './validation.ts';
 

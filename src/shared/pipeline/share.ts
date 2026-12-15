@@ -1,4 +1,4 @@
-import { NODE_TYPES } from './node-types.ts';
+import { NODE_TYPES } from './node-types/index.ts';
 import { parsePipeline } from './parse.ts';
 import type { Pipeline, PipelineNode } from './types.ts';
 
