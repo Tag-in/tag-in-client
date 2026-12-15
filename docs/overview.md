@@ -58,6 +58,7 @@ v1.0의 목표는 **작동하는 프로그램 하나**를 완성하는 것이다
 | [파이프라인 편집과 실행](spec/pipeline.md) | PL-1 ~ PL-7 |
 | [명령 노드](spec/command-node.md) | EX-1 ~ EX-8 |
 | [파일 안전](spec/file-safety.md) | SC-1 ~ SC-7, SC-11 |
+| [저장 전 사전 방어](spec/pre-save-check.md) | PC-1 ~ PC-6 |
 | [앱 기반](spec/app-shell.md) | SC-8 ~ SC-10, 비기능 요구사항, 화면 |
 
 화면을 만들 때는 [디자인 안내](design.md)를 함께 본다.
@@ -71,12 +72,13 @@ v1.0의 목표는 **작동하는 프로그램 하나**를 완성하는 것이다
 | 3 | 노드 편집기와 조건·액션 연결, 휴지통·ZIP | pipeline, condition-node, action-node | 완료 |
 | 4 | 명령 노드 | command-node | 완료 |
 | 5 | 트레이, 설치 파일, Windows·macOS 실기 테스트 | app-shell | 완료 (Windows 실기 점검은 남음) |
+| 6 | 변수·식, 반복·함수, 새 노드, 디버거 | pipeline, condition-node, action-node | 계획 |
 
 Electron 보안 설정(SC-8 ~ SC-10)은 창을 처음 만들 때부터 적용했다. 나중에 켜면 렌더러 코드를 고쳐야 하기 때문이다.
 
 자동 테스트는 1단계부터 Windows와 macOS에서 모두 실행한다. 한 OS에서만 통과한 기능은 완료로 보지 않는다. → [앱 기반](spec/app-shell.md)
 
-1단계의 기능 분할과 결정은 [1단계 계획](plan/stage-1.md)에 있다. 2단계는 [2단계 계획](plan/stage-2.md), 3단계는 [3단계 계획](plan/stage-3.md), 4단계는 [4단계 계획](plan/stage-4.md), 5단계는 [5단계 계획](plan/stage-5.md)에 있다. 화면의 문제와 빠진 기능은 [UI 개선 계획](plan/ui-improvements.md)에 정리했다. 대시보드와 화면 전면 개편은 [GUI 완성 계획](plan/gui-complete.md)에 있다. 설치 파일 점검 결과는 [5단계 실기 점검표](plan/stage-5-checklist.md)에 있다.
+1단계의 기능 분할과 결정은 [1단계 계획](plan/stage-1.md)에 있다. 2단계는 [2단계 계획](plan/stage-2.md), 3단계는 [3단계 계획](plan/stage-3.md), 4단계는 [4단계 계획](plan/stage-4.md), 5단계는 [5단계 계획](plan/stage-5.md), 6단계는 [6단계 계획](plan/stage-6.md)에 있다. 화면의 문제와 빠진 기능은 [UI 개선 계획](plan/ui-improvements.md)에 정리했다. 대시보드와 화면 전면 개편은 [GUI 완성 계획](plan/gui-complete.md)에 있다. 설치 파일 점검 결과는 [5단계 실기 점검표](plan/stage-5-checklist.md)에 있다.
 
 ### 1.0.0 이후 남은 것
 
