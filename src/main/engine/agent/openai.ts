@@ -50,6 +50,12 @@ function parseArguments(text: string): unknown {
   }
 }
 
+function withTimeout(signal: AbortSignal | undefined): AbortSignal {
+  const timeout = AbortSignal.timeout(TIMEOUT_MS);
+
+  return signal === undefined ? timeout : AbortSignal.any([timeout, signal]);
+}
+
 export function headersFor(key: string | undefined): Record<string, string> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
 
@@ -73,7 +79,11 @@ export function openAiConversation(options: OpenAiOptions): Conversation {
   const fetcher = options.fetcher ?? fetch;
   const history: WireMessage[] = [{ role: 'system', content: options.system }];
 
-  async function request(model: string, tools: readonly ToolSpec[]): Promise<WireResponse> {
+  async function request(
+    model: string,
+    tools: readonly ToolSpec[],
+    signal?: AbortSignal,
+  ): Promise<WireResponse> {
     const wireTools = tools.map((tool) => ({
       type: 'function',
       function: { name: tool.name, description: tool.description, parameters: tool.schema },
@@ -83,7 +93,7 @@ export function openAiConversation(options: OpenAiOptions): Conversation {
       method: 'POST',
       headers: headersFor(options.key),
       body,
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: withTimeout(signal),
     });
 
     if (!response.ok) {
@@ -93,13 +103,16 @@ export function openAiConversation(options: OpenAiOptions): Conversation {
     return (await response.json()) as WireResponse;
   }
 
-  async function requestAny(tools: readonly ToolSpec[]): Promise<WireResponse> {
+  async function requestAny(
+    tools: readonly ToolSpec[],
+    signal?: AbortSignal,
+  ): Promise<WireResponse> {
     const models = await options.models();
     let lastError: unknown = new Error('쓸 수 있는 모델이 없습니다');
 
     for (const model of models) {
       try {
-        return await request(model, tools);
+        return await request(model, tools, signal);
       } catch (error) {
         lastError = error;
 
@@ -117,8 +130,8 @@ export function openAiConversation(options: OpenAiOptions): Conversation {
       history.push({ role: 'user', content: text });
     },
 
-    async step(tools): Promise<ModelStep> {
-      const data = await requestAny(tools);
+    async step(tools, signal): Promise<ModelStep> {
+      const data = await requestAny(tools, signal);
       const message = data.choices?.[0]?.message;
 
       if (message === undefined) {

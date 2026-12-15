@@ -171,3 +171,71 @@ test('OpenAI 호환 연결은 키 오류를 다른 모델로 넘기지 않고 �
   await assert.rejects(conversation.step([]), /401.*invalid key/);
   assert.equal(count, 1);
 });
+
+test('중지하면 실행 중인 도구는 마치고 나머지 도구와 다음 단계는 하지 않는다', async () => {
+  const controller = new AbortController();
+  const ran: string[] = [];
+  const stopper = defineTool({
+    name: 'stopper',
+    label: '중지 누르기',
+    description: '실행 중에 중지를 누른다',
+    input: z.object({}),
+    run: async () => {
+      ran.push('stopper');
+      controller.abort();
+
+      return '완료';
+    },
+  });
+  const { conversation, results } = scripted([
+    {
+      text: '',
+      calls: [
+        { id: 'first', name: 'stopper', input: {} },
+        { id: 'second', name: 'add', input: { left: 1, right: 1 } },
+      ],
+    },
+  ]);
+  const entries: AgentEntry[] = [];
+
+  await runTurn({
+    conversation,
+    tools: [stopper, ADD],
+    text: '해 줘',
+    onEntry: (entry) => entries.push(entry),
+    signal: controller.signal,
+  });
+
+  assert.deepEqual(ran, ['stopper']);
+  assert.deepEqual(results[0][1], {
+    id: 'second',
+    content: '사용자가 중지해 실행하지 않았습니다',
+    isError: true,
+  });
+  assert.deepEqual(entries.at(-1), { kind: 'notice', text: '사용자가 중지했습니다.' });
+});
+
+test('AI 응답을 기다리는 중에 중지하면 오류가 아니라 중지로 알린다', async () => {
+  const controller = new AbortController();
+  const conversation: Conversation = {
+    addUser: () => undefined,
+    step: async (_tools, signal) => {
+      controller.abort();
+      signal?.throwIfAborted();
+
+      return { text: '', calls: [] };
+    },
+    addResults: () => undefined,
+  };
+  const entries: AgentEntry[] = [];
+
+  await runTurn({
+    conversation,
+    tools: [],
+    text: '안녕',
+    onEntry: (entry) => entries.push(entry),
+    signal: controller.signal,
+  });
+
+  assert.deepEqual(entries, [{ kind: 'notice', text: '사용자가 중지했습니다.' }]);
+});

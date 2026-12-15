@@ -8,11 +8,16 @@ export interface TurnOptions {
   text: string;
   onEntry: (entry: AgentEntry) => void;
   maxSteps?: number;
+  signal?: AbortSignal;
 }
 
 const DEFAULT_MAX_STEPS = 15;
 
 const RESULT_LIMIT = 20_000;
+
+const STOPPED = '사용자가 중지했습니다.';
+
+const SKIPPED = '사용자가 중지해 실행하지 않았습니다';
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -47,10 +52,33 @@ export async function runTurn(options: TurnOptions): Promise<void> {
   const specs = tools.map(toSpec);
   const maxSteps = options.maxSteps ?? DEFAULT_MAX_STEPS;
 
+  const { signal } = options;
+  const isStopped = () => signal?.aborted === true;
+
   conversation.addUser(options.text);
 
   for (let step = 0; step < maxSteps; step += 1) {
-    const { text, calls } = await conversation.step(specs);
+    if (isStopped()) {
+      onEntry({ kind: 'notice', text: STOPPED });
+
+      return;
+    }
+
+    let reply;
+
+    try {
+      reply = await conversation.step(specs, signal);
+    } catch (error) {
+      if (isStopped()) {
+        onEntry({ kind: 'notice', text: STOPPED });
+
+        return;
+      }
+
+      throw error;
+    }
+
+    const { text, calls } = reply;
 
     if (text.trim() !== '') {
       onEntry({ kind: 'assistant', text: text.trim() });
@@ -63,6 +91,12 @@ export async function runTurn(options: TurnOptions): Promise<void> {
     const results: ToolResult[] = [];
 
     for (const call of calls) {
+      if (isStopped()) {
+        results.push({ id: call.id, content: SKIPPED, isError: true });
+
+        continue;
+      }
+
       const tool = tools.find((candidate) => candidate.name === call.name);
       const label = tool?.label ?? call.name;
 

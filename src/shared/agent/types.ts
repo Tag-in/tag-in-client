@@ -24,10 +24,11 @@ export interface AgentSettingsChange {
 export type ToolStatus = 'running' | 'done' | 'error';
 
 export type AgentEntry =
-  | { kind: 'user'; text: string }
+  | { kind: 'user'; text: string; pipeline?: string }
   | { kind: 'assistant'; text: string }
   | { kind: 'tool'; id: string; label: string; status: ToolStatus }
-  | { kind: 'error'; text: string };
+  | { kind: 'error'; text: string }
+  | { kind: 'notice'; text: string };
 
 export interface AgentState {
   version: number;

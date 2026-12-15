@@ -233,7 +233,8 @@ export interface TagInApi {
   setLoginItem(enabled: boolean): Promise<LoginItem>;
   agentState(): Promise<AgentState>;
   onAgentState(listener: (state: AgentState) => void): void;
-  sendToAgent(text: string): Promise<void>;
+  sendToAgent(text: string, pipelineId?: string): Promise<void>;
+  stopAgent(): Promise<void>;
   resetAgent(): Promise<void>;
   configureAgent(change: AgentSettingsChange): Promise<void>;
   agentModels(): Promise<string[]>;

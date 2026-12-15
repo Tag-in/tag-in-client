@@ -16,6 +16,7 @@ import {
   AGENT_RESET_CHANNEL,
   AGENT_SEND_CHANNEL,
   AGENT_STATE_CHANNEL,
+  AGENT_STOP_CHANNEL,
 } from '../../shared/ipc/index.ts';
 import {
   listModels,
@@ -45,6 +46,8 @@ const CHANGE = z.strictObject({
 });
 
 const MESSAGE = z.string().trim().min(1).max(4000);
+
+const ID = z.string().min(1).max(100);
 
 type Stored = z.infer<typeof STORED>;
 
@@ -109,12 +112,25 @@ async function storedForKey(key: string, model: string | undefined): Promise<Sto
   return { provider: provider.id, model: model ?? provider.defaultModel, key: encrypt(key) };
 }
 
-export async function registerAgent(dataDir: string, tools: readonly AgentTool[]): Promise<void> {
+export type PipelineNameOf = (id: string) => Promise<string | undefined>;
+
+function withPipeline(text: string, id: string, name: string): string {
+  const context = `[작업할 파이프라인: "${name}" (id: ${id})] 이 요청은 이 파이프라인에 대한 것입니다. 고치기 전에 read_pipeline으로 먼저 읽으세요.`;
+
+  return `${context}\n\n${text}`;
+}
+
+export async function registerAgent(
+  dataDir: string,
+  tools: readonly AgentTool[],
+  pipelineNameOf: PipelineNameOf,
+): Promise<void> {
   const file = join(dataDir, FILE_NAME);
   let stored = (await readStored(file)) ?? DEFAULT_STORED;
   let entries: AgentEntry[] = [];
   let conversation: Conversation | undefined;
   let isBusy = false;
+  let stopper: AbortController | undefined;
   let version = 0;
 
   function state(): AgentState {
@@ -209,26 +225,60 @@ export async function registerAgent(dataDir: string, tools: readonly AgentTool[]
     broadcast();
   });
 
-  handle(ipcMain, AGENT_SEND_CHANNEL, z.tuple([MESSAGE]), async (text) => {
-    assertIdle();
-
-    isBusy = true;
-    add({ kind: 'user', text });
-
-    try {
-      conversation ??= openConversation(connection(), {
-        system: SYSTEM_PROMPT,
-        relayUrl: RELAY_URL,
-      });
-
-      await runTurn({ conversation, tools, text, onEntry: add });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-
-      add({ kind: 'error', text: message });
-    } finally {
-      isBusy = false;
-      broadcast();
-    }
+  handle(ipcMain, AGENT_STOP_CHANNEL, z.tuple([]), () => {
+    stopper?.abort();
   });
+
+  async function promptFor(text: string, pipelineId: string | undefined) {
+    if (pipelineId === undefined) {
+      return { prompt: text, pipeline: undefined };
+    }
+
+    const name = await pipelineNameOf(pipelineId);
+
+    if (name === undefined) {
+      throw new Error('고른 파이프라인이 없습니다. 다시 골라 주세요.');
+    }
+
+    return { prompt: withPipeline(text, pipelineId, name), pipeline: name };
+  }
+
+  handle(
+    ipcMain,
+    AGENT_SEND_CHANNEL,
+    z.tuple([MESSAGE, ID.or(z.undefined())]),
+    async (text, pipelineId) => {
+      assertIdle();
+
+      const { prompt, pipeline } = await promptFor(text, pipelineId);
+      const controller = new AbortController();
+
+      isBusy = true;
+      stopper = controller;
+      add({ kind: 'user', text, ...(pipeline !== undefined && { pipeline }) });
+
+      try {
+        conversation ??= openConversation(connection(), {
+          system: SYSTEM_PROMPT,
+          relayUrl: RELAY_URL,
+        });
+
+        await runTurn({
+          conversation,
+          tools,
+          text: prompt,
+          onEntry: add,
+          signal: controller.signal,
+        });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+
+        add({ kind: 'error', text: message });
+      } finally {
+        isBusy = false;
+        stopper = undefined;
+        broadcast();
+      }
+    },
+  );
 }

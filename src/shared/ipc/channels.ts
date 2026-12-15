@@ -88,3 +88,5 @@ export const AGENT_RESET_CHANNEL = 'agent:reset';
 export const AGENT_CONFIGURE_CHANNEL = 'agent:configure';
 
 export const AGENT_MODELS_CHANNEL = 'agent:models';
+
+export const AGENT_STOP_CHANNEL = 'agent:stop';

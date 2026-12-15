@@ -6,6 +6,7 @@ import {
   AGENT_RESET_CHANNEL,
   AGENT_SEND_CHANNEL,
   AGENT_STATE_CHANNEL,
+  AGENT_STOP_CHANNEL,
   APP_INFO_CHANNEL,
   DATA_FOLDER_OPEN_CHANNEL,
   FOLDER_ADD_CHANNEL,
@@ -101,7 +102,8 @@ const api: TagInApi = {
   onAgentState: (listener) => {
     ipcRenderer.on(AGENT_CHANGED_CHANNEL, (_, state) => listener(state));
   },
-  sendToAgent: (text) => ipcRenderer.invoke(AGENT_SEND_CHANNEL, text),
+  sendToAgent: (text, pipelineId) => ipcRenderer.invoke(AGENT_SEND_CHANNEL, text, pipelineId),
+  stopAgent: () => ipcRenderer.invoke(AGENT_STOP_CHANNEL),
   resetAgent: () => ipcRenderer.invoke(AGENT_RESET_CHANNEL),
   configureAgent: (change) => ipcRenderer.invoke(AGENT_CONFIGURE_CHANNEL, change),
   agentModels: () => ipcRenderer.invoke(AGENT_MODELS_CHANNEL),

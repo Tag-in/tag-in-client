@@ -35,7 +35,10 @@ export function anthropicConversation(options: AnthropicOptions): Conversation {
   const messages: Anthropic.Beta.BetaMessageParam[] = [];
   const hasFallback = FALLBACK_MODELS.has(options.model);
 
-  async function create(tools: readonly ToolSpec[]): Promise<Anthropic.Beta.BetaMessage> {
+  async function create(
+    tools: readonly ToolSpec[],
+    signal?: AbortSignal,
+  ): Promise<Anthropic.Beta.BetaMessage> {
     const wireTools = tools.map((tool) => ({
       name: tool.name,
       description: tool.description,
@@ -50,14 +53,13 @@ export function anthropicConversation(options: AnthropicOptions): Conversation {
     };
 
     if (!hasFallback) {
-      return client.beta.messages.create(request);
+      return client.beta.messages.create(request, { signal });
     }
 
-    return client.beta.messages.create({
-      ...request,
-      betas: [FALLBACK_BETA],
-      fallbacks: 'default',
-    });
+    return client.beta.messages.create(
+      { ...request, betas: [FALLBACK_BETA], fallbacks: 'default' },
+      { signal },
+    );
   }
 
   return {
@@ -65,8 +67,8 @@ export function anthropicConversation(options: AnthropicOptions): Conversation {
       messages.push({ role: 'user', content: text });
     },
 
-    async step(tools): Promise<ModelStep> {
-      const response = await create(tools);
+    async step(tools, signal): Promise<ModelStep> {
+      const response = await create(tools, signal);
 
       messages.push({ role: 'assistant', content: response.content });
 

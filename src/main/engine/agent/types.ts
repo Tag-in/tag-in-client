@@ -34,7 +34,7 @@ export interface ModelStep {
 
 export interface Conversation {
   addUser(text: string): void;
-  step(tools: readonly ToolSpec[]): Promise<ModelStep>;
+  step(tools: readonly ToolSpec[], signal?: AbortSignal): Promise<ModelStep>;
   addResults(results: readonly ToolResult[]): void;
 }
 

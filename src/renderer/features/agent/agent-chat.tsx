@@ -6,7 +6,9 @@ import {
   CircleAlert,
   Loader2,
   Sparkles,
+  Square,
   TriangleAlert,
+  Workflow,
   Wrench,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -23,6 +25,8 @@ import { Kbd } from '@/components/ui/kbd';
 import { errorMessage } from '@/lib/error';
 import { cn } from '@/lib/utils';
 import type { AgentEntry, AgentState, ToolStatus } from '../../../shared/agent/index.ts';
+import { useSnapshot } from '../../store.ts';
+import { PipelinePicker } from './pipeline-picker.tsx';
 
 const SUGGESTIONS = [
   '다운로드 폴더를 파일 종류별로 정리하는 파이프라인 만들어 줘',
@@ -49,6 +53,10 @@ const STATUS_CLASS: Record<ToolStatus, string> = {
 interface Props {
   state: AgentState;
   onOpenSettings: () => void;
+}
+
+function withoutBold(text: string): string {
+  return text.replaceAll('**', '');
 }
 
 function toBlocks(entries: readonly AgentEntry[]): Block[] {
@@ -129,6 +137,10 @@ function ToolGroup({ tools, isLatest }: { tools: ToolEntry[]; isLatest: boolean 
 export function AgentChat({ state, onOpenSettings }: Props) {
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string>();
+  const [pipelineId, setPipelineId] = useState<string>();
+  const [isStopping, setStopping] = useState(false);
+  const pipelines = useSnapshot()?.pipelines ?? [];
+  const hasPipeline = pipelines.some((pipeline) => pipeline.id === pipelineId);
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const { entries, busy } = state;
@@ -146,6 +158,17 @@ export function AgentChat({ state, onOpenSettings }: Props) {
     inputRef.current?.focus();
   }, []);
 
+  useEffect(() => {
+    if (!busy) {
+      setStopping(false);
+    }
+  }, [busy]);
+
+  function stop(): void {
+    setStopping(true);
+    window.tagIn.stopAgent().catch((reason: unknown) => setError(errorMessage(reason)));
+  }
+
   function send(text: string): void {
     const trimmed = text.trim();
 
@@ -155,7 +178,9 @@ export function AgentChat({ state, onOpenSettings }: Props) {
 
     setDraft('');
     setError(undefined);
-    window.tagIn.sendToAgent(trimmed).catch((reason: unknown) => setError(errorMessage(reason)));
+    window.tagIn
+      .sendToAgent(trimmed, hasPipeline ? pipelineId : undefined)
+      .catch((reason: unknown) => setError(errorMessage(reason)));
   }
 
   function handleKey(event: KeyboardEvent<HTMLTextAreaElement>): void {
@@ -176,10 +201,23 @@ export function AgentChat({ state, onOpenSettings }: Props) {
 
     if (block.kind === 'user') {
       return (
-        <p
-          className="ml-8 self-end rounded-2xl rounded-br-sm bg-muted px-3 py-2 whitespace-pre-wrap"
-          key={index}
-        >
+        <div className="ml-8 flex flex-col items-end gap-1 self-end" key={index}>
+          {block.pipeline !== undefined && (
+            <span className="flex max-w-full items-center gap-1 text-xs text-muted-foreground">
+              <Workflow aria-hidden className="size-3 shrink-0" />
+              <span className="truncate">{block.pipeline}</span>
+            </span>
+          )}
+          <p className="rounded-2xl rounded-br-sm bg-muted px-3 py-2 whitespace-pre-wrap">
+            {block.text}
+          </p>
+        </div>
+      );
+    }
+
+    if (block.kind === 'notice') {
+      return (
+        <p className="self-center text-xs text-muted-foreground" key={index} role="status">
           {block.text}
         </p>
       );
@@ -191,7 +229,9 @@ export function AgentChat({ state, onOpenSettings }: Props) {
           <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-card">
             <Sparkles aria-hidden className="size-3.5" />
           </span>
-          <p className="min-w-0 pt-0.5 break-words whitespace-pre-wrap">{block.text}</p>
+          <p className="min-w-0 pt-0.5 break-words whitespace-pre-wrap">
+            {withoutBold(block.text)}
+          </p>
         </div>
       );
     }
@@ -294,18 +334,45 @@ export function AgentChat({ state, onOpenSettings }: Props) {
           value={draft}
         />
         <div className="flex items-center gap-2">
-          <span className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Kbd>Enter</Kbd> 보내기 · <Kbd>Shift</Kbd>+<Kbd>Enter</Kbd> 줄바꿈
-          </span>
-          <Button
-            aria-label="보내기"
-            className="ml-auto rounded-full"
-            disabled={busy || draft.trim() === ''}
-            size="icon-sm"
-            type="submit"
+          <PipelinePicker
+            onSelect={setPipelineId}
+            pipelines={pipelines}
+            selectedId={hasPipeline ? pipelineId : undefined}
+          />
+          <span
+            className="ml-auto flex shrink-0 items-center gap-1 text-xs text-muted-foreground"
+            title="Shift+Enter로 줄을 바꿉니다"
           >
-            <ArrowUp aria-hidden />
-          </Button>
+            <Kbd>Enter</Kbd> 보내기
+          </span>
+          {busy ? (
+            <Button
+              aria-label={isStopping ? '정지하는 중' : '정지'}
+              className="rounded-full"
+              disabled={isStopping}
+              onClick={stop}
+              size="icon-sm"
+              title="정지"
+              type="button"
+              variant="outline"
+            >
+              {isStopping ? (
+                <Loader2 aria-hidden className="motion-safe:animate-spin" />
+              ) : (
+                <Square aria-hidden className="size-3 fill-current" />
+              )}
+            </Button>
+          ) : (
+            <Button
+              aria-label="보내기"
+              className="rounded-full"
+              disabled={draft.trim() === ''}
+              size="icon-sm"
+              type="submit"
+            >
+              <ArrowUp aria-hidden />
+            </Button>
+          )}
         </div>
       </form>
     </div>

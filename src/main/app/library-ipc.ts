@@ -499,7 +499,11 @@ export async function registerLibrary(): Promise<Registered> {
     changePreferences,
   });
 
-  await registerAgent(dataDir, tools);
+  await registerAgent(dataDir, tools, async (id) => {
+    const { pipelines } = await library.snapshot();
+
+    return pipelines.find((pipeline) => pipeline.id === id)?.name;
+  });
 
   return { monitoring, library };
 }
