@@ -8,6 +8,12 @@ import { previewCommand, previewNode } from './step.ts';
 import type { FilePreview, PreviewStep } from './types.ts';
 import { VirtualFiles } from './virtual-files.ts';
 
+const DATE_VARIABLE = /\$\{(date|year|month)\}/;
+
+function usesDate(node: PipelineNode): boolean {
+  return isBranch(node) || DATE_VARIABLE.test(JSON.stringify(node.options));
+}
+
 async function assertSource(path: string, files: VirtualFiles): Promise<void> {
   const stats = await lstat(path);
 
@@ -54,11 +60,16 @@ export async function previewPipeline(
     let isCopy = false;
     let isZipped = false;
     let isCommandOutput = false;
+    let isRedated = false;
 
     try {
       await assertSource(source, files);
 
       while (node) {
+        if (isRedated && usesDate(node)) {
+          throw new Error('수정일을 바꾼 뒤 날짜를 쓰는 단계의 결과는 실행해야 알 수 있습니다');
+        }
+
         if (isBranch(node)) {
           if (isZipped) {
             throw new Error('압축 뒤의 조건 결과는 실행해야 알 수 있습니다');
@@ -89,6 +100,8 @@ export async function previewPipeline(
         }
 
         const to = await previewNode(node, current, source, allowedDirs, files);
+
+        isRedated = isRedated || node.type === 'setDate';
 
         steps.push({ operation: node.type, to });
 

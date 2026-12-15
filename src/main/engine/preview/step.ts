@@ -2,6 +2,7 @@ import { dirname, extname } from 'node:path';
 import {
   openArchive,
   planFixExtension,
+  planModifiedTime,
   planCommand,
   planRename,
   planReplaceName,
@@ -103,6 +104,13 @@ export async function previewNode(
   if (node.type === 'trash') {
     await assertAllowed(current, allowedDirs);
     await files.remove(current);
+
+    return current;
+  }
+
+  if (node.type === 'setDate') {
+    await assertAllowed(current, allowedDirs);
+    planModifiedTime(current, node.options.basis as string);
 
     return current;
   }

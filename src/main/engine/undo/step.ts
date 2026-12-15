@@ -1,6 +1,6 @@
 import { pathKey } from '../path-check/index.ts';
 import { describeFile, isSameContent, type RunLog, type StepRecord } from '../run-log/index.ts';
-import { moveFile, trashFile, trashFolder, type Trash } from '../safe-fs/index.ts';
+import { moveFile, setModifiedTime, trashFile, trashFolder, type Trash } from '../safe-fs/index.ts';
 import type { UndoResult } from './types.ts';
 
 const KEEPS_SOURCE = new Set(['command', 'copy', 'zip', 'unzip']);
@@ -66,6 +66,28 @@ async function confirmRestored(step: StepRecord, { log }: UndoContext): Promise<
   log.markStepUndone(step);
 }
 
+async function restoreDate(step: StepRecord, path: string, context: UndoContext): Promise<void> {
+  const { pipelineId, allowedDirs, log, result } = context;
+  const previous = log.previousDate(step.id);
+  const file = await describeFile(path);
+  const isUntouched = file && isSameContent(file, { size: step.size, modifiedAt: previous ?? 0 });
+
+  if (isUntouched) {
+    log.markStepUndone(step);
+
+    return;
+  }
+
+  if (previous === undefined || !file || !isSameContent(file, step)) {
+    throw new Error(`결과 파일이 바뀌었거나 없습니다: ${path}`);
+  }
+
+  log.recordOutput(pipelineId, file, { ...file, modifiedAt: previous });
+  await setModifiedTime(path, previous, allowedDirs);
+  log.markStepUndone(step);
+  result.undone.push({ operation: step.operation, from: path, to: path });
+}
+
 export async function undoStep(step: StepRecord, context: UndoContext): Promise<void> {
   const { log, result } = context;
   const { operation, from, to, status } = step;
@@ -77,6 +99,12 @@ export async function undoStep(step: StepRecord, context: UndoContext): Promise<
   }
 
   if (to === undefined) {
+    return;
+  }
+
+  if (operation === 'setDate') {
+    await restoreDate(step, to, context);
+
     return;
   }
 

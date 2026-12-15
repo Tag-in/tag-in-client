@@ -233,6 +233,17 @@ export const NODE_TYPES: Record<string, NodeType> = {
     problem: replaceNameProblem,
   },
   fixExtension: { label: '확장자 바로잡기', outputs: ['out'], options: {} },
+  setDate: {
+    label: '수정일 바꾸기',
+    outputs: ['out'],
+    options: {
+      basis: {
+        label: '바꿀 날짜',
+        input: 'choice',
+        choices: { now: '지금', name: '파일 이름 속 날짜' },
+      },
+    },
+  },
   move: { label: '이동', outputs: ['out'], options: transfer },
   copy: {
     label: '복사',

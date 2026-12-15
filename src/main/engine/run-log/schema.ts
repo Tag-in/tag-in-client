@@ -74,6 +74,13 @@ const CREATE_INDEXES = `
   CREATE INDEX IF NOT EXISTS runs_pipeline_id ON runs (pipeline_id, id);
 `;
 
+const CREATE_ADDED_TABLES = `
+  CREATE TABLE IF NOT EXISTS previous_dates (
+    step_id INTEGER PRIMARY KEY REFERENCES steps (id),
+    modified_at REAL NOT NULL
+  );
+`;
+
 const MIGRATIONS = [
   CREATE_RUN_TABLES,
   CREATE_SEEN_TABLES,
@@ -98,5 +105,6 @@ export function prepareSchema(db: DatabaseSync): void {
     db.exec(`BEGIN; ${tables} PRAGMA user_version = ${SCHEMA_VERSION}; COMMIT;`);
   }
 
+  db.exec(CREATE_ADDED_TABLES);
   db.exec(CREATE_INDEXES);
 }

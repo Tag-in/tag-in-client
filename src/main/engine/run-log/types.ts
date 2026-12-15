@@ -81,6 +81,8 @@ export interface RunLog {
   passStep(stepId: number, operation: string): void;
   failStep(stepId: number, error: string): void;
   saveCommandOutput(stepId: number, output: { stdout: string; stderr: string }): void;
+  savePreviousDate(stepId: number, modifiedAt: number): void;
+  previousDate(stepId: number): number | undefined;
   finishRun(runId: number, status: RunStatus): void;
   recordOutput(pipelineId: string, source: SeenFile, output: SeenFile): void;
   isOutput(pipelineId: string, file: SeenFile): boolean;

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
@@ -209,4 +209,29 @@ test('확장자 바로잡기는 내용과 다른 확장자만 고치고 모르�
 
     assert.ok(existsSync(run.source), name);
   }
+});
+
+test('수정일 바꾸기는 이름 속 날짜를 쓰고, 되돌리면 이전 수정일로 돌아간다', async () => {
+  const action = node('d', 'setDate', { basis: 'name' });
+  const run = await runOne([action], '영수증 2025-03-07.txt', 'x');
+  const changed = statSync(run.source).mtime;
+
+  assert.equal(run.result.status, 'succeeded');
+  assert.deepEqual(
+    [changed.getFullYear(), changed.getMonth() + 1, changed.getDate()],
+    [2025, 3, 7],
+  );
+
+  const undone = await run.undo();
+
+  assert.equal(undone.error, undefined);
+  assert.ok(Math.abs(statSync(run.source).mtimeMs - Date.now()) < 60_000);
+});
+
+test('수정일 바꾸기는 이름에 날짜가 없으면 실패한다', async () => {
+  const run = await runOne([node('d', 'setDate', { basis: 'name' })], 'a-20251399.txt', 'x');
+
+  run.log.close();
+
+  assert.equal(run.result.status, 'failed');
 });
