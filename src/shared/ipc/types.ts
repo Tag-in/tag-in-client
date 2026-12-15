@@ -145,6 +145,7 @@ export interface ProgramSummary {
   name: string;
   path: string;
   isInterpreter: boolean;
+  useCount: number;
 }
 
 export interface Snapshot {
@@ -154,6 +155,8 @@ export interface Snapshot {
   brokenFiles: { file: string; reason: string }[];
   allowedFolders: string[];
   deniedFolders: string[];
+  missingAllowedFolders: string[];
+  folderUses: Record<string, number>;
   accessGuide: string;
   settingsError?: string;
   programs: ProgramSummary[];
@@ -180,6 +183,7 @@ export interface TagInApi {
   approvePipeline(id: string): Promise<void>;
   readJson(target: JsonTarget): Promise<string>;
   saveJson(target: JsonTarget, base: string, text: string): Promise<boolean>;
+  openDataFolder(): Promise<void>;
   addFolder(): Promise<void>;
   removeFolder(folder: string): Promise<void>;
   addProgram(): Promise<void>;

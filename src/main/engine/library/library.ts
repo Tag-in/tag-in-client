@@ -5,7 +5,7 @@ import type { AuthorizedProgram, CommandOptions } from '../actions/index.ts';
 import { parsePipeline, type Pipeline } from '../pipeline/index.ts';
 import { ApprovalError, approvalHash, inspectProgram, type Program } from '../program/index.ts';
 import { accessGuide, assertDirectory, writeAtomic } from '../safe-fs/index.ts';
-import { commandsOf } from './commands.ts';
+import { commandsOf, usesProgram } from './commands.ts';
 import { openJsonEditor } from './json-edit.ts';
 import { loadState } from './load.ts';
 import { assertNewName, toText } from './text.ts';
@@ -65,7 +65,8 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
     const queue = queueOf?.() ?? [];
 
     const paused = isPaused?.() ?? false;
-    const programs = await summarizePrograms(state.programs);
+    const saved = state.entries.map((entry) => entry.pipeline);
+    const programs = await summarizePrograms(state.programs, saved);
 
     return { ...snapshot, pipelines, programs, queue, paused, monitorError };
   }
@@ -388,11 +389,7 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
 
     pipelinesUsing: (programId) =>
       serial(async () => {
-        const using = state.entries.filter((entry) => {
-          return entry.pipeline.nodes.some(({ type, options }) => {
-            return type === 'command' && options.program === programId;
-          });
-        });
+        const using = state.entries.filter((entry) => usesProgram(entry.pipeline, programId));
 
         return using.map((entry) => entry.pipeline.name);
       }),

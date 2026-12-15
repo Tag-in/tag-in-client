@@ -59,6 +59,12 @@ Electron 프로세스 구성, 보안 설정, 화면, 트레이, 저장소, 패�
 - 편집 중 저장하지 않은 내용이 있으면 닫기 전에 확인한다.
 - 자동 시작은 `app.setLoginItemSettings`를 쓴다. 값은 OS에만 두고 따로 저장하지 않는다. 패키징하지 않은 앱은 Electron 실행 파일이 등록되므로 설정 화면에서 끈 채로 막는다. 중복 실행은 `requestSingleInstanceLock`으로 막는다.
 
+**설정 화면**
+- "일반"(테마, 시작 화면, 시작과 창), "폴더와 프로그램"(허용 폴더, 등록 프로그램), "데이터와 정보"(설정 파일, 프로그램 목록, 데이터 폴더 열기, 버전)의 세 탭이다. 조치가 필요한 것이 있는 탭에는 표시를 붙인다.
+- 허용 폴더는 사용 가능, 읽기 권한 없음, 찾을 수 없음 중 하나를 보여 주고, 뒤의 두 경우에는 다음에 할 일을 함께 적는다.
+- 폴더와 프로그램에는 사용하는 파이프라인 수를 보여 준다. 폴더는 파이프라인의 감시 폴더나 대상 폴더가 그 안에 있으면 사용하는 것으로 센다.
+- 데이터 폴더는 메인이 `userData`를 연다. 화면은 경로를 보내지 않는다.
+
 **저장소**
 - `userData` 아래에 `pipelines/*.json`, `settings.json`, `programs.json`, `preferences.json`, `logs.db`를 둔다.
 - 화면 설정은 `preferences.json`에 `{ schemaVersion: 1, theme, window: { rememberSize, startView, size }, dashboard: [{ id, size, hidden }] }`로 저장한다. 값은 모두 생략할 수 있다. 읽지 못하면 기본값으로 켜고 덮어쓰지 않는다.

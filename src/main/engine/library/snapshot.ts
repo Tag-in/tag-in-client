@@ -1,8 +1,10 @@
 import type { PipelineSummary, ProgramSummary, Snapshot } from '../../../shared/ipc/index.ts';
-import { assertAllowed } from '../path-check/index.ts';
+import { folderOptions } from '../../../shared/pipeline/index.ts';
+import { assertAllowed, isWithin } from '../path-check/index.ts';
+import type { Pipeline } from '../pipeline/index.ts';
 import { isInterpreter, type Program } from '../program/index.ts';
 import { accessGuide, assertDirectory, isAccessDenied } from '../safe-fs/index.ts';
-import { commandState } from './commands.ts';
+import { commandState, usesProgram } from './commands.ts';
 import { resolvePreferences } from './preferences.ts';
 import type { Entry, LibraryState } from './types.ts';
 
@@ -27,6 +29,49 @@ async function deniedAmong(folders: readonly string[]): Promise<string[]> {
   }
 
   return denied;
+}
+
+async function missingAmong(folders: readonly string[], denied: string[]): Promise<string[]> {
+  const missing: string[] = [];
+
+  for (const folder of folders) {
+    const exists = await assertDirectory(folder).then(
+      () => true,
+      () => false,
+    );
+
+    if (!exists && !denied.includes(folder)) {
+      missing.push(folder);
+    }
+  }
+
+  return missing;
+}
+
+async function isUsedBy(folder: string, pipeline: Pipeline): Promise<boolean> {
+  for (const used of folderOptions(pipeline)) {
+    if (await isWithin(folder, used)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+async function countFolderUses(
+  folders: readonly string[],
+  pipelines: readonly Pipeline[],
+): Promise<Record<string, number>> {
+  const counts: Record<string, number> = {};
+
+  for (const folder of folders) {
+    const checks = pipelines.map((pipeline) => isUsedBy(folder, pipeline));
+    const results = await Promise.all(checks);
+
+    counts[folder] = results.filter(Boolean).length;
+  }
+
+  return counts;
 }
 
 export async function summarize(entry: Entry, state: LibraryState): Promise<PipelineSummary> {
@@ -64,9 +109,15 @@ export async function summarize(entry: Entry, state: LibraryState): Promise<Pipe
   return blockedBy === undefined ? summary : { ...summary, commandState: blockedBy };
 }
 
-export async function summarizePrograms(programs: readonly Program[]): Promise<ProgramSummary[]> {
+export async function summarizePrograms(
+  programs: readonly Program[],
+  pipelines: readonly Pipeline[],
+): Promise<ProgramSummary[]> {
   const summaries = programs.map(async ({ id, name, path }) => {
-    return { id, name, path, isInterpreter: await isInterpreter(path) };
+    const using = pipelines.filter((pipeline) => usesProgram(pipeline, id));
+    const interpreter = await isInterpreter(path);
+
+    return { id, name, path, isInterpreter: interpreter, useCount: using.length };
   });
   const listed = await Promise.all(summaries);
 
@@ -82,14 +133,20 @@ export async function buildSnapshot(
 
   pipelines.sort((first, second) => first.name.localeCompare(second.name, 'ko'));
 
-  const deniedFolders = await deniedAmong(state.settings.allowedFolders);
+  const { allowedFolders } = state.settings;
+  const deniedFolders = await deniedAmong(allowedFolders);
+  const missingAllowedFolders = await missingAmong(allowedFolders, deniedFolders);
+  const saved = state.entries.map((entry) => entry.pipeline);
+  const folderUses = await countFolderUses(allowedFolders, saved);
 
   return {
     version,
     pipelines,
     brokenFiles: state.brokenFiles,
-    allowedFolders: state.settings.allowedFolders,
+    allowedFolders,
     deniedFolders,
+    missingAllowedFolders,
+    folderUses,
     accessGuide: accessGuide(),
     settingsError: state.settingsError,
     programsError: state.programsError,

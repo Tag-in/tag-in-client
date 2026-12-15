@@ -213,6 +213,7 @@ test('승인 전, 인자를 바꾼 뒤, 프로그램이 바뀐 뒤에는 실행�
   const summary = async () => (await library.snapshot()).pipelines[0];
 
   assert.equal((await summary()).commandState, 'approval');
+  assert.equal((await library.snapshot()).programs[0].useCount, 1);
   await assert.rejects(library.authorize(options), ApprovalError);
   await assert.rejects(library.setEnabled(id, true), ApprovalError);
 

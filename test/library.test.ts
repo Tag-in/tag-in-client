@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readdir, readFile, rm, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, unlink, writeFile, rmdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -53,6 +53,26 @@ test('목록, 켜짐 상태, 허용 폴더가 다시 열어도 남는다', async
       deniedFolders: [],
     },
   ]);
+});
+
+test('허용 폴더마다 상태와 사용하는 파이프라인 수를 알려 준다', async (context) => {
+  const { root, inbox, open } = await prepare(context);
+  const library = await open();
+  const gone = join(root, 'gone');
+  const unused = join(root, 'unused');
+
+  await mkdir(unused);
+  await mkdir(gone);
+  await library.create('정리', inbox);
+  await library.addFolder(inbox);
+  await library.addFolder(gone);
+  await library.addFolder(unused);
+  await rmdir(gone);
+
+  const snapshot = await library.snapshot();
+
+  assert.deepEqual(snapshot.missingAllowedFolders, [gone]);
+  assert.deepEqual(snapshot.folderUses, { [inbox]: 1, [gone]: 0, [unused]: 0 });
 });
 
 test('허용 폴더 밖의 폴더를 쓰면 켜지지 않는다', async (context) => {

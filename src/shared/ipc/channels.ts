@@ -28,6 +28,7 @@ export const JSON_READ_CHANNEL = 'json:read';
 
 export const JSON_SAVE_CHANNEL = 'json:save';
 
+export const DATA_FOLDER_OPEN_CHANNEL = 'data:open';
 export const FOLDER_ADD_CHANNEL = 'folders:add';
 
 export const FOLDER_REMOVE_CHANNEL = 'folders:remove';
