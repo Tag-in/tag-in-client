@@ -1,6 +1,7 @@
 export { planCommand } from './command.ts';
 export { executeCommand, CANCELLED, refuseCommand } from './execute-command.ts';
 export { planModifiedTime } from './date.ts';
+export { executeConvert, readConverted } from './encoding.ts';
 export { executeFixExtension, planFixExtension } from './fix-extension.ts';
 export { executeRename, planRename } from './rename.ts';
 export { executeReplaceName, planReplaceName } from './replace-name.ts';
@@ -15,6 +16,7 @@ export type {
   CommandOptions,
   CommandOutput,
   CommandPlan,
+  ConvertOptions,
   ReplaceOptions,
   TransferOptions,
 } from './types.ts';

@@ -59,6 +59,7 @@ export async function previewPipeline(
     let node = start;
     let isCopy = false;
     let isZipped = false;
+    let isConverted = false;
     let isCommandOutput = false;
     let isRedated = false;
 
@@ -73,6 +74,10 @@ export async function previewPipeline(
         if (isBranch(node)) {
           if (isZipped) {
             throw new Error('압축 뒤의 조건 결과는 실행해야 알 수 있습니다');
+          }
+
+          if (isConverted) {
+            throw new Error('인코딩을 바꾼 뒤의 조건 결과는 실행해야 알 수 있습니다');
           }
 
           if (isCommandOutput) {
@@ -109,6 +114,7 @@ export async function previewPipeline(
           current = to;
           isCopy = isCopy || node.type === 'copy';
           isZipped = isZipped || node.type === 'zip';
+          isConverted = isConverted || node.type === 'convertEncoding';
         }
 
         node = nextNode(pipeline, node);

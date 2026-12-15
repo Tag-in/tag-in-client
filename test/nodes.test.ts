@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
@@ -234,4 +242,42 @@ test('수정일 바꾸기는 이름에 날짜가 없으면 실패한다', async 
   run.log.close();
 
   assert.equal(run.result.status, 'failed');
+});
+
+test('인코딩 변환은 CP949를 UTF-8 새 파일로 만들고 원본을 둔다', async () => {
+  const folders = setup();
+  const { root, input, output, log } = folders;
+  const action = node('c', 'convertEncoding', { folder: output, encoding: 'auto', newline: 'lf' });
+  const pipeline = pipelineOf(node('watch', 'watch', { folder: input }), action);
+  const source = join(input, 'a.txt');
+  const bytes = Buffer.from([0xc7, 0xd1, 0xb1, 0xdb, 0x0d, 0x0a]);
+
+  writeFileSync(source, bytes);
+
+  const result = await runPipeline(pipeline, source, [root], log);
+  const [{ id }] = log.listRuns(1);
+
+  assert.equal(result.status, 'succeeded');
+  assert.equal(readFileSync(join(output, 'a.txt'), 'utf8'), '한글\n');
+  assert.deepEqual(readFileSync(source), bytes);
+
+  await undoRun(id, [root], log, async (path) => rmSync(path));
+  log.close();
+
+  assert.equal(existsSync(join(output, 'a.txt')), false);
+});
+
+test('인코딩 변환은 텍스트가 아닌 파일을 거절한다', async () => {
+  const { root, input, output, log } = setup();
+  const action = node('c', 'convertEncoding', { folder: output, encoding: 'auto' });
+  const pipeline = pipelineOf(node('watch', 'watch', { folder: input }), action);
+  const source = join(input, 'a.bin');
+
+  writeFileSync(source, Buffer.from([0, 1, 2]));
+
+  const result = await runPipeline(pipeline, source, [root], log);
+
+  log.close();
+
+  assert.equal(result.status, 'failed');
 });
