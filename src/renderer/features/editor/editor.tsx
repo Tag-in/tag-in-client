@@ -27,6 +27,7 @@ import { nodeNames } from './names.ts';
 import { arrange } from './layout.ts';
 import { NodeInspector } from './node-inspector.tsx';
 import { OptionPanel } from './option-panel.tsx';
+import { GateDialog, type GateState } from './gate-dialog.tsx';
 import { PreviewDialog } from './preview-dialog.tsx';
 import { ProblemList } from './problem-list.tsx';
 import { blockingOf, problemsOf } from './problems.ts';
@@ -55,6 +56,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
   const [selected, setSelected] = useState<string>();
   const [refusal, setRefusal] = useState<string>();
   const [preview, setPreview] = useState<PreviewResult>();
+  const [gate, setGate] = useState<GateState>();
   const [isNarrow, setNarrow] = useState(window.innerWidth < NARROW_WIDTH);
   const [shownId, setShownId] = useState<string>();
   const [dismissedId, setDismissedId] = useState<string>();
@@ -321,14 +323,38 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
     load();
   }
 
+  function persist(sent: Pipeline, isForced: boolean): void {
+    run(async () => {
+      await window.tagIn.savePipeline(sent, isForced);
+      setSaved(sent);
+    });
+  }
+
   function save(): void {
     const sent = { ...draft!, name: draft!.name.trim() };
+    const staticNotes = problems.map(({ level, nodeId, message }) => ({ level, nodeId, message }));
 
     setHistory((current) => current && { ...endGroup(current), present: sent });
     run(async () => {
-      await window.tagIn.savePipeline(sent);
-      setSaved(sent);
+      const result = await window.tagIn.checkPipeline(sent);
+      const findings = [...staticNotes, ...result.findings];
+
+      if (findings.length === 0) {
+        await window.tagIn.savePipeline(sent, false);
+        setSaved(sent);
+
+        return;
+      }
+
+      setGate({ name: sent.name, findings, tested: result.tested });
     });
+  }
+
+  function saveAfterGate(isForced: boolean): void {
+    const sent = { ...draft!, name: draft!.name.trim() };
+
+    setGate(undefined);
+    persist(sent, isForced);
   }
 
   return (
@@ -499,6 +525,13 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
           title="파이프라인 JSON"
         />
       )}
+
+      <GateDialog
+        names={names}
+        onBack={() => setGate(undefined)}
+        onSave={saveAfterGate}
+        state={gate}
+      />
 
       <PreviewDialog
         onClose={() => setPreview(undefined)}

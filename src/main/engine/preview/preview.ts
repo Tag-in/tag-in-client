@@ -62,6 +62,7 @@ export async function previewPipeline(
   pipeline: Pipeline,
   sourcePaths: readonly string[],
   allowedDirs: readonly string[],
+  shouldStop: () => boolean = () => false,
 ): Promise<FilePreview[]> {
   const start = firstNode(pipeline);
   const { folder } = watchScope(pipeline);
@@ -69,6 +70,11 @@ export async function previewPipeline(
   const previews: FilePreview[] = [];
 
   for (const source of sourcePaths) {
+    if (shouldStop()) {
+      break;
+    }
+
+    const collisionsBefore = files.collisions;
     const steps: PreviewStep[] = [];
     const preview: FilePreview = { source, steps };
     let current = source;
@@ -147,7 +153,10 @@ export async function previewPipeline(
       }
     } catch (error) {
       preview.error = explainFailure(error as Error);
+      preview.failedNodeId = node?.id;
     }
+
+    preview.collided = files.collisions > collisionsBefore;
 
     previews.push(preview);
   }

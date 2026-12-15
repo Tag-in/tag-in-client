@@ -16,6 +16,7 @@ import {
   PIPELINE_EXPORT_CHANNEL,
   PIPELINE_IMPORT_CHANNEL,
   PIPELINE_ENABLE_CHANNEL,
+  PIPELINE_CHECK_CHANNEL,
   PIPELINE_PREVIEW_CHANNEL,
   PIPELINE_PREVIEW_FILE_CHANNEL,
   PIPELINE_READ_CHANNEL,
@@ -36,6 +37,7 @@ import { DASHBOARD, openLibrary, type Library } from '../engine/library/index.ts
 import { assertAllowed, realpathNative } from '../engine/path-check/index.ts';
 import { folderTrigger, PIPELINE_EXAMPLES } from '../../shared/pipeline/index.ts';
 import { parsePipeline } from '../engine/pipeline/index.ts';
+import { runGate } from '../engine/gate/index.ts';
 import { listSources, previewPipeline } from '../engine/preview/index.ts';
 import { currentRuntime, RUNTIME } from '../engine/runtime/index.ts';
 import { writeAtomic } from '../engine/safe-fs/index.ts';
@@ -57,6 +59,7 @@ import {
 } from './dialogs.ts';
 import { handle } from './ipc.ts';
 import { readLoginItem, setLoginItem } from './login-item.ts';
+import { writeAppLog } from './app-log.ts';
 import { openMonitoring, type Monitoring } from './monitoring.ts';
 import { registerRuns } from './run-ipc.ts';
 
@@ -253,13 +256,34 @@ export async function registerLibrary(): Promise<Registered> {
 
   handle(ipcMain, PIPELINE_READ_CHANNEL, z.tuple([ID]), (id) => library.read(id));
 
-  handle(ipcMain, PIPELINE_SAVE_CHANNEL, z.tuple([PIPELINE]), async (pipeline) => {
-    await library.save(pipeline, pickedFolders);
-    await requestApproval(parsePipeline(pipeline).id).catch((error: unknown) =>
-      console.error(error),
-    );
-    await monitoring.sync();
+  handle(ipcMain, PIPELINE_CHECK_CHANNEL, z.tuple([PIPELINE]), async (value) => {
+    const pipeline = parsePipeline(value);
+    const { allowedFolders } = await library.active();
+
+    return runGate(pipeline, allowedFolders, currentRuntime());
   });
+
+  handle(
+    ipcMain,
+    PIPELINE_SAVE_CHANNEL,
+    z.tuple([PIPELINE, z.boolean()]),
+    async (pipeline, isForced) => {
+      await library.save(pipeline, pickedFolders);
+
+      if (isForced) {
+        const { id, name } = parsePipeline(pipeline);
+
+        await writeAppLog(dataDir, 'forced-save', `${name} (${id})`).catch((error: unknown) =>
+          console.error(error),
+        );
+      }
+
+      await requestApproval(parsePipeline(pipeline).id).catch((error: unknown) =>
+        console.error(error),
+      );
+      await monitoring.sync();
+    },
+  );
 
   handle(ipcMain, PIPELINE_APPROVE_CHANNEL, z.tuple([ID]), async (id) => {
     await requestApproval(id);

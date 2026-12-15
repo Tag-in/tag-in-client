@@ -12,11 +12,24 @@ export interface FilePreview {
   source: string;
   steps: PreviewStep[];
   error?: string;
+  failedNodeId?: string;
+  collided?: boolean;
 }
 
 export interface PreviewResult {
   total: number;
   files: FilePreview[];
+}
+
+export interface GateFinding {
+  level: 'block' | 'warn';
+  nodeId?: string;
+  message: string;
+}
+
+export interface GateResult {
+  findings: GateFinding[];
+  tested: number;
 }
 
 export type JsonTarget =
@@ -186,7 +199,8 @@ export interface TagInApi {
   exportPipeline(id: string): Promise<boolean>;
   importPipeline(): Promise<boolean>;
   readPipeline(id: string): Promise<Pipeline>;
-  savePipeline(pipeline: Pipeline): Promise<void>;
+  savePipeline(pipeline: Pipeline, isForced: boolean): Promise<void>;
+  checkPipeline(pipeline: Pipeline): Promise<GateResult>;
   previewPipeline(pipeline: Pipeline): Promise<PreviewResult>;
   previewPipelineFile(pipeline: Pipeline): Promise<PreviewResult | undefined>;
   chooseNodeFolder(): Promise<string | undefined>;

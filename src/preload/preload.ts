@@ -17,6 +17,7 @@ import {
   PIPELINE_ENABLE_CHANNEL,
   PIPELINE_ALLOW_FOLDERS_CHANNEL,
   PIPELINE_APPROVE_CHANNEL,
+  PIPELINE_CHECK_CHANNEL,
   PIPELINE_PREVIEW_CHANNEL,
   PIPELINE_PREVIEW_FILE_CHANNEL,
   PIPELINE_READ_CHANNEL,
@@ -54,7 +55,9 @@ const api: TagInApi = {
   createExamplePipeline: (key) => ipcRenderer.invoke(PIPELINE_EXAMPLE_CHANNEL, key),
   importPipeline: () => ipcRenderer.invoke(PIPELINE_IMPORT_CHANNEL),
   readPipeline: (id) => ipcRenderer.invoke(PIPELINE_READ_CHANNEL, id),
-  savePipeline: (pipeline) => ipcRenderer.invoke(PIPELINE_SAVE_CHANNEL, pipeline),
+  savePipeline: (pipeline, isForced) =>
+    ipcRenderer.invoke(PIPELINE_SAVE_CHANNEL, pipeline, isForced),
+  checkPipeline: (pipeline) => ipcRenderer.invoke(PIPELINE_CHECK_CHANNEL, pipeline),
   previewPipeline: (pipeline) => ipcRenderer.invoke(PIPELINE_PREVIEW_CHANNEL, pipeline),
   previewPipelineFile: (pipeline) => ipcRenderer.invoke(PIPELINE_PREVIEW_FILE_CHANNEL, pipeline),
   chooseNodeFolder: () => ipcRenderer.invoke(NODE_FOLDER_CHOOSE_CHANNEL),

@@ -87,6 +87,55 @@ const NUMBER_FIELDS: NumberField[] = [
     description: '미리보기에서 한 번에 계산해 보여 주는 파일의 최대 수입니다.',
     unit: '개',
   },
+  {
+    key: 'gateFailBlock',
+    id: 'gate-fail-block',
+    title: '저장 차단: 실패 비율',
+    description: '시험한 파일 중 이 비율 이상이 실패하면 저장을 막습니다.',
+    unit: '%',
+  },
+  {
+    key: 'gateFailWarn',
+    id: 'gate-fail-warn',
+    title: '저장 주의: 실패 비율',
+    description: '시험한 파일 중 이 비율 이상이 실패하면 저장 전에 알립니다.',
+    unit: '%',
+  },
+  {
+    key: 'gateTrashBlock',
+    id: 'gate-trash-block',
+    title: '저장 차단: 휴지통 비율',
+    description: '시험한 파일 중 이 비율 이상이 휴지통으로 가면 저장을 막습니다.',
+    unit: '%',
+  },
+  {
+    key: 'gateTrashWarn',
+    id: 'gate-trash-warn',
+    title: '저장 주의: 휴지통 비율',
+    description: '시험한 파일 중 이 비율 이상이 휴지통으로 가면 저장 전에 알립니다.',
+    unit: '%',
+  },
+  {
+    key: 'gateUnchangedWarn',
+    id: 'gate-unchanged-warn',
+    title: '저장 주의: 변화 없음 비율',
+    description: '시험한 파일 중 이 비율 이상이 아무 변화 없이 끝나면 저장 전에 알립니다.',
+    unit: '%',
+  },
+  {
+    key: 'gateCollisionWarn',
+    id: 'gate-collision-warn',
+    title: '저장 주의: 이름 충돌 비율',
+    description: '시험한 파일 중 이 비율 이상이 이름이 겹쳐 번호가 붙으면 저장 전에 알립니다.',
+    unit: '%',
+  },
+  {
+    key: 'gateSeconds',
+    id: 'gate-seconds',
+    title: '저장 전 시험 시간 한도',
+    description: '저장 전 시험이 이 시간을 넘기면 저장을 막습니다.',
+    unit: '초',
+  },
 ];
 
 const LIST_FIELDS: ListField[] = [
