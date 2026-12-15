@@ -211,6 +211,27 @@ export function createAgentTools(deps: AgentToolDeps): AgentTool[] {
     }),
 
     defineTool({
+      name: 'test_pipeline',
+      label: '파이프라인 시험',
+      description:
+        '저장하지 않고 설계를 검사하고, 감시 폴더에 지금 있는 파일로 예상 결과를 봅니다. 만들기 전에 확신이 없을 때 씁니다.',
+      input: DESIGN,
+      run: async (design) => {
+        const pipeline = toPipeline(design, randomUUID());
+        const { allowedFolders } = await library.active();
+        const { findings } = await runGate(pipeline, allowedFolders, currentRuntime());
+        const preview = await previewCurrent(pipeline);
+        const problems = findings.map((finding) => `${finding.level}: ${finding.message}`);
+
+        return {
+          savable: findings.every((finding) => finding.level !== 'block'),
+          problems,
+          preview,
+        };
+      },
+    }),
+
+    defineTool({
       name: 'create_pipeline',
       label: '파이프라인 만들기',
       description:
