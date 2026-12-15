@@ -10,7 +10,7 @@ import {
   type StepRecord,
 } from '../run-log/index.ts';
 import type { Trash } from '../safe-fs/index.ts';
-import { authorizeCommands, loadScope, runSteps } from './run.ts';
+import { authorizeCommands, buildContext, loadScope, runSteps } from './run.ts';
 import { refuseTrash } from './trash-step.ts';
 import type { RunControl, RunResult } from './types.ts';
 
@@ -115,11 +115,9 @@ export async function retryRun(
   const scope = await loadScope(snapshot, control);
   Object.assign(scope.variables, extracted);
 
-  return runSteps(
+  const context = buildContext(
     snapshot,
-    next,
     runId,
-    path,
     allowedDirs,
     log,
     trash,
@@ -128,4 +126,6 @@ export async function retryRun(
     extracted,
     scope,
   );
+
+  return runSteps(context, next, path);
 }
