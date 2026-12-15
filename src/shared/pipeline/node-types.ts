@@ -232,6 +232,7 @@ export const NODE_TYPES: Record<string, NodeType> = {
     },
     problem: replaceNameProblem,
   },
+  fixExtension: { label: '확장자 바로잡기', outputs: ['out'], options: {} },
   move: { label: '이동', outputs: ['out'], options: transfer },
   copy: {
     label: '복사',

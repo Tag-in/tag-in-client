@@ -1,6 +1,7 @@
 import { dirname, extname } from 'node:path';
 import {
   openArchive,
+  planFixExtension,
   planCommand,
   planRename,
   planReplaceName,
@@ -36,6 +37,12 @@ async function planCandidate(
 
   if (type === 'replaceName') {
     const target = planReplaceName(current, options as ReplaceOptions);
+
+    return (number) => numberedPath(target, number);
+  }
+
+  if (type === 'fixExtension') {
+    const target = await planFixExtension(current, original);
 
     return (number) => numberedPath(target, number);
   }

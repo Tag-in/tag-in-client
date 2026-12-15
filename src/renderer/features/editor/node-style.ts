@@ -1,5 +1,6 @@
 import {
   FileArchive,
+  FileCheck,
   FolderOutput,
   Copy,
   Eye,
@@ -21,6 +22,7 @@ export const NODE_ICONS: Record<string, LucideIcon> = {
   switch: Waypoints,
   rename: PencilLine,
   replaceName: Replace,
+  fixExtension: FileCheck,
   move: FolderInput,
   copy: Copy,
   zip: FileArchive,
@@ -35,6 +37,7 @@ export const NODE_DESCRIPTIONS: Record<string, string> = {
   switch: '위에서부터 처음 맞는 갈래로 보냅니다',
   rename: '변수로 새 파일 이름을 만듭니다',
   replaceName: '찾아 바꾸기, 대소문자, 공백을 정리합니다',
+  fixExtension: '파일 내용을 보고 틀린 확장자를 고칩니다',
   move: '다른 폴더로 옮깁니다',
   copy: '원본을 두고 다른 폴더에 복사합니다',
   zip: '파일 하나를 ZIP으로 만듭니다',
