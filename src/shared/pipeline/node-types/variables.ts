@@ -19,7 +19,7 @@ export const VARIABLE_TYPES: Record<string, NodeType> = {
     label: '변수 설정',
     outputs: ['out'],
     options: {
-      name: { label: '변수 이름', input: 'text' },
+      name: { label: '변수', input: 'variable' },
       operation: { label: '동작', input: 'choice', choices: SET_OPERATIONS },
       value: {
         label: '값',

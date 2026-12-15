@@ -156,6 +156,7 @@ export const OPTION_CHECKS: Record<InputKind, Check> = {
   subfolder: isSubfolder,
   template: isTemplate,
   expression: isExpression,
+  variable: isShortText,
   rule: isRule,
   program: isText,
   arguments: isArguments,

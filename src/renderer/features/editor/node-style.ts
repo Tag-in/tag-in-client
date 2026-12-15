@@ -23,6 +23,7 @@ import {
   Waypoints,
   SquareTerminal,
   Trash2,
+  Variable,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -51,6 +52,7 @@ export const NODE_ICONS: Record<string, LucideIcon> = {
   appendRecord: ClipboardList,
   open: SquareArrowOutUpRight,
   command: SquareTerminal,
+  set: Variable,
 };
 
 export const NODE_DESCRIPTIONS: Record<string, string> = {
@@ -77,4 +79,5 @@ export const NODE_DESCRIPTIONS: Record<string, string> = {
   appendRecord: 'CSV 파일에 파일 정보를 한 줄 덧붙입니다',
   open: 'Finder나 탐색기에서 파일을 보여 줍니다',
   command: '등록한 프로그램을 실행합니다',
+  set: '변수에 값을 넣거나 더하거나 초기값으로 되돌립니다',
 };

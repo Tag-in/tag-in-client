@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parsePipeline, type Pipeline } from '../src/shared/pipeline/index.ts';
-import { addNode, duplicateNode } from '../src/renderer/features/editor/draft.ts';
+import {
+  addNode,
+  changeVariable,
+  declareVariable,
+  duplicateNode,
+  removeVariable,
+  renameVariable,
+} from '../src/renderer/features/editor/draft.ts';
 import { arrange } from '../src/renderer/features/editor/layout.ts';
 import { nodeNames } from '../src/renderer/features/editor/names.ts';
 import { outcomeOf } from '../src/renderer/features/editor/preview-summary.ts';
@@ -146,4 +153,33 @@ test('미리보기 결과를 바뀜, 그대로, 실패로 나눈다', () => {
   assert.equal(outcomeOf({ source, steps: [{ operation: 'move', to: '/out/a.txt' }] }), 'changed');
   assert.equal(outcomeOf({ source, steps: [{ operation: 'trash', to: source }] }), 'changed');
   assert.equal(outcomeOf({ source, steps: [], error: '실패' }), 'failed');
+});
+
+test('변수를 선언하고 이름을 바꾸면 set 노드도 따라간다', () => {
+  const declared = declareVariable(declareVariable(START));
+
+  assert.deepEqual(Object.keys(declared.variables ?? {}), ['변수1', '변수2']);
+
+  const added = addNode(declared, 'set', 'watch');
+  const setNode = added.pipeline.nodes.find((node) => node.type === 'set')!;
+
+  assert.equal(setNode.options.name, '변수1');
+
+  const renamed = renameVariable(added.pipeline, '변수1', 'score');
+  const renamedNode = renamed.nodes.find((node) => node.type === 'set')!;
+
+  assert.equal(renamedNode.options.name, 'score');
+  assert.deepEqual(Object.keys(renamed.variables ?? {}), ['score', '변수2']);
+  assert.doesNotThrow(() => parsePipeline(renamed));
+
+  const changed = changeVariable(renamed, 'score', { type: 'text', initial: '', persistent: true });
+
+  assert.equal(changed.variables?.score.type, 'text');
+});
+
+test('마지막 변수를 지우면 variables 필드가 사라진다', () => {
+  const declared = declareVariable(START);
+  const removed = removeVariable(declared, '변수1');
+
+  assert.equal('variables' in removed, false);
 });

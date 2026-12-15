@@ -44,6 +44,7 @@ export type InputKind =
   | 'subfolder'
   | 'template'
   | 'expression'
+  | 'variable'
   | 'rule'
   | 'program'
   | 'arguments'

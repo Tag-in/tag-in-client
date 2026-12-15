@@ -10,6 +10,7 @@ import {
   Save,
   TriangleAlert,
   Undo2,
+  Variable,
 } from 'lucide-react';
 import type { PipelineSummary, PreviewResult, ProgramSummary } from '../../../shared/ipc/index.ts';
 import type { Pipeline } from '../../../shared/pipeline/index.ts';
@@ -20,7 +21,14 @@ import { Input } from '@/components/ui/input';
 import { IS_MAC } from '@/lib/platform';
 import { JsonDialog } from '../json/json-dialog.tsx';
 import { Canvas } from './canvas.tsx';
-import { addNode, duplicateNode } from './draft.ts';
+import {
+  addNode,
+  changeVariable,
+  declareVariable,
+  duplicateNode,
+  removeVariable,
+  renameVariable,
+} from './draft.ts';
 import type { StepNode } from './flow-node.tsx';
 import { endGroup, record, redo, startHistory, undo, type History } from './history.ts';
 import { nodeNames } from './names.ts';
@@ -32,6 +40,7 @@ import { PreviewDialog } from './preview-dialog.tsx';
 import { ProblemList } from './problem-list.tsx';
 import { blockingOf, problemsOf } from './problems.ts';
 import { commandOf, shortcutLabels } from './shortcuts.ts';
+import { VariablesDialog } from './variables-dialog.tsx';
 
 const NARROW_WIDTH = 900;
 
@@ -62,6 +71,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
   const [dismissedId, setDismissedId] = useState<string>();
   const [isAdding, setAdding] = useState(false);
   const [isJsonOpen, setJsonOpen] = useState(false);
+  const [isVariablesOpen, setVariablesOpen] = useState(false);
   const [motionKey, setMotionKey] = useState(0);
   const addedId = useRef<string>(undefined);
   const addButton = useRef<HTMLButtonElement>(null);
@@ -464,6 +474,10 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
               <Plus aria-hidden />
               노드 추가
             </Button>
+            <Button onClick={() => setVariablesOpen(true)} size="sm" variant="ghost">
+              <Variable aria-hidden />
+              변수
+            </Button>
             <Button onClick={arrangeNodes} size="sm" variant="ghost">
               <Network aria-hidden className="-rotate-90" />
               자동 정렬
@@ -514,6 +528,18 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
         onClose={() => setAdding(false)}
         onCloseAutoFocus={focusAdded}
         onPick={add}
+      />
+
+      <VariablesDialog
+        isOpen={isVariablesOpen}
+        onChange={(name, declaration) =>
+          change((current) => changeVariable(current, name, declaration), name)
+        }
+        onClose={() => setVariablesOpen(false)}
+        onDeclare={() => change(declareVariable)}
+        onRemove={(name) => change((current) => removeVariable(current, name))}
+        onRename={(from, to) => change((current) => renameVariable(current, from, to))}
+        pipeline={draft}
       />
 
       {isJsonOpen && (
