@@ -59,6 +59,11 @@ export interface StepRecord {
   stderr?: string;
 }
 
+export interface SavedSchedule {
+  definition: string;
+  nextRun: number;
+}
+
 export interface QueuedItem {
   path: string;
   pipeline: string;
@@ -74,6 +79,8 @@ export interface RunLog {
   watchedFolder(pipelineId: string): string | undefined;
   saveBaseline(pipelineId: string, folderKey: string, files: readonly SeenFile[]): void;
   forgetWatch(pipelineId: string): void;
+  scheduleOf(pipelineId: string): SavedSchedule | undefined;
+  saveSchedule(pipelineId: string, schedule: SavedSchedule): void;
   resumeRun(runId: number): void;
   startStep(step: StepStart): number;
   planStep(stepId: number, result: StepResult): void;

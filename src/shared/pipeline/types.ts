@@ -34,6 +34,8 @@ export type InputKind =
   | 'extension'
   | 'minutes'
   | 'depth'
+  | 'time'
+  | 'interval'
   | 'toggle'
   | 'cases'
   | 'text'
@@ -45,6 +47,8 @@ export interface OptionField {
   input: InputKind;
   optional?: true;
   choices?: Record<string, string>;
+  emptyLabel?: string;
+  shownWhen?: { key: string; values: readonly string[] };
 }
 
 export interface NodeType {

@@ -1,5 +1,5 @@
 import type { PipelineSummary, ProgramSummary, Snapshot } from '../../../shared/ipc/index.ts';
-import { folderOptions } from '../../../shared/pipeline/index.ts';
+import { folderOptions, folderTrigger } from '../../../shared/pipeline/index.ts';
 import { assertAllowed, isWithin } from '../path-check/index.ts';
 import type { Pipeline } from '../pipeline/index.ts';
 import { isInterpreter, type Program } from '../program/index.ts';
@@ -82,7 +82,7 @@ export async function summarize(entry: Entry, state: LibraryState): Promise<Pipe
 
     return typeof folder === 'string' ? [folder] : [];
   });
-  const watch = nodes.find((node) => node.type === 'watch');
+  const watch = folderTrigger(entry.pipeline);
   const missingFolders: string[] = [];
 
   for (const folder of new Set(folders)) {

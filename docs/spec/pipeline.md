@@ -36,6 +36,7 @@ interface Pipeline {
 | type | options | 비고 |
 | --- | --- | --- |
 | `watch` | `folder`, `depth`(선택) | 트리거. 파이프라인에는 트리거가 하나만 있다 |
+| `schedule` | `folder`, `depth`(선택), `repeat`, `time`·`weekday`·`every`(반복에 따라) | 트리거. 정해진 시각이나 간격에 폴더를 처리한다. [트리거](trigger.md) |
 | `manual` | 없음 | 트리거. 감시 없이 직접 실행만 한다. [트리거](trigger.md) |
 | `switch` | `cases` | 갈래마다 출력 하나와 `else`. [조건 노드](condition-node.md) |
 | `duplicate` | `folder`, `subfolders` | 출력 `duplicate`, `new`. [조건 노드](condition-node.md) |

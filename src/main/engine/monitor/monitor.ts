@@ -398,7 +398,9 @@ export function createMonitor(options: MonitorOptions): Monitor {
 
       const lastRun = log.lastRun(id);
 
-      return { waiting, running, problem, lastRun };
+      const nextRun = log.scheduleOf(id)?.nextRun;
+
+      return { waiting, running, problem, nextRun, lastRun };
     },
   };
 }

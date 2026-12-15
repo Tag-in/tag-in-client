@@ -1,10 +1,11 @@
-import { dirname } from 'node:path';
 import { watchScope, type WatchScope } from '../../../shared/pipeline/index.ts';
 import { pathKey } from '../path-check/index.ts';
 import type { Pipeline } from '../pipeline/index.ts';
 import { describeFile, type RunLog } from '../run-log/index.ts';
 import { watchFolder, type FolderWatcher } from '../watcher/index.ts';
+import { isInsideOutput } from './inside-output.ts';
 import { rememberQueued, type QueuedFiles } from './queued.ts';
+import { startSchedule, type Clock } from './schedule.ts';
 import type { TriggerWatcher } from './types.ts';
 
 function baselineKey(folderKey: string, { depth, destinations }: WatchScope): string {
@@ -13,20 +14,6 @@ function baselineKey(folderKey: string, { depth, destinations }: WatchScope): st
   }
 
   return JSON.stringify([folderKey, depth, destinations.toSorted()]);
-}
-
-function isInsideOutput(pipelineId: string, key: string, folderKey: string, log: RunLog): boolean {
-  let parent = dirname(key);
-
-  while (parent.length > folderKey.length) {
-    if (log.hasOutputPath(pipelineId, parent)) {
-      return true;
-    }
-
-    parent = dirname(parent);
-  }
-
-  return false;
 }
 
 async function catchUp(
@@ -70,7 +57,14 @@ export async function startTrigger(
   log: RunLog,
   onFile: (path: string) => void,
   onError: (error: Error) => void,
+  clock?: Clock,
 ): Promise<TriggerWatcher> {
+  const isScheduled = pipeline.nodes.some((node) => node.type === 'schedule');
+
+  if (isScheduled) {
+    return startSchedule(pipeline, allowedDirs, log, onFile, onError, clock);
+  }
+
   const hasTrigger = pipeline.nodes.some((node) => node.type === 'watch');
 
   if (!hasTrigger) {

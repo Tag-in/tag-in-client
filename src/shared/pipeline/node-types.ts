@@ -112,6 +112,36 @@ function replaceNameProblem(options: Record<string, unknown>): string | undefine
   return undefined;
 }
 
+export const SCHEDULE_INTERVAL_LIMIT = 1440;
+
+const isTime: Check = (value) => {
+  return typeof value === 'string' && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(value);
+};
+
+const isInterval: Check = (value) => {
+  const limit = SCHEDULE_INTERVAL_LIMIT;
+
+  return Number.isInteger(value) && Number(value) >= 1 && Number(value) <= limit;
+};
+
+function scheduleProblem(options: Record<string, unknown>): string | undefined {
+  const { repeat, time, weekday, every } = options;
+
+  if (repeat === 'interval') {
+    return every === undefined ? '간격(분)을 정해 주세요' : undefined;
+  }
+
+  if (time === undefined) {
+    return '시각을 정해 주세요';
+  }
+
+  if (repeat === 'weekly' && weekday === undefined) {
+    return '요일을 정해 주세요';
+  }
+
+  return undefined;
+}
+
 export const WATCH_DEPTH_LIMIT = 5;
 
 const isDepth: Check = (value) => {
@@ -190,6 +220,8 @@ export const OPTION_CHECKS: Record<InputKind, Check> = {
   extension: isExtension,
   minutes: isMinutes,
   depth: isDepth,
+  time: isTime,
+  interval: isInterval,
   toggle: isToggle,
   cases: isCases,
   text: isShortText,
@@ -211,6 +243,49 @@ export const NODE_TYPES: Record<string, NodeType> = {
       folder: { label: '감시 폴더', input: 'folder' },
       depth: { label: '하위 폴더', input: 'depth', optional: true },
     },
+  },
+  schedule: {
+    label: '예약 실행',
+    trigger: true,
+    outputs: ['out'],
+    options: {
+      folder: { label: '대상 폴더', input: 'folder' },
+      depth: { label: '하위 폴더', input: 'depth', optional: true },
+      repeat: {
+        label: '반복',
+        input: 'choice',
+        choices: { daily: '매일', weekly: '매주', interval: '일정한 간격' },
+      },
+      weekday: {
+        label: '요일',
+        input: 'choice',
+        optional: true,
+        emptyLabel: '요일 고르기',
+        choices: {
+          '1': '월요일',
+          '2': '화요일',
+          '3': '수요일',
+          '4': '목요일',
+          '5': '금요일',
+          '6': '토요일',
+          '0': '일요일',
+        },
+        shownWhen: { key: 'repeat', values: ['weekly'] },
+      },
+      time: {
+        label: '시각',
+        input: 'time',
+        optional: true,
+        shownWhen: { key: 'repeat', values: ['daily', 'weekly'] },
+      },
+      every: {
+        label: '간격(분)',
+        input: 'interval',
+        optional: true,
+        shownWhen: { key: 'repeat', values: ['interval'] },
+      },
+    },
+    problem: scheduleProblem,
   },
   manual: {
     label: '직접 실행',
@@ -441,8 +516,22 @@ export function folderOptions(pipeline: Pipeline): string[] {
   });
 }
 
+export function isShown(node: PipelineNode, field: OptionField): boolean {
+  if (field.shownWhen === undefined) {
+    return true;
+  }
+
+  const current = node.options[field.shownWhen.key];
+
+  return typeof current === 'string' && field.shownWhen.values.includes(current);
+}
+
+export function folderTrigger(pipeline: Pipeline): PipelineNode | undefined {
+  return pipeline.nodes.find((node) => node.type === 'watch' || node.type === 'schedule');
+}
+
 export function watchScope(pipeline: Pipeline): WatchScope {
-  const trigger = pipeline.nodes.find((node) => node.type === 'watch');
+  const trigger = folderTrigger(pipeline);
 
   return {
     folder: (trigger?.options.folder as string | undefined) ?? '',

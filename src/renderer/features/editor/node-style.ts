@@ -1,4 +1,5 @@
 import {
+  AlarmClock,
   Bell,
   ClipboardList,
   CalendarClock,
@@ -27,6 +28,7 @@ import {
 
 export const NODE_ICONS: Record<string, LucideIcon> = {
   watch: Eye,
+  schedule: AlarmClock,
   manual: MousePointerClick,
   condition: Split,
   switch: Waypoints,
@@ -52,6 +54,7 @@ export const NODE_ICONS: Record<string, LucideIcon> = {
 };
 
 export const NODE_DESCRIPTIONS: Record<string, string> = {
+  schedule: '정해진 시각이나 간격마다 폴더의 새 파일을 처리합니다',
   manual: '파일을 끌어다 놓거나 골라서만 실행합니다',
   condition: '파일 속성에 따라 참과 거짓으로 나눕니다',
   switch: '위에서부터 처음 맞는 갈래로 보냅니다',

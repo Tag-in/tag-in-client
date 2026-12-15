@@ -7,6 +7,7 @@ import type {
   QueuedItem,
   RunLog,
   RunStatus,
+  SavedSchedule,
   SeenFile,
   StepRecord,
   StepResult,
@@ -122,6 +123,15 @@ export function openRunLog(databasePath: string): RunLog {
   );
 
   const deleteWatch = db.prepare('DELETE FROM watches WHERE pipeline_id = ?');
+  const findSchedule = db.prepare(
+    'SELECT definition, next_run FROM schedules WHERE pipeline_id = ?',
+  );
+  const rememberSchedule = db.prepare(
+    `INSERT INTO schedules (pipeline_id, definition, next_run) VALUES (?, ?, ?)
+     ON CONFLICT (pipeline_id) DO UPDATE SET
+       definition = excluded.definition, next_run = excluded.next_run`,
+  );
+  const deleteSchedule = db.prepare('DELETE FROM schedules WHERE pipeline_id = ?');
 
   const inheritOutput = db.prepare(
     'INSERT OR REPLACE INTO outputs (pipeline_id, path_key, size, modified_at) SELECT pipeline_id, ?, ?, ? FROM outputs WHERE path_key = ? AND size = ? AND ABS(modified_at - ?) <= ?',
@@ -216,6 +226,21 @@ export function openRunLog(databasePath: string): RunLog {
 
     forgetWatch(pipelineId: string): void {
       deleteWatch.run(pipelineId);
+      deleteSchedule.run(pipelineId);
+    },
+
+    scheduleOf(pipelineId: string): SavedSchedule | undefined {
+      const row = findSchedule.get(pipelineId);
+
+      if (row === undefined) {
+        return undefined;
+      }
+
+      return { definition: String(row.definition), nextRun: Number(row.next_run) };
+    },
+
+    saveSchedule(pipelineId: string, schedule: SavedSchedule): void {
+      rememberSchedule.run(pipelineId, schedule.definition, schedule.nextRun);
     },
 
     resumeRun(runId: number): void {

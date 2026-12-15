@@ -60,6 +60,7 @@ export interface Activity {
   waiting: number;
   running: boolean;
   problem?: string;
+  nextRun?: number;
   lastRun?: Pick<RunItem, 'status' | 'startedAt'>;
 }
 

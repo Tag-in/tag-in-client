@@ -80,6 +80,12 @@ const CREATE_ADDED_TABLES = `
     modified_at REAL NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS schedules (
+    pipeline_id TEXT PRIMARY KEY,
+    definition TEXT NOT NULL,
+    next_run INTEGER NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS extracted_values (
     step_id INTEGER NOT NULL REFERENCES steps (id),
     name TEXT NOT NULL,
