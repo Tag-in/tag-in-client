@@ -6,6 +6,17 @@ export function variableNames(expression: Expression): string[] {
       return [expression.name];
     case 'call':
       return expression.args.flatMap(variableNames);
+    case 'list':
+      return expression.items.flatMap(variableNames);
+    case 'map':
+      return expression.entries.flatMap((entry) => [
+        ...variableNames(entry.key),
+        ...variableNames(entry.value),
+      ]);
+    case 'index':
+      return [...variableNames(expression.target), ...variableNames(expression.index)];
+    case 'member':
+      return variableNames(expression.target);
     case 'unary':
       return variableNames(expression.operand);
     case 'binary':

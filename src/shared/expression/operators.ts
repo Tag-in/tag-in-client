@@ -11,6 +11,8 @@ export const TYPE_NAMES: Record<StaticType, string> = {
   boolean: '참/거짓',
   date: '날짜',
   none: '없음',
+  list: '목록',
+  map: '맵',
   any: '알 수 없는 값',
 };
 

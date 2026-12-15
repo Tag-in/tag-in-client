@@ -1,4 +1,4 @@
-import { toText } from '../format.ts';
+import { jsonText, toText } from '../format.ts';
 import { problem, type FunctionSpec } from '../types.ts';
 
 const NUMBER_TEXT = /^-?\d+(\.\d+)?$/;
@@ -28,6 +28,10 @@ export const CONVERT_FUNCTIONS: Record<string, FunctionSpec> = {
     returns: 'text',
     run: (args) => {
       const [value] = args;
+
+      if (Array.isArray(value) || value instanceof Map) {
+        return jsonText(value);
+      }
 
       return toText(value);
     },

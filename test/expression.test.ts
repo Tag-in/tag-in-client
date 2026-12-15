@@ -259,3 +259,45 @@ test('정적 검사는 파일 없이 알 수 있는 오류를 잡는다', () => 
   assert.equal(templateProblem('${count +}', types)?.kind, 'syntax');
   assert.equal(templateProblem('$${missing}', types), undefined);
 });
+
+test('목록과 맵 리터럴을 만들고 인덱싱한다', () => {
+  assert.deepEqual(run('[1, 2, 3]'), [1, 2, 3]);
+  assert.equal(run('[10, 20, 30][1]'), 20);
+  assert.equal(run('{"a": 1, "b": 2}["b"]'), 2);
+  assert.equal(run('{"a": {"b": 7}}.a.b'), 7);
+  assert.deepEqual(run('[]'), []);
+  assert.equal((run('{}') as Map<string, Value>).size, 0);
+});
+
+test('목록과 맵은 값 전체로 비교한다', () => {
+  assert.equal(run('[1, [2]] == [1, [2]]'), true);
+  assert.equal(run('[1, 2] != [1, 3]'), true);
+  assert.equal(run('{"a": 1} == {"a": 1}'), true);
+  assert.equal(failure('[1] < [2]').kind, 'type');
+});
+
+test('범위 밖 번호와 없는 키는 오류다', () => {
+  assert.equal(failure('[1][1]').kind, 'range');
+  assert.equal(failure('[1][-1]').kind, 'range');
+  assert.equal(failure('{"a": 1}["b"]').kind, 'range');
+  assert.equal(failure('{"a": 1}.b').kind, 'range');
+  assert.equal(failure('[1]["a"]').kind, 'type');
+  assert.equal(failure('{1: 2}').kind, 'type');
+});
+
+test('목록을 글자로 바꾸려면 text()를 쓴다', () => {
+  assert.equal(run('text([1, "a"])'), '[1,"a"]');
+  assert.equal(run('text({"a": [true]})'), '{"a":[true]}');
+  assert.equal(failure('"x" + [1]').kind, 'type');
+});
+
+test('식 안의 맵 리터럴은 템플릿 중괄호와 겹치지 않는다', () => {
+  assert.equal(renderTemplate('값 ${{"a": 5}.a}', environment), '값 5');
+});
+
+test('목록 크기 상한을 넘으면 오류다', () => {
+  const big: Value = Array.from({ length: 10001 }, () => 0);
+  const crowded: Environment = { ...environment, variables: { big } };
+
+  assert.throws(() => evaluate(parseExpression('big'), crowded), ExpressionError);
+});
