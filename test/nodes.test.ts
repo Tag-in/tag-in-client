@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import exifr from 'exifr';
 import sharp from 'sharp';
-import { nameRulesProblem, watchScope } from '../src/shared/pipeline/index.ts';
+import { nameRulesProblem, watchScope, type PipelineNode } from '../src/shared/pipeline/index.ts';
 import {
   createBatcher,
   createNotificationHealth,
@@ -22,6 +22,7 @@ import {
 } from '../src/main/engine/notification/index.ts';
 import { createMonitor } from '../src/main/engine/monitor/index.ts';
 import { parsePipeline } from '../src/main/engine/pipeline/index.ts';
+import { chooseExtractBranch } from '../src/main/engine/condition/index.ts';
 import { listSources } from '../src/main/engine/preview/index.ts';
 import { previewPipeline } from '../src/main/engine/preview/index.ts';
 import { undoRun } from '../src/main/engine/undo/index.ts';
@@ -918,4 +919,62 @@ test('값 추출은 파일 내용에서도 뽑고, 경로 문자는 바꾸고, �
   assert.throws(parse('(?<a'), /정규식/);
   assert.throws(parse('abc'), /묶음/);
   assert.throws(parse('(?<name>a)'), /이미 쓰는/);
+});
+
+test('값 추출은 사진·PDF·파일 정보를 항목 이름으로 뽑고, 없으면 missing으로 보낸다', async () => {
+  const { input, log } = setup();
+  const photo = join(input, 'a.jpg');
+  const pdf = join(input, 'a.pdf');
+  const plain = join(input, 'a.txt');
+  const background = { r: 0, g: 128, b: 0 };
+
+  await sharp({ create: { width: 30, height: 20, channels: 3, background } })
+    .withExif({ IFD0: { Make: 'Canon', Model: 'Canon EOS 5D' } })
+    .jpeg()
+    .toFile(photo);
+
+  const pdfBytes = pdfWith('hello')
+    .toString('latin1')
+    .replace(
+      '<< /Type /Catalog',
+      '<< /Title (보고서) /CreationDate (D:20240102030405) /Type /Catalog',
+    );
+
+  writeFileSync(pdf, pdfBytes, 'latin1');
+  writeFileSync(plain, 'abcde');
+
+  const extract = (source: string, field: string): PipelineNode => {
+    return { id: 'e', type: 'extract', options: { source, field }, position: { x: 0, y: 0 } };
+  };
+  const camera = await chooseExtractBranch(extract('photo', '카메라'), photo);
+  const width = await chooseExtractBranch(extract('photo', '사진너비'), photo);
+  const size = await chooseExtractBranch(extract('file', '파일크기'), plain);
+  const pages = await chooseExtractBranch(extract('pdf', '쪽수'), pdf);
+  const noDate = await chooseExtractBranch(extract('photo', '촬영일'), photo);
+  const notPhoto = await chooseExtractBranch(extract('photo', '카메라'), plain);
+
+  assert.deepEqual(camera.values, { 카메라: 'Canon EOS 5D' });
+  assert.deepEqual(width.values, { 사진너비: '30' });
+  assert.deepEqual(size.values, { 파일크기: '5' });
+  assert.deepEqual(pages.values, { 쪽수: '1' });
+  assert.equal(noDate.port, 'missing');
+  assert.equal(notPhoto.port, 'missing');
+
+  const parse = (options: object) => {
+    return () => {
+      return parsePipeline({
+        schemaVersion: 1,
+        id: 'p',
+        name: 't',
+        edges: [{ from: 'w', fromPort: 'out', to: 'e' }],
+        nodes: [node('w', 'manual'), node('e', 'extract', options)],
+      });
+    };
+  };
+
+  assert.doesNotThrow(parse({ source: 'pdf', field: 'PDF제목' }));
+  assert.throws(parse({ source: 'pdf', field: '카메라' }), /맞는 항목/);
+  assert.throws(parse({ source: 'photo' }), /값이 없거나/);
+
+  log.close();
 });

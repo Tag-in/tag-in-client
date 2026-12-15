@@ -1,6 +1,6 @@
 import { COMMAND_VARIABLES } from '../command/index.ts';
 import type { StaticType } from '../expression/index.ts';
-import { groupNames } from '../extract/index.ts';
+import { extractedNames } from '../extract/index.ts';
 import { isVariable, placeholderNames, templateIssue } from '../template/index.ts';
 import { loopBodies, loopTypesAt } from './loops.ts';
 import { NODE_TYPES } from './node-types/index.ts';
@@ -42,7 +42,7 @@ function unknownName(
 export function declaredNames(nodes: readonly PipelineNode[]): Set<string> {
   const extractNodes = nodes.filter((node) => node.type === 'extract');
 
-  return new Set(extractNodes.flatMap((node) => groupNames(String(node.options.pattern))));
+  return new Set(extractNodes.flatMap((node) => extractedNames(node.options)));
 }
 
 export function undeclaredName(

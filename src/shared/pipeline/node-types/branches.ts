@@ -1,5 +1,11 @@
-import { extractProblem } from '../../extract/index.ts';
+import { extractProblem, METADATA_FIELDS } from '../../extract/index.ts';
 import type { NodeType, SwitchCase } from '../types.ts';
+
+function metadataChoices(): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(METADATA_FIELDS).map(([name, { label }]) => [name, label]),
+  );
+}
 
 export const ELSE_PORT = 'else';
 
@@ -34,9 +40,25 @@ export const BRANCH_TYPES: Record<string, NodeType> = {
       source: {
         label: '찾을 곳',
         input: 'choice',
-        choices: { name: '파일 이름', content: '파일 내용' },
+        choices: {
+          name: '파일 이름',
+          content: '파일 내용',
+          photo: '사진 정보',
+          pdf: 'PDF 정보',
+          file: '파일 정보',
+        },
       },
-      pattern: { label: '정규식', input: 'text' },
+      pattern: {
+        label: '정규식',
+        input: 'text',
+        shownWhen: { key: 'source', values: ['name', 'content'] },
+      },
+      field: {
+        label: '항목',
+        input: 'choice',
+        choices: metadataChoices(),
+        shownWhen: { key: 'source', values: ['photo', 'pdf', 'file'] },
+      },
     },
     problem: extractProblem,
   },

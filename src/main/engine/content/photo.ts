@@ -2,6 +2,7 @@ import exifr from 'exifr';
 
 export interface PhotoInfo {
   takenAt?: Date;
+  camera?: string;
   width: number;
   height: number;
 }
@@ -22,6 +23,8 @@ const PHOTO_EXTENSIONS = [
 const TAGS = [
   'DateTimeOriginal',
   'CreateDate',
+  'Make',
+  'Model',
   'ExifImageWidth',
   'ExifImageHeight',
   'ImageWidth',
@@ -36,6 +39,17 @@ function dateOf(...values: unknown[]): Date | undefined {
   return values.find((value): value is Date => {
     return value instanceof Date && !Number.isNaN(value.getTime());
   });
+}
+
+function cameraOf(make: unknown, model: unknown): string | undefined {
+  const brand = typeof make === 'string' ? make.trim() : '';
+  const name = typeof model === 'string' ? model.trim() : '';
+
+  if (name.startsWith(brand)) {
+    return name === '' ? undefined : name;
+  }
+
+  return `${brand} ${name}`.trim();
 }
 
 export function isPhoto(extension: string): boolean {
@@ -58,5 +72,8 @@ export async function readPhoto(path: string, extension: string): Promise<PhotoI
   const width = numberOf(tags.ExifImageWidth) || numberOf(tags.ImageWidth);
   const height = numberOf(tags.ExifImageHeight) || numberOf(tags.ImageHeight);
 
-  return { takenAt: dateOf(tags.DateTimeOriginal, tags.CreateDate), width, height };
+  const takenAt = dateOf(tags.DateTimeOriginal, tags.CreateDate);
+  const camera = cameraOf(tags.Make, tags.Model);
+
+  return { takenAt, camera, width, height };
 }
