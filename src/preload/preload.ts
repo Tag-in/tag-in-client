@@ -21,6 +21,9 @@ import {
   PIPELINE_PREVIEW_CHANNEL,
   PIPELINE_PREVIEW_FILE_CHANNEL,
   PIPELINE_READ_CHANNEL,
+  VARIABLES_READ_CHANNEL,
+  VARIABLES_RESET_CHANNEL,
+  VARIABLES_WRITE_CHANNEL,
   PIPELINE_SAVE_CHANNEL,
   PIPELINE_REMOVE_CHANNEL,
   SNAPSHOT_CHANGED_CHANNEL,
@@ -55,6 +58,11 @@ const api: TagInApi = {
   createExamplePipeline: (key) => ipcRenderer.invoke(PIPELINE_EXAMPLE_CHANNEL, key),
   importPipeline: () => ipcRenderer.invoke(PIPELINE_IMPORT_CHANNEL),
   readPipeline: (id) => ipcRenderer.invoke(PIPELINE_READ_CHANNEL, id),
+  readVariables: (pipelineId) => ipcRenderer.invoke(VARIABLES_READ_CHANNEL, pipelineId),
+  writeVariable: (pipelineId, name, json) =>
+    ipcRenderer.invoke(VARIABLES_WRITE_CHANNEL, pipelineId, name, json),
+  resetVariable: (pipelineId, name) =>
+    ipcRenderer.invoke(VARIABLES_RESET_CHANNEL, pipelineId, name),
   savePipeline: (pipeline, isForced) =>
     ipcRenderer.invoke(PIPELINE_SAVE_CHANNEL, pipeline, isForced),
   checkPipeline: (pipeline) => ipcRenderer.invoke(PIPELINE_CHECK_CHANNEL, pipeline),

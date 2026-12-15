@@ -540,6 +540,8 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
         onRemove={(name) => change((current) => removeVariable(current, name))}
         onRename={(from, to) => change((current) => renameVariable(current, from, to))}
         pipeline={draft}
+        run={run}
+        saved={saved}
       />
 
       {isJsonOpen && (

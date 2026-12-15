@@ -6,7 +6,12 @@ import { after, test } from 'node:test';
 import { parsePipeline, type Pipeline } from '../src/main/engine/pipeline/index.ts';
 import { openRunLog } from '../src/main/engine/run-log/index.ts';
 import { runPipeline } from '../src/main/engine/runner/index.ts';
-import { createVariableStore } from '../src/main/engine/variables/index.ts';
+import {
+  createVariableStore,
+  readPersistent,
+  resetPersistent,
+  writePersistent,
+} from '../src/main/engine/variables/index.ts';
 
 const base = mkdtempSync(join(tmpdir(), 'tag-in-variables-'));
 
@@ -205,4 +210,28 @@ test('set 노드의 타입이 선언과 다르면 실행이 실패한다', async
 
   assert.equal(result.status, 'failed');
   assert.match(result.error ?? '', /count/);
+});
+
+test('지속 변수의 현재 값을 보고 고치고 초기화한다', async () => {
+  const declared = {
+    total: { type: 'number', initial: 1, persistent: true },
+    tags: { type: 'list', initial: [], persistent: true },
+    other: { type: 'number', initial: 0 },
+  };
+  const { pipeline, root } = build('${total}', declared);
+  const store = createVariableStore(join(root, 'variables'));
+
+  assert.deepEqual(await readPersistent(store, pipeline), { total: '1', tags: '[]' });
+
+  await writePersistent(store, pipeline, 'total', '42');
+  await writePersistent(store, pipeline, 'tags', '["a", "b"]');
+
+  assert.deepEqual(await readPersistent(store, pipeline), { total: '42', tags: '["a","b"]' });
+
+  await assert.rejects(writePersistent(store, pipeline, 'total', '"글자"'), /타입/);
+  await assert.rejects(writePersistent(store, pipeline, 'other', '1'), /지속 변수가 아닙니다/);
+
+  await resetPersistent(store, pipeline, 'total');
+
+  assert.deepEqual(await readPersistent(store, pipeline), { total: '1', tags: '["a","b"]' });
 });

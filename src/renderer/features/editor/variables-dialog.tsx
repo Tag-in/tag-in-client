@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type {
   Pipeline,
@@ -46,8 +46,40 @@ function parseCollection(kind: VariableKind, text: string): unknown {
   }
 }
 
+interface CurrentProps {
+  name: string;
+  value: string;
+  onWrite: (json: string) => void;
+  onReset: () => void;
+}
+
+function CurrentValue({ name, value, onWrite, onReset }: CurrentProps) {
+  const [text, setText] = useState(value);
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-xs text-muted-foreground">현재 값</span>
+      <Input
+        aria-label={`${name} 현재 값`}
+        className="min-w-32 flex-1 font-mono"
+        onChange={(event) => setText(event.target.value)}
+        value={text}
+      />
+      <Button disabled={text === value} onClick={() => onWrite(text)} size="sm" variant="outline">
+        적용
+      </Button>
+      <Button onClick={onReset} size="sm" variant="ghost">
+        초기값으로
+      </Button>
+    </div>
+  );
+}
+
 interface RowProps {
   name: string;
+  current?: string;
+  onWrite: (json: string) => void;
+  onReset: () => void;
   declaration: VariableDeclaration;
   isTaken: (name: string) => boolean;
   onRename: (to: string) => void;
@@ -55,7 +87,9 @@ interface RowProps {
   onRemove: () => void;
 }
 
-function Row({ name, declaration, isTaken, onRename, onChange, onRemove }: RowProps) {
+function Row(props: RowProps) {
+  const { name, declaration, current, isTaken } = props;
+  const { onRename, onChange, onRemove, onWrite, onReset } = props;
   const [nameText, setNameText] = useState(name);
   const [initial, setInitial] = useState(initialText(declaration));
   const [problem, setProblem] = useState<string>();
@@ -174,6 +208,15 @@ function Row({ name, declaration, isTaken, onRename, onChange, onRemove }: RowPr
           <Trash2 aria-hidden />
         </Button>
       </div>
+      {current !== undefined && (
+        <CurrentValue
+          key={current}
+          name={name}
+          onReset={onReset}
+          onWrite={onWrite}
+          value={current}
+        />
+      )}
       {problem !== undefined && <p className="text-xs text-warning">{problem}</p>}
     </li>
   );
@@ -182,6 +225,8 @@ function Row({ name, declaration, isTaken, onRename, onChange, onRemove }: RowPr
 interface Props {
   isOpen: boolean;
   pipeline: Pipeline;
+  saved?: Pipeline;
+  run: (command: () => Promise<void>) => void;
   onClose: () => void;
   onDeclare: () => void;
   onChange: (name: string, declaration: VariableDeclaration) => void;
@@ -190,8 +235,36 @@ interface Props {
 }
 
 export function VariablesDialog(props: Props) {
-  const { isOpen, pipeline, onClose, onDeclare, onChange, onRename, onRemove } = props;
+  const { isOpen, pipeline, saved, run, onClose, onDeclare, onChange, onRename, onRemove } = props;
+  const [current, setCurrent] = useState<Record<string, string>>({});
   const entries = Object.entries(pipeline.variables ?? {});
+  const hasSavedPersistent = Object.values(saved?.variables ?? {}).some((item) => item.persistent);
+
+  function refresh(): void {
+    if (saved === undefined || !hasSavedPersistent) {
+      setCurrent({});
+
+      return;
+    }
+
+    run(async () => setCurrent(await window.tagIn.readVariables(saved.id)));
+  }
+
+  useEffect(() => {
+    if (isOpen) {
+      refresh();
+    }
+  }, [isOpen]);
+
+  function isSavedPersistent(name: string, declaration: VariableDeclaration): boolean {
+    const before = saved?.variables?.[name];
+
+    return (
+      before?.persistent === true &&
+      declaration.persistent === true &&
+      before.type === declaration.type
+    );
+  }
 
   return (
     <Dialog onOpenChange={(open) => !open && onClose()} open={isOpen}>
@@ -208,12 +281,25 @@ export function VariablesDialog(props: Props) {
           {entries.map(([name, declaration]) => (
             <Row
               key={name}
+              current={isSavedPersistent(name, declaration) ? current[name] : undefined}
               declaration={declaration}
               isTaken={(candidate) => Object.hasOwn(pipeline.variables ?? {}, candidate)}
               name={name}
               onChange={(next) => onChange(name, next)}
               onRemove={() => onRemove(name)}
               onRename={(to) => onRename(name, to)}
+              onReset={() =>
+                run(async () => {
+                  await window.tagIn.resetVariable(saved!.id, name);
+                  refresh();
+                })
+              }
+              onWrite={(json) =>
+                run(async () => {
+                  await window.tagIn.writeVariable(saved!.id, name, json);
+                  refresh();
+                })
+              }
             />
           ))}
           {entries.length === 0 && (
