@@ -60,6 +60,10 @@ export function createLoops(options: LoopOptions) {
   }
 
   return {
+    get depth() {
+      return frames.length;
+    },
+
     resume(node: PipelineNode | undefined, path: string) {
       const frame = frames.at(-1);
 

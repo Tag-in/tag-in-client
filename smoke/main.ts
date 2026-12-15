@@ -68,6 +68,18 @@ const CONTROL_PIPELINE = {
       position: { x: 480, y: 150 },
     },
     {
+      id: 'zip',
+      type: 'zip',
+      options: { folder: sampleDir },
+      position: { x: 720, y: 150 },
+    },
+    {
+      id: 'unzip',
+      type: 'unzip',
+      options: { folder: sampleDir },
+      position: { x: 960, y: 150 },
+    },
+    {
       id: 'stop',
       type: 'stop',
       options: { status: 'success' },
@@ -79,7 +91,9 @@ const CONTROL_PIPELINE = {
     { from: 'call', fromPort: 'out', to: 'loop' },
     { from: 'loop', fromPort: 'body', to: 'wait' },
     { from: 'loop', fromPort: 'done', to: 'copy' },
-    { from: 'copy', fromPort: 'out', to: 'stop' },
+    { from: 'copy', fromPort: 'out', to: 'zip' },
+    { from: 'zip', fromPort: 'out', to: 'unzip' },
+    { from: 'unzip', fromPort: 'out', to: 'stop' },
     { from: 'wait', fromPort: 'error', to: 'stop' },
   ],
 };
@@ -142,10 +156,25 @@ async function checkControlNodes(window: BrowserWindow): Promise<void> {
       const createFolder = document.querySelector('[aria-label="대상 폴더 자동 생성"]');
       const preservePath = document.querySelector('[aria-label="감시 폴더 기준 상대 경로 보존"]');
 
-      return [
+      const copyChecks = [
         collision.textContent.includes('자동 번호 추가'),
         createFolder?.getAttribute('aria-checked') === 'false',
         preservePath?.getAttribute('aria-checked') === 'false',
+      ];
+
+      const zip = await until(() => document.querySelector('.react-flow__node[data-id="zip"]'));
+      const unzip = await until(() => document.querySelector('.react-flow__node[data-id="unzip"]'));
+
+      zip.click();
+
+      const level = await until(() => document.querySelector('[aria-label="압축 수준"]'));
+      const password = document.querySelector('input[type="password"]');
+
+      return [
+        level.textContent.includes('기본값'),
+        password !== null,
+        unzip.querySelector('[data-handleid="out"]') !== null,
+        ...copyChecks,
         ...themes,
         visibleArgument,
         loop.querySelector('[data-handleid="body"]') !== null,
@@ -156,7 +185,7 @@ async function checkControlNodes(window: BrowserWindow): Promise<void> {
     })()`,
   );
 
-  assert.deepEqual(checked, Array(10).fill(true));
+  assert.deepEqual(checked, Array(13).fill(true));
 }
 
 async function checkRunningLoop(window: BrowserWindow): Promise<void> {

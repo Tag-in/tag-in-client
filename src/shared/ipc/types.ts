@@ -215,6 +215,7 @@ export interface TagInApi {
   checkPipeline(pipeline: Pipeline): Promise<GateResult>;
   previewPipeline(pipeline: Pipeline): Promise<PreviewResult>;
   previewPipelineFile(pipeline: Pipeline): Promise<PreviewResult | undefined>;
+  protectZipPassword(password: string): Promise<string>;
   chooseNodeFolder(): Promise<string | undefined>;
   removePipeline(id: string): Promise<void>;
   setPipelineEnabled(id: string, enabled: boolean): Promise<void>;

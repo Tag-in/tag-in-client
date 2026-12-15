@@ -49,7 +49,7 @@ async function createInside(root: string, folder: string, created: Set<string>):
   }
 }
 
-export async function fillFolder(root: string, items: readonly FolderItem[]): Promise<void> {
+export async function fillFolder(root: string, items: readonly FolderItem[]): Promise<string[]> {
   const files: string[] = [];
   const folders = new Set([root]);
 
@@ -70,4 +70,6 @@ export async function fillFolder(root: string, items: readonly FolderItem[]): Pr
 
     throw error;
   }
+
+  return files;
 }

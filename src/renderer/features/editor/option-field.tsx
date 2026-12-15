@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { FolderOpen } from 'lucide-react';
 import type { CommandExample } from '../../../shared/command/index.ts';
 import type { Rule } from '../../../shared/condition/index.ts';
@@ -46,6 +47,48 @@ export function OptionField(props: Props) {
   const { field, programs, value, onChange, onExample, run, extractedNames = [] } = props;
   const { variableNames = [] } = props;
   const { label, input, optional } = field;
+  const passwordInput = useRef<HTMLInputElement>(null);
+
+  if (input === 'password') {
+    return (
+      <div className="flex flex-col gap-1">
+        <label>
+          {label} (선택)
+          <Input
+            ref={passwordInput}
+            type="password"
+            autoComplete="new-password"
+            maxLength={1024}
+            placeholder={value ? '새 비밀번호' : '비밀번호 입력'}
+          />
+        </label>
+        <Button
+          variant="outline"
+          onClick={() => {
+            const field = passwordInput.current;
+
+            if (field && field.value) {
+              run(async () => {
+                const encrypted = await window.tagIn.protectZipPassword(field.value);
+
+                if (field.isConnected) {
+                  field.value = '';
+                  onChange(encrypted);
+                }
+              });
+            }
+          }}
+        >
+          비밀번호 적용
+        </Button>
+        {value !== undefined && (
+          <Button variant="outline" onClick={() => onChange(undefined)}>
+            {value === 'unset' ? '재설정 필요 · 비밀번호 사용 해제' : '저장된 비밀번호 해제'}
+          </Button>
+        )}
+      </div>
+    );
+  }
 
   if (input === 'folder') {
     return (

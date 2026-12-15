@@ -59,6 +59,7 @@ export type InputKind =
   | 'toggle'
   | 'cases'
   | 'text'
+  | 'password'
   | 'choice'
   | 'parameters'
   | 'callArguments'

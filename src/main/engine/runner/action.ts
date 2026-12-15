@@ -11,6 +11,7 @@ import {
   executeUnzip,
   executeZip,
   type ActionResult,
+  type ArchiveOptions,
   type ConvertOptions,
   type ImageConvertOptions,
   type ImageResizeOptions,
@@ -93,11 +94,11 @@ export async function executeNode(
   }
 
   if (type === 'zip') {
-    return executeZip(source, options as unknown as TransferOptions, allowedDirs, onPlace);
+    return executeZip(source, options as unknown as ArchiveOptions, allowedDirs, onPlace);
   }
 
   if (type === 'unzip') {
-    return executeUnzip(source, options as unknown as TransferOptions, allowedDirs, onPlace);
+    return executeUnzip(source, options as unknown as ArchiveOptions, allowedDirs, onPlace);
   }
 
   throw new Error(`실행할 수 없는 노드 종류: ${type}`);

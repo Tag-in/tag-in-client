@@ -20,6 +20,10 @@ function withoutLocalPaths(node: PipelineNode): PipelineNode {
       options[key] = UNSET_FOLDER;
     }
 
+    if (field.input === 'password' && key in options) {
+      options[key] = 'unset';
+    }
+
     if (field.input === 'program') {
       options[key] = UNSET_PROGRAM;
     }

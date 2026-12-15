@@ -29,9 +29,10 @@ export {
 } from './transfer.ts';
 export { executeUnzip } from './unzip.ts';
 export { openArchive } from './zip-entries.ts';
-export { executeZip, planUnzip, planZip } from './zip.ts';
+export { registerZipPasswords, zipPassword, executeZip, planUnzip, planZip } from './zip.ts';
 export type {
   ActionResult,
+  ArchiveOptions,
   AuthorizedProgram,
   CommandHost,
   CommandOptions,
