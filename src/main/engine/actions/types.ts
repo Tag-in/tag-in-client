@@ -37,10 +37,16 @@ export interface ConvertOptions extends TransferOptions {
 export interface ImageConvertOptions extends TransferOptions {
   format: 'jpeg' | 'png' | 'webp';
   quality?: 'high' | 'normal' | 'low';
+  qualityValue?: number;
 }
 
 export interface ImageResizeOptions extends TransferOptions {
   longSide?: string;
+  width?: number;
+  height?: number;
+  fit?: 'cover';
+  percent?: number;
+  skipIfSmaller?: boolean;
   rotate?: string;
 }
 

@@ -344,6 +344,75 @@ test('이미지 크기는 긴 변을 줄이고 돌려서 새 파일로 저장한
   assert.equal(existsSync(join(output, 'a.png')), false);
 });
 
+test('이미지 크기는 퍼센트로 줄이고 정확한 크기로 자른다', async () => {
+  const { root, input, output, log } = setup();
+  const percentPipeline = pipelineOf(
+    node('watch', 'watch', { folder: input }),
+    node('r', 'imageResize', { folder: output, percent: 50 }),
+  );
+  const coverPipeline = pipelineOf(
+    node('watch', 'watch', { folder: input }),
+    node('r', 'imageResize', {
+      folder: join(output, 'cover'),
+
+      width: 100,
+      height: 100,
+      fit: 'cover',
+    }),
+  );
+  const source = join(input, 'a.png');
+  const background = { r: 0, g: 0, b: 255 };
+
+  mkdirSync(join(output, 'cover'), { recursive: true });
+
+  await sharp({ create: { width: 400, height: 200, channels: 3, background } })
+    .png()
+    .toFile(source);
+
+  await runPipeline(percentPipeline, source, [root], log);
+  await runPipeline(coverPipeline, source, [root], log);
+
+  log.close();
+
+  const halved = await sharp(join(output, 'a.png')).metadata();
+  const covered = await sharp(join(output, 'cover', 'a.png')).metadata();
+
+  assert.equal(halved.width, 200);
+  assert.equal(halved.height, 100);
+  assert.equal(covered.width, 100);
+  assert.equal(covered.height, 100);
+});
+
+test('이미지 크기는 이미 작으면 건너뛰고 실행을 끝낸다', async () => {
+  const { root, input, output, log } = setup();
+  const pipeline = pipelineOf(
+    node('watch', 'watch', { folder: input }),
+    node('r', 'imageResize', { folder: output, width: 500, skipIfSmaller: true }),
+  );
+  const source = join(input, 'a.png');
+  const background = { r: 0, g: 0, b: 255 };
+
+  await sharp({ create: { width: 400, height: 200, channels: 3, background } })
+    .png()
+    .toFile(source);
+
+  const result = await runPipeline(pipeline, source, [root], log);
+
+  log.close();
+
+  assert.equal(result.status, 'succeeded');
+  assert.equal(existsSync(join(output, 'a.png')), false);
+});
+
+test('이미지 크기는 크기 지정 방식을 둘 이상 받지 않는다', () => {
+  assert.throws(() => {
+    pipelineOf(
+      node('watch', 'watch', { folder: '/in' }),
+      node('r', 'imageResize', { folder: '/out', percent: 50, width: 100 }),
+    );
+  }, /한 가지 방식/);
+});
+
 test('이미지 크기는 줄일 크기와 회전이 모두 없으면 저장하지 않는다', () => {
   assert.throws(() => {
     pipelineOf(

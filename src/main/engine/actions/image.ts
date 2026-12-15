@@ -10,7 +10,7 @@ import {
   writeTemporary,
   type OnPlace,
 } from '../safe-fs/index.ts';
-import { planTransfer } from './transfer.ts';
+import { planTransfer, TransferSkipped } from './transfer.ts';
 import type {
   ActionResult,
   ImageConvertOptions,
@@ -58,7 +58,7 @@ export async function openImage(source: string): Promise<Sharp> {
 
 export async function renderImage(source: string, options: ImageConvertOptions): Promise<Buffer> {
   const image = await openImage(source);
-  const quality = IMAGE_QUALITIES[options.quality ?? 'normal'] as number;
+  const quality = options.qualityValue ?? (IMAGE_QUALITIES[options.quality ?? 'normal'] as number);
   const oriented = image.rotate();
 
   if (options.format === 'png') {
@@ -127,20 +127,63 @@ export async function openResizable(source: string): Promise<Sharp> {
 
 export async function renderResized(source: string, options: ImageResizeOptions): Promise<Buffer> {
   const image = await openResizable(source);
-  const { format } = await image.metadata();
+  const { format, width, height, orientation } = await image.metadata();
   const oriented = image.rotate();
   const turned = options.rotate === undefined ? oriented : oriented.rotate(Number(options.rotate));
-  const fitted =
-    options.longSide === undefined
-      ? turned
-      : turned.resize({
-          width: Number(options.longSide),
-          height: Number(options.longSide),
-          fit: 'inside',
-          withoutEnlargement: true,
-        });
+  const swapped = (orientation ?? 1) >= 5 || options.rotate === '90' || options.rotate === '270';
+  const bothSwapped =
+    (orientation ?? 1) >= 5 && (options.rotate === '90' || options.rotate === '270');
+  const turnedSwap = swapped && !bothSwapped;
+  const currentWidth = turnedSwap ? (height ?? 0) : (width ?? 0);
+  const currentHeight = turnedSwap ? (width ?? 0) : (height ?? 0);
+  const box = targetBox(options, currentWidth, currentHeight);
+
+  if (box === undefined) {
+    return encodeKeepingFormat(turned, format);
+  }
+
+  const smaller = currentWidth <= box.width && currentHeight <= box.height;
+
+  if (options.skipIfSmaller === true && options.rotate === undefined && smaller) {
+    throw new TransferSkipped(`이미 목표 크기보다 작아 그대로 두었습니다: ${source}`);
+  }
+
+  const fitted = turned.resize({
+    width: box.width,
+    height: box.height,
+    fit: options.fit === 'cover' ? 'cover' : 'inside',
+    withoutEnlargement: options.fit !== 'cover',
+  });
 
   return encodeKeepingFormat(fitted, format);
+}
+
+function targetBox(
+  options: ImageResizeOptions,
+  currentWidth: number,
+  currentHeight: number,
+): { width: number; height: number } | undefined {
+  if (options.longSide !== undefined) {
+    return { width: Number(options.longSide), height: Number(options.longSide) };
+  }
+
+  if (options.percent !== undefined) {
+    const ratio = options.percent / 100;
+
+    return {
+      width: Math.max(1, Math.round(currentWidth * ratio)),
+      height: Math.max(1, Math.round(currentHeight * ratio)),
+    };
+  }
+
+  if (options.width !== undefined || options.height !== undefined) {
+    return {
+      width: options.width ?? 16384,
+      height: options.height ?? 16384,
+    };
+  }
+
+  return undefined;
 }
 
 function encodeKeepingFormat(image: Sharp, format: string | undefined): Promise<Buffer> {

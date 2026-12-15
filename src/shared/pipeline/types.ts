@@ -51,6 +51,7 @@ export type InputKind =
   | 'outputName'
   | 'extension'
   | 'minutes'
+  | 'integer'
   | 'depth'
   | 'time'
   | 'interval'
@@ -72,6 +73,7 @@ export interface OptionField {
   optional?: true;
   choices?: Record<string, string>;
   emptyLabel?: string;
+  range?: readonly [number, number];
   shownWhen?: { key: string; values: readonly string[] };
 }
 
