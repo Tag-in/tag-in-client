@@ -1,6 +1,8 @@
 import { dirname, extname } from 'node:path';
 import {
   openArchive,
+  openImage,
+  planImage,
   planFixExtension,
   planModifiedTime,
   planRecord,
@@ -14,6 +16,7 @@ import {
   type CommandOptions,
   type RecordOptions,
   type ConvertOptions,
+  type ImageConvertOptions,
   type ReplaceOptions,
   type TransferOptions,
 } from '../actions/index.ts';
@@ -55,6 +58,12 @@ async function planCandidate(
   if (type === 'move' || type === 'copy' || type === 'convertEncoding') {
     const transfer = options as unknown as TransferOptions;
     const target = await planTransfer(current, transfer, original);
+
+    return (number) => numberedPath(target, number);
+  }
+
+  if (type === 'imageConvert') {
+    const target = await planImage(current, options as unknown as ImageConvertOptions, original);
 
     return (number) => numberedPath(target, number);
   }
@@ -136,7 +145,9 @@ export async function previewNode(
   }
 
   const candidate = await planCandidate(node, current, original);
-  const keepsSource = ['convertEncoding', 'copy', 'zip', 'unzip'].includes(node.type);
+  const keepsSource = ['convertEncoding', 'imageConvert', 'copy', 'zip', 'unzip'].includes(
+    node.type,
+  );
 
   await assertAllowed(current, allowedDirs);
   await assertAllowed(candidate(0), allowedDirs);
@@ -148,6 +159,10 @@ export async function previewNode(
 
   if (node.type === 'convertEncoding') {
     await readConverted(original, node.options as unknown as ConvertOptions);
+  }
+
+  if (node.type === 'imageConvert') {
+    await openImage(original);
   }
 
   if (node.type === 'unzip') {

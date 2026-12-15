@@ -2,6 +2,7 @@ import {
   executeConvert,
   executeCopy,
   executeFixExtension,
+  executeImageConvert,
   executeMove,
   executeRename,
   executeReplaceName,
@@ -9,6 +10,7 @@ import {
   executeZip,
   type ActionResult,
   type ConvertOptions,
+  type ImageConvertOptions,
   type ReplaceOptions,
   type TransferOptions,
 } from '../actions/index.ts';
@@ -37,6 +39,15 @@ export async function executeNode(
 
   if (type === 'convertEncoding') {
     return executeConvert(source, options as unknown as ConvertOptions, allowedDirs, onPlace);
+  }
+
+  if (type === 'imageConvert') {
+    return executeImageConvert(
+      source,
+      options as unknown as ImageConvertOptions,
+      allowedDirs,
+      onPlace,
+    );
   }
 
   if (type === 'move') {

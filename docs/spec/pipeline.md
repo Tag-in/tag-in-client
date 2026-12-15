@@ -42,6 +42,7 @@ interface Pipeline {
 | `replaceName` | `find`·`replace`·`regex`·`case`·`spaces`(모두 선택) | 이름 바꾸기 |
 | `fixExtension` | 없음 | 확장자 바로잡기 |
 | `setDate` | `basis` | 수정일 바꾸기 |
+| `imageConvert` | `folder`, `format`(`jpeg`·`png`·`webp`), `quality`(선택: `high`·`normal`·`low`) | 새 형식의 새 파일. 원본은 둔다 |
 | `convertEncoding` | `folder`, `encoding`, `newline`(선택) | UTF-8 새 파일. 원본을 다음 단계로 넘긴다 |
 | `notify` | `message` | OS 알림 |
 | `open` | 없음 | Finder·탐색기에서 보여 주기 |

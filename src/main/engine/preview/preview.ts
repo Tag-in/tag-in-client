@@ -94,7 +94,7 @@ export async function previewPipeline(
           }
 
           if (isConverted) {
-            throw new Error('인코딩을 바꾼 뒤의 조건 결과는 실행해야 알 수 있습니다');
+            throw new Error('파일을 변환한 뒤의 조건 결과는 실행해야 알 수 있습니다');
           }
 
           if (isCommandOutput) {
@@ -135,7 +135,8 @@ export async function previewPipeline(
           current = to;
           isCopy = isCopy || node.type === 'copy';
           isZipped = isZipped || node.type === 'zip';
-          isConverted = isConverted || node.type === 'convertEncoding';
+          isConverted =
+            isConverted || node.type === 'convertEncoding' || node.type === 'imageConvert';
         }
 
         node = nextNode(pipeline, node);

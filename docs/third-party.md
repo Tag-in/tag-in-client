@@ -65,3 +65,7 @@ SOFTWARE.
 ## exifr
 
 조건식과 템플릿의 `taken`, `width`, `height`와 수정일 바꾸기의 촬영일 기준이 사진의 EXIF를 읽을 때 쓴다(`src/main/engine/content/photo.ts`). [exifr](https://github.com/MikeKovarik/exifr)는 MIT 라이선스이고, 라이선스 전문은 설치본에 묶이는 `node_modules/exifr/LICENSE`에 있다.
+
+## sharp
+
+이미지 변환 노드가 이미지를 읽고 쓸 때 쓴다(`src/main/engine/actions/image.ts`). [sharp](https://github.com/lovell/sharp)는 Apache License 2.0이고, 함께 설치되는 `@img/sharp-*` 바이너리는 Apache-2.0, 그 안에 묶인 libvips(`@img/sharp-libvips-*`)는 LGPL-3.0-or-later다. 라이선스 전문은 설치본에 묶이는 `node_modules/sharp/LICENSE`와 각 `@img` 패키지에 있다. libvips는 동적 라이브러리로 앱 밖에 풀어 두므로 사용자가 바꿔 끼울 수 있다.
