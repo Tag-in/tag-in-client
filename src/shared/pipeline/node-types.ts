@@ -274,6 +274,11 @@ export const NODE_TYPES: Record<string, NodeType> = {
   },
   unzip: { label: '해제', outputs: [], options: transfer },
   trash: { label: '휴지통', outputs: [], options: {} },
+  notify: {
+    label: '알림',
+    outputs: ['out'],
+    options: { message: { label: '문구', input: 'outputName' } },
+  },
   command: {
     label: '명령',
     outputs: ['out'],

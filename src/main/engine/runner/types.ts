@@ -1,6 +1,10 @@
 import type { RunStatus } from '../run-log/index.ts';
 
-export interface RunControl {
+export interface Effects {
+  notify?: (title: string, message: string) => void;
+}
+
+export interface RunControl extends Effects {
   signal?: AbortSignal;
   onStart?: (runId: number) => void;
 }

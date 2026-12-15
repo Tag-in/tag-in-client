@@ -110,6 +110,12 @@ export async function previewNode(
     return current;
   }
 
+  if (node.type === 'notify') {
+    await assertAllowed(current, allowedDirs);
+
+    return current;
+  }
+
   if (node.type === 'setDate') {
     await assertAllowed(current, allowedDirs);
     planModifiedTime(current, node.options.basis as string);

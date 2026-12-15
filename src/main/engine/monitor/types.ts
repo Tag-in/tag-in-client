@@ -10,7 +10,7 @@ import type {
 import type { CommandHost } from '../actions/index.ts';
 import type { Pipeline } from '../pipeline/index.ts';
 import type { RunLog } from '../run-log/index.ts';
-import type { RunResult } from '../runner/index.ts';
+import type { Effects, RunResult } from '../runner/index.ts';
 import type { Trash } from '../safe-fs/index.ts';
 import type { TriggerWatcher } from '../trigger/index.ts';
 
@@ -32,6 +32,7 @@ export interface MonitorOptions {
   onChange?: () => void;
   onBlocked?: (pipelineId: string) => void;
   commands?: Pick<CommandHost, 'authorize'>;
+  effects?: Effects;
 }
 
 export interface Monitor {

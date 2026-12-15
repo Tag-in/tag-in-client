@@ -111,5 +111,5 @@ export async function retryRun(
   log.resumeRun(runId);
   control.onStart?.(runId);
 
-  return runSteps(snapshot, next, runId, path, allowedDirs, log, trash, commands, control.signal);
+  return runSteps(snapshot, next, runId, path, allowedDirs, log, trash, commands, control);
 }

@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { app, powerMonitor, shell } from 'electron';
 import type { Activity, QueuedJob } from '../../shared/ipc/index.ts';
 import type { Library } from '../engine/library/index.ts';
+import { createEffects } from './effects.ts';
 import { createMonitor, type Monitor } from '../engine/monitor/index.ts';
 import { locateResult } from '../engine/result-file/index.ts';
 import { openRunLog, type RunLog } from '../engine/run-log/index.ts';
@@ -111,6 +112,7 @@ export async function openMonitoring(dataDir: string): Promise<Monitoring> {
     dataDir,
     trash: (path) => shell.trashItem(path),
     onChange: scheduleRefresh,
+    effects: createEffects(),
     onBlocked: (pipelineId) => {
       turnOff(pipelineId).catch((error: unknown) => console.error(error));
     },

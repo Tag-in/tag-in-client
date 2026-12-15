@@ -141,7 +141,7 @@ export function createMonitor(options: MonitorOptions): Monitor {
         isStarted = true;
 
         const commands = commandsUntil(signal);
-        const control = { signal, onStart };
+        const control = { ...options.effects, signal, onStart };
 
         resolve(await runPipeline(pipeline, path, allowedDirs, log, discard, commands, control));
       }).catch(reject);
@@ -352,6 +352,7 @@ export function createMonitor(options: MonitorOptions): Monitor {
         const controller = new AbortController();
         const commands = commandsUntil(controller.signal);
         const control = {
+          ...options.effects,
           signal: controller.signal,
           onStart: () => track(runId, () => controller.abort(CANCELLED)),
         };
