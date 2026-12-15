@@ -2,6 +2,7 @@ import { dirname, extname } from 'node:path';
 import {
   openArchive,
   openImage,
+  openResizable,
   planImage,
   planFixExtension,
   planModifiedTime,
@@ -55,7 +56,7 @@ async function planCandidate(
     return (number) => numberedPath(target, number);
   }
 
-  if (type === 'move' || type === 'copy' || type === 'convertEncoding') {
+  if (type === 'move' || type === 'copy' || type === 'convertEncoding' || type === 'imageResize') {
     const transfer = options as unknown as TransferOptions;
     const target = await planTransfer(current, transfer, original);
 
@@ -145,9 +146,14 @@ export async function previewNode(
   }
 
   const candidate = await planCandidate(node, current, original);
-  const keepsSource = ['convertEncoding', 'imageConvert', 'copy', 'zip', 'unzip'].includes(
-    node.type,
-  );
+  const keepsSource = [
+    'convertEncoding',
+    'imageConvert',
+    'imageResize',
+    'copy',
+    'zip',
+    'unzip',
+  ].includes(node.type);
 
   await assertAllowed(current, allowedDirs);
   await assertAllowed(candidate(0), allowedDirs);
@@ -163,6 +169,10 @@ export async function previewNode(
 
   if (node.type === 'imageConvert') {
     await openImage(original);
+  }
+
+  if (node.type === 'imageResize') {
+    await openResizable(original);
   }
 
   if (node.type === 'unzip') {

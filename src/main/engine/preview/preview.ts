@@ -136,7 +136,10 @@ export async function previewPipeline(
           isCopy = isCopy || node.type === 'copy';
           isZipped = isZipped || node.type === 'zip';
           isConverted =
-            isConverted || node.type === 'convertEncoding' || node.type === 'imageConvert';
+            isConverted ||
+            node.type === 'convertEncoding' ||
+            node.type === 'imageConvert' ||
+            node.type === 'imageResize';
         }
 
         node = nextNode(pipeline, node);

@@ -86,6 +86,14 @@ function commandProblem(options: Record<string, unknown>): string | undefined {
   return undefined;
 }
 
+function imageResizeProblem(options: Record<string, unknown>): string | undefined {
+  if (options.longSide === undefined && options.rotate === undefined) {
+    return '줄일 크기나 회전 중 하나는 정해 주세요';
+  }
+
+  return undefined;
+}
+
 function replaceNameProblem(options: Record<string, unknown>): string | undefined {
   const { find, regex, letterCase, spaces } = options;
 
@@ -330,6 +338,34 @@ export const NODE_TYPES: Record<string, NodeType> = {
         choices: { high: '높음', normal: '보통', low: '낮음 (용량 작게)' },
       },
     },
+  },
+  imageResize: {
+    label: '이미지 크기',
+    outputs: ['out'],
+    options: {
+      ...transfer,
+      longSide: {
+        label: '긴 변 줄이기',
+        input: 'choice',
+        optional: true,
+        choices: {
+          '4096': '4096px',
+          '2560': '2560px',
+          '1920': '1920px',
+          '1280': '1280px',
+          '1024': '1024px',
+          '800': '800px',
+          '512': '512px',
+        },
+      },
+      rotate: {
+        label: '회전',
+        input: 'choice',
+        optional: true,
+        choices: { '90': '오른쪽으로 90도', '180': '180도', '270': '왼쪽으로 90도' },
+      },
+    },
+    problem: imageResizeProblem,
   },
   unzip: { label: '해제', outputs: [], options: transfer },
   trash: { label: '휴지통', outputs: [], options: {} },

@@ -11,7 +11,12 @@ import {
   type OnPlace,
 } from '../safe-fs/index.ts';
 import { planTransfer } from './transfer.ts';
-import type { ActionResult, ImageConvertOptions } from './types.ts';
+import type {
+  ActionResult,
+  ImageConvertOptions,
+  ImageResizeOptions,
+  TransferOptions,
+} from './types.ts';
 
 export const IMAGE_SIZE_LIMIT = 200 * 1024 ** 2;
 
@@ -67,19 +72,19 @@ export async function renderImage(source: string, options: ImageConvertOptions):
   return oriented.flatten({ background: '#ffffff' }).jpeg({ quality }).toBuffer();
 }
 
-export async function executeImageConvert(
+async function placeImage(
+  operation: 'imageConvert' | 'imageResize',
   source: string,
-  options: ImageConvertOptions,
+  target: string,
+  options: TransferOptions,
+  rendered: Buffer,
   allowedDirs: readonly string[],
   onPlace?: OnPlace,
 ): Promise<ActionResult> {
-  const target = await planImage(source, options);
-
   await prepareDirectory(source, target, options.folder, allowedDirs);
 
-  const converted = await renderImage(source, options);
   const temporary = await writeTemporary(dirname(target), async () => {
-    return Readable.from([converted]);
+    return Readable.from([rendered]);
   });
 
   try {
@@ -89,10 +94,71 @@ export async function executeImageConvert(
       await onPlace?.(placed, temporary);
     });
 
-    return { operation: 'imageConvert', from: source, to: path };
+    return { operation, from: source, to: path };
   } catch (error) {
     await discard(temporary);
 
     throw error;
   }
+}
+
+export async function executeImageConvert(
+  source: string,
+  options: ImageConvertOptions,
+  allowedDirs: readonly string[],
+  onPlace?: OnPlace,
+): Promise<ActionResult> {
+  const target = await planImage(source, options);
+  const rendered = await renderImage(source, options);
+
+  return placeImage('imageConvert', source, target, options, rendered, allowedDirs, onPlace);
+}
+
+export async function openResizable(source: string): Promise<Sharp> {
+  const image = await openImage(source);
+  const { format } = await image.metadata();
+
+  if (format !== 'jpeg' && format !== 'png' && format !== 'webp') {
+    throw new Error(`JPG, PNG, WebP만 크기를 바꿀 수 있습니다: ${source}`);
+  }
+
+  return image;
+}
+
+export async function renderResized(source: string, options: ImageResizeOptions): Promise<Buffer> {
+  const image = await openResizable(source);
+  const { format } = await image.metadata();
+  const oriented = image.rotate();
+  const turned = options.rotate === undefined ? oriented : oriented.rotate(Number(options.rotate));
+  const fitted =
+    options.longSide === undefined
+      ? turned
+      : turned.resize({
+          width: Number(options.longSide),
+          height: Number(options.longSide),
+          fit: 'inside',
+          withoutEnlargement: true,
+        });
+
+  if (format === 'png') {
+    return fitted.png().toBuffer();
+  }
+
+  if (format === 'webp') {
+    return fitted.webp({ quality: IMAGE_QUALITIES.high }).toBuffer();
+  }
+
+  return fitted.jpeg({ quality: IMAGE_QUALITIES.high }).toBuffer();
+}
+
+export async function executeImageResize(
+  source: string,
+  options: ImageResizeOptions,
+  allowedDirs: readonly string[],
+  onPlace?: OnPlace,
+): Promise<ActionResult> {
+  const target = await planTransfer(source, options);
+  const rendered = await renderResized(source, options);
+
+  return placeImage('imageResize', source, target, options, rendered, allowedDirs, onPlace);
 }

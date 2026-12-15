@@ -3,6 +3,7 @@ import {
   executeCopy,
   executeFixExtension,
   executeImageConvert,
+  executeImageResize,
   executeMove,
   executeRename,
   executeReplaceName,
@@ -11,6 +12,7 @@ import {
   type ActionResult,
   type ConvertOptions,
   type ImageConvertOptions,
+  type ImageResizeOptions,
   type ReplaceOptions,
   type TransferOptions,
 } from '../actions/index.ts';
@@ -45,6 +47,15 @@ export async function executeNode(
     return executeImageConvert(
       source,
       options as unknown as ImageConvertOptions,
+      allowedDirs,
+      onPlace,
+    );
+  }
+
+  if (type === 'imageResize') {
+    return executeImageResize(
+      source,
+      options as unknown as ImageResizeOptions,
       allowedDirs,
       onPlace,
     );

@@ -21,6 +21,7 @@ const DEFAULT_OPTIONS: Record<string, Record<string, unknown>> = {
   notify: { message: '${name} 처리를 마쳤습니다' },
   convertEncoding: { encoding: 'auto' },
   imageConvert: { format: 'jpeg' },
+  imageResize: { longSide: '1920' },
   switch: {
     cases: [
       {
