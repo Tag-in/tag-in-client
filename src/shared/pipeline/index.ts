@@ -1,5 +1,12 @@
 export { connectionProblem, reachedFrom } from './graph.ts';
-export { folderOptions, NODE_TYPES, OPTION_CHECKS, TIMEOUT_MINUTES } from './node-types.ts';
+export {
+  folderOptions,
+  NODE_TYPES,
+  OPTION_CHECKS,
+  TIMEOUT_MINUTES,
+  WATCH_DEPTH_LIMIT,
+  watchScope,
+} from './node-types.ts';
 export { parsePipeline } from './parse.ts';
 export { firstNode, nextNode } from './traverse.ts';
 export type {
@@ -9,4 +16,5 @@ export type {
   Pipeline,
   PipelineEdge,
   PipelineNode,
+  WatchScope,
 } from './types.ts';

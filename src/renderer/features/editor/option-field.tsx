@@ -1,14 +1,25 @@
 import { FolderOpen } from 'lucide-react';
 import type { Rule } from '../../../shared/condition/index.ts';
 import type { ProgramSummary } from '../../../shared/ipc/index.ts';
-import { TIMEOUT_MINUTES, type OptionField as Field } from '../../../shared/pipeline/index.ts';
+import {
+  TIMEOUT_MINUTES,
+  WATCH_DEPTH_LIMIT,
+  type OptionField as Field,
+} from '../../../shared/pipeline/index.ts';
 import { PathText } from '@/components/path-text';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { ArgumentsField, ProgramField } from './command-field.tsx';
 import { RuleEditor } from './rule-editor.tsx';
 import { VariableField } from './variable-field.tsx';
 import { VARIABLES } from './variables.ts';
+
+const DEPTH_OPTIONS = Array.from({ length: WATCH_DEPTH_LIMIT + 1 }, (_, depth) => {
+  const label = depth === 0 ? '보지 않음' : `${depth}단계까지`;
+
+  return { value: String(depth), label };
+});
 
 interface Props {
   field: Field;
@@ -64,6 +75,24 @@ export function OptionField({ field, programs, value, onChange, run }: Props) {
 
   if (input === 'arguments') {
     return <ArgumentsField label={label} onChange={onChange} value={value} />;
+  }
+
+  if (input === 'depth') {
+    return (
+      <div className="flex flex-col gap-1">
+        <span>{label}</span>
+        <Select
+          aria-label={label}
+          className="w-full"
+          onValueChange={(depth) => onChange(depth === '0' ? undefined : Number(depth))}
+          options={DEPTH_OPTIONS}
+          value={typeof value === 'number' ? String(value) : '0'}
+        />
+        <span className="text-xs text-muted-foreground">
+          대상 폴더, 숨김 폴더, 앱 묶음 안의 파일은 처리하지 않습니다
+        </span>
+      </div>
+    );
   }
 
   if (input === 'minutes') {

@@ -70,6 +70,7 @@ export interface RunLog {
   dropQueued(pipelineId: string, path: string, seen?: SeenFile): void;
   startRun(pipelineId: string, sourcePath: string, source?: SeenFile): number;
   hasSeen(pipelineId: string, file: SeenFile): boolean;
+  hasOutputPath(pipelineId: string, key: string): boolean;
   watchedFolder(pipelineId: string): string | undefined;
   saveBaseline(pipelineId: string, folderKey: string, files: readonly SeenFile[]): void;
   forgetWatch(pipelineId: string): void;

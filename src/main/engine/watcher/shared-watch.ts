@@ -1,6 +1,7 @@
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { watch, type FSWatcher } from 'chokidar';
+import { isPrivateFolder } from './folder-filter.ts';
 import type { Stats } from 'node:fs';
 
 const ARM_DELAY_MS = 500;
@@ -28,12 +29,18 @@ async function arm(watcher: FSWatcher): Promise<void> {
   await delay(ARM_DELAY_MS);
 }
 
-function open(location: string): SharedWatch {
+function open(location: string, depth: number): SharedWatch {
   const watcher = watch(location, {
     alwaysStat: true,
     atomic: false,
-    depth: 0,
+    depth,
     followSymlinks: false,
+    ignored(path, stats): boolean {
+      const isInner = path !== location && stats?.isDirectory() === true;
+
+      return isInner && isPrivateFolder(path);
+    },
+    ignorePermissionErrors: depth > 0,
     ignoreInitial: true,
   });
   const listeners = new Set<Listener>();
@@ -52,10 +59,11 @@ function open(location: string): SharedWatch {
   return { watcher, listeners, ready: arm(watcher) };
 }
 
-export function subscribe(location: string, listener: Listener): Subscription {
-  const shared = sharedWatches.get(location) ?? open(location);
+export function subscribe(location: string, depth: number, listener: Listener): Subscription {
+  const key = `${depth}:${location}`;
+  const shared = sharedWatches.get(key) ?? open(location, depth);
 
-  sharedWatches.set(location, shared);
+  sharedWatches.set(key, shared);
   shared.listeners.add(listener);
 
   return {
@@ -65,7 +73,7 @@ export function subscribe(location: string, listener: Listener): Subscription {
       const removed = shared.listeners.delete(listener);
 
       if (removed && shared.listeners.size === 0) {
-        sharedWatches.delete(location);
+        sharedWatches.delete(key);
         await shared.watcher.close();
       }
     },

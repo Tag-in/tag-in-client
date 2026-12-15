@@ -2,7 +2,7 @@ import type { Stats } from 'node:fs';
 import { lstat } from 'node:fs/promises';
 import { basename, dirname } from 'node:path';
 import { assertAllowed, realpathNative } from '../path-check/index.ts';
-import { isCandidate, listCandidates } from '../watcher/index.ts';
+import { isCandidate, listCandidates, TOP_ONLY, type FolderScope } from '../watcher/index.ts';
 import type { Collected, SkippedPath } from './types.ts';
 
 function skipReason(path: string, stats: Stats): string | undefined {
@@ -24,6 +24,7 @@ function skipReason(path: string, stats: Stats): string | undefined {
 export async function collectFiles(
   paths: readonly string[],
   allowedDirs: readonly string[],
+  scope: FolderScope = TOP_ONLY,
 ): Promise<Collected> {
   const files = new Set<string>();
   const outsideFolders = new Set<string>();
@@ -67,7 +68,7 @@ export async function collectFiles(
       continue;
     }
 
-    const candidates = await listCandidates(path);
+    const candidates = await listCandidates(path, scope);
 
     for (const candidate of candidates.sort()) {
       files.add(candidate);

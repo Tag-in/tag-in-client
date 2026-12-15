@@ -300,3 +300,71 @@ test('감시가 알아챈 파일을 다시 알려 달라고 해도 한 번만 �
 
   assert.deepEqual(found, [file]);
 });
+
+test('깊이를 주면 그 단계까지의 파일만 알리고 숨김, 묶음, 대상 폴더는 뺀다', async (context) => {
+  const { input } = folders();
+  const found: string[] = [];
+  const deep = join(input, 'a', 'b');
+  const skipped = [join(input, '.hidden'), join(input, 'Some.app'), join(input, 'Done', 'old')];
+
+  mkdirSync(join(deep, 'c'), { recursive: true });
+
+  for (const folder of skipped) {
+    mkdirSync(folder, { recursive: true });
+  }
+
+  const scope = { depth: 2, destinations: [join(input, 'done'), join(input, 'later')] };
+  const watcher = await watchFolder(
+    input,
+    [input],
+    (path) => found.push(path),
+    () => {},
+    scope,
+  );
+
+  context.after(() => watcher.close());
+
+  const wanted = [join(input, 'top.txt'), join(input, 'a', 'one.txt'), join(deep, 'two.txt')];
+
+  for (const folder of [...skipped, join(deep, 'c')]) {
+    writeFileSync(join(folder, 'ignored.txt'), 'data');
+  }
+
+  mkdirSync(join(input, 'later'));
+  writeFileSync(join(input, 'later', 'ignored.txt'), 'data');
+
+  for (const path of wanted) {
+    writeFileSync(path, 'data');
+  }
+
+  await until(() => found.length >= wanted.length);
+  await delay(3000);
+
+  assert.deepEqual(found.toSorted(), wanted.toSorted());
+
+  const listed = await watcher.listFiles();
+
+  assert.equal(listed.length, wanted.length);
+});
+
+test('파일이 든 폴더를 옮겨 넣어도 알린다', async (context) => {
+  const { input, outside } = folders();
+  const found: string[] = [];
+
+  writeFileSync(join(outside, 'inside.txt'), 'data');
+
+  const watcher = await watchFolder(
+    input,
+    [input],
+    (path) => found.push(path),
+    () => {},
+    { depth: 1, destinations: [] },
+  );
+
+  context.after(() => watcher.close());
+  renameSync(outside, join(input, 'moved'));
+  await until(() => found.length > 0);
+  await settle();
+
+  assert.deepEqual(found, [join(input, 'moved', 'inside.txt')]);
+});

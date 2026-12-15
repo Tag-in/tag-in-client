@@ -9,6 +9,7 @@ const facts: FileFacts = {
   name: '6월 영수증.PDF'.normalize('NFD'),
   extension: 'PDF',
   kind: '문서',
+  folder: '업무/2026',
   size: 2 * 1024 * 1024,
   createdAt: new Date(2026, 0, 10, 12),
   modifiedAt: new Date(2026, 5, 14, 12),
@@ -36,6 +37,7 @@ const cases: [string, boolean][] = [
   ['(size < 1 || size > 1) && kind == "문서"', true],
   ['name matches /[/]|\\d월/', true],
   ['name contains "\\"따옴표\\""', false],
+  ['folder.startsWith("업무/") && folder != "업무"', true],
 ];
 
 test('조건식의 결과', () => {

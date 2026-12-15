@@ -4,6 +4,7 @@ import { Textarea } from '@/components/ui/textarea';
 
 const HELP: [string, string][] = [
   ['name, stem, ext, kind', '전체 이름, 확장자를 뺀 이름, 확장자, 종류'],
+  ['folder.startsWith("업무")', '감시 폴더 안의 하위 폴더 경로'],
   ['size > 10MB', '크기. KB, MB, GB'],
   ['created, modified', '날짜. modified >= "2026-01-31"'],
   ['age(modified) < 7', '지난 일수'],

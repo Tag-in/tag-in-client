@@ -42,6 +42,7 @@ const VARIABLES: Record<string, Omit<Operand, 'at'>> = {
   stem: { type: 'text', read: (facts) => stemOf(facts.name) },
   ext: { type: 'text', read: (facts) => facts.extension, isExtension: true },
   kind: { type: 'text', read: (facts) => facts.kind },
+  folder: { type: 'text', read: (facts) => facts.folder },
   size: { type: 'number', read: (facts) => facts.size },
   created: { type: 'date', read: (facts) => facts.createdAt },
   modified: { type: 'date', read: (facts) => facts.modifiedAt },
