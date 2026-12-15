@@ -41,6 +41,7 @@ export type Check = (value: unknown, field?: OptionField) => boolean;
 
 export type InputKind =
   | 'folder'
+  | 'folders'
   | 'subfolder'
   | 'template'
   | 'expression'

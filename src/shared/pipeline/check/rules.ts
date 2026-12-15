@@ -1,4 +1,4 @@
-import { folderTrigger, NODE_TYPES, outputsOf } from '../node-types/index.ts';
+import { folderTrigger, nodeFolders, outputsOf } from '../node-types/index.ts';
 import { nextNode } from '../traverse.ts';
 import type { Pipeline, PipelineNode } from '../types.ts';
 import type { Finding, PipelineCheck } from './types.ts';
@@ -13,17 +13,6 @@ const BROAD_FOLDERS = [
 
 function folderKey(path: string): string {
   return path.replaceAll('\\', '/').replace(/\/+$/, '').toLowerCase();
-}
-
-function folderOptionsOf(node: PipelineNode): string[] {
-  const fields = Object.entries(NODE_TYPES[node.type].options);
-  const folders = fields.filter(([, field]) => field.input === 'folder');
-
-  return folders.flatMap(([key]) => {
-    const value = node.options[key];
-
-    return typeof value === 'string' ? [value] : [];
-  });
 }
 
 function isWatched(watchKey: string, depth: number, folder: string): boolean {
@@ -71,7 +60,7 @@ export const outputLoopCheck: PipelineCheck = {
     );
 
     return others.flatMap((node) => {
-      const looping = folderOptionsOf(node).filter((folder) => isWatched(watchKey, depth, folder));
+      const looping = nodeFolders(node).filter((folder) => isWatched(watchKey, depth, folder));
 
       return looping.map(() => ({
         nodeId: node.id,

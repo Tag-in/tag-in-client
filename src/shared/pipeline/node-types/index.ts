@@ -1,6 +1,7 @@
 export {
   CASE_LIMIT,
   isText,
+  FOLDER_LIST_LIMIT,
   OPTION_CHECKS,
   RECORD_COLUMNS,
   SCHEDULE_INTERVAL_LIMIT,
@@ -31,6 +32,8 @@ export {
   portsOf,
   folderOptions,
   folderTrigger,
+  folderValues,
+  nodeFolders,
   isShown,
   keepsSource,
   outputsOf,

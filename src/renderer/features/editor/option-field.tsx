@@ -1,9 +1,10 @@
 import { useRef } from 'react';
-import { FolderOpen } from 'lucide-react';
+import { FolderOpen, X } from 'lucide-react';
 import type { CommandExample } from '../../../shared/command/index.ts';
 import type { Rule } from '../../../shared/condition/index.ts';
 import type { ProgramSummary } from '../../../shared/ipc/index.ts';
 import {
+  FOLDER_LIST_LIMIT,
   RECORD_COLUMNS,
   isRetryOptions,
   RETRY_DELAY_LIMIT,
@@ -116,6 +117,50 @@ export function OptionField(props: Props) {
         >
           <FolderOpen aria-hidden className="size-4" />
           {label} 선택
+        </Button>
+      </div>
+    );
+  }
+
+  if (input === 'folders') {
+    const chosen = Array.isArray(value) ? (value as string[]) : [];
+
+    return (
+      <div className="flex flex-col gap-1">
+        <span>{optional ? `${label} (선택)` : label}</span>
+        {chosen.length === 0 && <span className="text-xs text-muted-foreground">고르지 않음</span>}
+        {chosen.map((folder) => (
+          <div key={folder} className="flex items-center justify-between gap-2">
+            <PathText path={folder} />
+            <Button
+              aria-label={`${folder} 빼기`}
+              onClick={() => {
+                const rest = chosen.filter((other) => other !== folder);
+
+                onChange(rest.length === 0 ? undefined : rest);
+              }}
+              size="icon"
+              variant="ghost"
+            >
+              <X aria-hidden className="size-4" />
+            </Button>
+          </div>
+        ))}
+        <Button
+          disabled={chosen.length >= FOLDER_LIST_LIMIT}
+          onClick={() =>
+            run(async () => {
+              const folder = await window.tagIn.chooseNodeFolder();
+
+              if (folder !== undefined && !chosen.includes(folder)) {
+                onChange([...chosen, folder]);
+              }
+            })
+          }
+          variant="outline"
+        >
+          <FolderOpen aria-hidden className="size-4" />
+          폴더 추가
         </Button>
       </div>
     );

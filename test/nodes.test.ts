@@ -22,7 +22,7 @@ import {
 } from '../src/main/engine/notification/index.ts';
 import { createMonitor } from '../src/main/engine/monitor/index.ts';
 import { parsePipeline } from '../src/main/engine/pipeline/index.ts';
-import { chooseExtractBranch } from '../src/main/engine/condition/index.ts';
+import { chooseDuplicateBranch, chooseExtractBranch } from '../src/main/engine/condition/index.ts';
 import { listSources } from '../src/main/engine/preview/index.ts';
 import { previewPipeline } from '../src/main/engine/preview/index.ts';
 import { undoRun } from '../src/main/engine/undo/index.ts';
@@ -698,6 +698,62 @@ test('중복 확인은 같은 내용의 파일이 있으면 중복으로, 아니
       edges: [{ from: 'd', fromPort: 'true', to: 'x' }],
     });
   }, /없는 출력/);
+});
+
+test('중복 확인은 폴더를 여러 개 보고, 이름과 크기 기준도 고를 수 있다', async () => {
+  const { root } = setup();
+  const first = join(root, 'first');
+  const second = join(root, 'second');
+  const outside = join(tmpdir(), 'outside-folder');
+
+  mkdirSync(first);
+  mkdirSync(second);
+  writeFileSync(join(second, 'a.txt'), 'same');
+  writeFileSync(join(second, 'renamed.txt'), 'same');
+  writeFileSync(join(root, 'a.txt'), 'diff!');
+  writeFileSync(join(root, 'target.txt'), 'same');
+  writeFileSync(join(second, 'b.txt'), 'diff');
+
+  function duplicateNode(options: Record<string, unknown>): PipelineNode {
+    return { id: 'd', type: 'duplicate', options, position: { x: 0, y: 0 } };
+  }
+
+  const target = join(root, 'target.txt');
+  const onlyFirst = duplicateNode({ folder: first });
+  const both = duplicateNode({ folder: first, moreFolders: [second] });
+  const byName = duplicateNode({ folder: first, moreFolders: [second], criterion: 'nameSize' });
+  const sameName = join(root, 'a.txt');
+
+  assert.equal((await chooseDuplicateBranch(onlyFirst, target, [root])).port, 'new');
+  assert.equal((await chooseDuplicateBranch(both, target, [root])).port, 'duplicate');
+  assert.equal((await chooseDuplicateBranch(byName, target, [root])).port, 'new');
+  assert.equal((await chooseDuplicateBranch(byName, sameName, [root])).port, 'new');
+
+  writeFileSync(join(root, 'b.txt'), 'diff');
+
+  assert.equal(
+    (await chooseDuplicateBranch(byName, join(root, 'b.txt'), [root])).port,
+    'duplicate',
+  );
+
+  await assert.rejects(
+    chooseDuplicateBranch(duplicateNode({ folder: first, moreFolders: [outside] }), target, [root]),
+  );
+
+  const parsed = (moreFolders: unknown) => {
+    const nodes = [
+      node('watch', 'watch', { folder: root }),
+      duplicateNode({ folder: first, moreFolders }),
+    ];
+    const edges = [{ from: 'watch', fromPort: 'out', to: 'd' }];
+
+    return parsePipeline({ schemaVersion: 1, id: 'p', name: 'test', nodes, edges });
+  };
+
+  assert.doesNotThrow(() => parsed([second]));
+  assert.throws(() => parsed([]));
+  assert.throws(() => parsed(['relative/path']));
+  assert.throws(() => parsed(Array.from({ length: 11 }, (_, index) => join(root, `f${index}`))));
 });
 
 function pdfWith(text: string): Buffer {

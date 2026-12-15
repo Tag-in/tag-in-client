@@ -46,17 +46,29 @@ export function keepsSource({ type, options }: PipelineNode): boolean {
   return type === 'copy' && options.keepSource === true;
 }
 
-export function folderOptions(pipeline: Pipeline): string[] {
-  return pipeline.nodes.flatMap((node) => {
-    const fields = Object.entries(NODE_TYPES[node.type].options);
-    const folders = fields.filter(([, field]) => field.input === 'folder' && isShown(node, field));
+export function folderValues(value: unknown): string[] {
+  if (typeof value === 'string') {
+    return [value];
+  }
 
-    return folders.flatMap(([key]) => {
-      const value = node.options[key];
+  if (Array.isArray(value)) {
+    return value.filter((folder): folder is string => typeof folder === 'string');
+  }
 
-      return typeof value === 'string' ? [value] : [];
-    });
+  return [];
+}
+
+export function nodeFolders(node: PipelineNode): string[] {
+  const fields = Object.entries(NODE_TYPES[node.type].options);
+  const folderFields = fields.filter(([, field]) => {
+    return (field.input === 'folder' || field.input === 'folders') && isShown(node, field);
   });
+
+  return folderFields.flatMap(([key]) => folderValues(node.options[key]));
+}
+
+export function folderOptions(pipeline: Pipeline): string[] {
+  return pipeline.nodes.flatMap(nodeFolders);
 }
 
 export function isShown(node: PipelineNode, field: OptionField): boolean {
