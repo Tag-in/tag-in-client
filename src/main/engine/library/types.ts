@@ -100,6 +100,8 @@ export interface Library {
   refresh(): Promise<void>;
   create(name: string, folder: string): Promise<void>;
   duplicate(id: string): Promise<void>;
+  exportText(id: string): Promise<string>;
+  importText(text: string): Promise<string>;
   read(id: string): Promise<Pipeline>;
   save(pipeline: unknown, pickedFolders: ReadonlySet<string>): Promise<void>;
   remove(id: string): Promise<void>;

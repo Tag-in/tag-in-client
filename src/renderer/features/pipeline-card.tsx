@@ -1,6 +1,7 @@
 import {
   ChevronRight,
   Copy,
+  Download,
   Ellipsis,
   File as FileIcon,
   Folder,
@@ -104,6 +105,16 @@ function CardMenu({ pipeline, run, onEdit }: Omit<Props, 'onShowHistory'>) {
         <DropdownMenuItem onSelect={() => run(() => window.tagIn.duplicatePipeline(id))}>
           <Copy aria-hidden />
           복제
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() =>
+            run(async () => {
+              await window.tagIn.exportPipeline(id);
+            })
+          }
+        >
+          <Download aria-hidden />
+          내보내기
         </DropdownMenuItem>
         {!isManual(pipeline) && (
           <DropdownMenuItem onSelect={() => run(() => navigator.clipboard.writeText(watchFolder))}>

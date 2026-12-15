@@ -18,6 +18,14 @@ export {
 } from './node-types.ts';
 export { declaredNames, undeclaredName } from './names.ts';
 export { parsePipeline } from './parse.ts';
+export {
+  EXPORTED_ID,
+  exportPipeline,
+  importPipeline,
+  numberedName,
+  UNSET_FOLDER,
+  UNSET_PROGRAM,
+} from './share.ts';
 export { firstNode, nextNode } from './traverse.ts';
 export type {
   InputKind,

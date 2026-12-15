@@ -13,3 +13,11 @@ export function assertNewName(name: string): void {
     throw new Error(`파이프라인 이름은 ${NAME_LIMIT}자까지 쓸 수 있습니다`);
   }
 }
+
+export function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error('JSON 형식이 아닙니다');
+  }
+}
