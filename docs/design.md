@@ -2,12 +2,19 @@
 
 화면이나 컴포넌트를 만들거나 바꿀 때 읽는다. 화면별 기능은 [앱 기반](spec/app-shell.md)과 각 기능 문서를 따른다.
 
-## 방향
 
-- **Pantheon Cyberpunk Noir**: 검정에 가까운 바탕, 보라 주색, 청록 보조색.
-- 장식보다 정보가 먼저인 촘촘한 데스크톱 도구로 만든다. 네온 느낌은 색으로만 내고 글로우, 그라데이션, 글리치 효과는 쓰지 않는다.
-- 라이트·다크를 모두 지원하고 OS 설정을 따른다.
+- 레퍼런스는 [Studio Admin](https://studio-admin.arhamkhnz.com/dashboard/default)([저장소](https://github.com/arhamkhnz/next-shadcn-admin-dashboard), MIT) 하나다. 셸, 색, 간격, 카드는 이 레퍼런스를 따르고, 아래 규칙과 다르면 레퍼런스가 우선이다.
+- 무채색 바탕에 색은 상태 표시에만 쓴다.
+- 라이트·다크를 모두 지원한다. 기본은 OS 설정이고 상단 바에서 바꾼다.
 - UI 기반은 Tailwind CSS 4 + shadcn/ui.
+
+## 화면 배치
+
+- 왼쪽에 그룹 제목이 있는 접을 수 있는 사이드바를 둔다. 맨 위에 앱 이름과 "새 파이프라인", 맨 아래에 감시 상태와 일시정지를 둔다.
+- 본문 위의 상단 바에는 사이드바 버튼, 검색(Ctrl/Cmd+J), 테마 버튼을 둔다.
+- 대시보드는 지표 카드, 차트 카드, 목록 카드의 그리드다. 파이프라인은 카드 그리드다. 실행 기록은 표이고, 설정은 위쪽 탭과 카드다.
+- 공통 컴포넌트는 [`src/renderer/components`](../src/renderer/components)의 shadcn/ui 형태를 쓴다.
+- 레퍼런스에서 옮긴 코드의 라이선스는 [제삼자 고지](third-party.md)에 적는다.
 
 ## 작업 순서: 21st 예제를 먼저 본다
 
@@ -33,80 +40,16 @@
 | 실행 기록 | `activity log table with status` | 대기열, 진행률, 실패한 단계와 원인, 되돌리기·재시도 |
 | 설정 | `settings page with sidebar` | 허용 폴더, 등록 프로그램, 권한 문제 |
 
-## 색
 
-전역 CSS가 생기기 전까지 아래 값이 기준이다. 생긴 뒤에는 CSS 파일이 기준이고, 값을 바꾸면 이 블록을 지우고 그 파일을 가리킨다.
+값은 [`src/renderer/styles.css`](../src/renderer/styles.css)가 기준이다.
 
-```css
-:root {
-  color-scheme: light dark;
-  --radius: 0.75rem;
-
-  --background: #fbf9fd;
-  --foreground: #191221;
-  --card: #ffffff;
-  --card-foreground: #191221;
-  --popover: #ffffff;
-  --popover-foreground: #191221;
-  --primary: #8d19db;
-  --primary-foreground: #ffffff;
-  --secondary: #f3eafe;
-  --secondary-foreground: #281f34;
-  --muted: #f3f0f8;
-  --muted-foreground: #675f71;
-  --accent: #cffafe;
-  --accent-foreground: #164e63;
-  --destructive: #cc2827;
-  --destructive-foreground: #ffffff;
-  --success: #047857;
-  --warning: #92400e;
-  --info: #0e7490;
-  --border: #e3dfea;
-  --input: #8a8295;
-  --ring: #8d19db;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #050508;
-    --foreground: #f4f4f5;
-    --card: #0d0d12;
-    --card-foreground: #f4f4f5;
-    --popover: #0d0d12;
-    --popover-foreground: #f4f4f5;
-    --primary: #a855f7;
-    --primary-foreground: #050508;
-    --secondary: #1e1b4b;
-    --secondary-foreground: #e0e7ff;
-    --muted: #18181b;
-    --muted-foreground: #a1a1aa;
-    --accent: #06b6d4;
-    --accent-foreground: #083344;
-    --destructive: #ef4444;
-    --destructive-foreground: #050508;
-    --success: #10b981;
-    --warning: #f59e0b;
-    --info: #06b6d4;
-    --border: #27272a;
-    --input: #71717a;
-    --ring: #a855f7;
-  }
-}
-```
-
-**출처**
-- 다크: 21st [Pantheon Cyberpunk Noir](https://21st.dev/community/themes/pantheon-cyberpunk-noir-1789320790276) (sh20raj)의 `.dark` 값. 이 테마에는 라이트 색이 없다(`:root`도 어두운 색).
-- 라이트: 21st [Accessible Violet](https://21st.dev/community/themes/accessible-violet-1791645458274) (dhxwhy)의 라이트 값. Noir와 보라 색상각이 거의 같고 글꼴도 Geist로 같다. `accent`는 Noir의 청록을 밝게 바꿔 넣었다.
-
-**원본과 다르게 바꾼 값**
-- 다크의 `primary-foreground`, `destructive-foreground`: 흰 글자는 대비가 3.96:1, 3.76:1이라 검정 계열로 바꿨다.
-- 두 모드의 `input`: 입력란 테두리가 바탕과 3:1 이상 구분되도록 조정했다.
-- `success`, `warning`, `info`: 상태 표시용으로 추가했다.
+- 레퍼런스의 neutral 테마를 쓴다. 주 색은 라이트에서 검정, 다크에서 밝은 회색이다.
+- `success`, `warning`, `info`, `destructive`만 유채색이다.
 
 **사용 규칙**
 - 컴포넌트에 색상 코드나 `purple-500` 같은 팔레트 색을 직접 쓰지 않고 토큰만 쓴다.
-- `primary`는 화면의 주 동작 하나와 선택된 항목, `accent`는 마우스를 올리거나 키보드로 이동한 항목에 쓴다.
-- 글자 대비는 4.5:1, 입력란 테두리와 의미 있는 아이콘은 3:1 이상을 지킨다. 다크에서 `muted` 바탕 위의 작은 `primary` 글자는 4.48:1이므로 쓰지 않는다.
+- `primary`는 화면의 주 동작 하나와 켜진 스위치, `accent`는 선택된 항목과 마우스를 올리거나 키보드로 이동한 항목에 쓴다.
+- 글자 대비는 4.5:1, 입력란 테두리와 의미 있는 아이콘은 3:1 이상을 지킨다.
 
 ### 상태 표시
 
@@ -122,17 +65,15 @@
 
 노드 종류(트리거·조건·액션·명령)는 아이콘과 이름으로 구분한다. 색은 선택과 실행 상태에만 쓴다.
 
-## 글꼴과 간격
 
-- 본문은 Geist, 경로·인자·로그는 Geist Mono. Geist에는 한글이 없으므로 한글은 OS 글꼴로 이어지게 한다.
-  `"Geist", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`
-- 본문 14px, 보조 글자 12px, 화면 제목 20px. 12px보다 작게 쓰지 않는다.
-- 간격은 4px 단위. 목록과 표의 행 높이는 36px을 기본으로 한다.
+- 본문은 Geist(한글은 Pretendard로 이어진다), 경로·인자·로그는 Geist Mono. 모두 앱에 포함한다.
+- 굵기, 크기, 모서리, 간격은 shadcn 컴포넌트와 Tailwind의 기본값을 쓴다.
 - 긴 경로는 가운데를 줄여 파일 이름이 보이게 하고, 전체 경로를 확인하고 복사할 수 있게 한다.
 
 ## 동작
 
 - 모든 기능을 키보드로 쓸 수 있고 초점이 보인다. 노드 추가·연결·삭제도 마우스 없이 할 수 있어야 한다.
+- 단축키는 Windows에서 Ctrl, macOS에서 Cmd를 쓰고, 화면에도 실행 중인 OS에 맞게 표시한다.
 - 모든 화면에 빈 상태, 로딩, 오류 상태를 만든다. 오류에는 원인과 다음에 할 일을 적는다.
 - 움직임은 상태 변화를 알릴 때만 200ms 이하로 쓰고 `prefers-reduced-motion`을 따른다.
 - 파일을 바꾸는 동작은 버튼에 결과를 적는다. "확인" 대신 "파일 12개 이동".
@@ -143,4 +84,5 @@
 - 외부 콘텐츠를 불러오지 않는다(SC-10). 글꼴, 아이콘, 이미지는 앱에 포함하고, 예제 코드의 CDN 주소와 원격 이미지는 지운다.
 - 예제의 `next/*` 코드는 쓸 수 없으므로 일반 React로 바꾼다.
 - 스타일을 실행 중에 넣는 라이브러리는 CSP에서 동작하는지 먼저 확인한다.
+- `<style>`을 넣는 컴포넌트에는 `renderer/lib/nonce.ts`의 `cspNonce`를 넘긴다. `Select`와 `ScrollArea`의 `Viewport`, 직접 만드는 `<style>`(차트 색)이 해당한다. 모달과 메뉴의 스크롤 잠금은 넘기지 않아도 적용된다.
 - 창이 좁아져도 쓸 수 있어야 한다. 폭이 부족하면 노드 편집기의 옵션 패널부터 접는다.

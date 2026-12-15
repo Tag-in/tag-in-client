@@ -1,0 +1,39 @@
+export interface ActionResult {
+  operation: 'rename' | 'move' | 'copy' | 'zip' | 'unzip';
+  from: string;
+  to: string;
+}
+
+export interface TransferOptions {
+  folder: string;
+  subfolder?: string;
+}
+
+export interface CommandOptions {
+  program: string;
+  arguments: string;
+  folder?: string;
+  name?: string;
+  extension?: string;
+  timeout?: number;
+}
+
+export interface AuthorizedProgram {
+  path: string;
+  searchFolders: string[];
+}
+
+export interface CommandHost {
+  authorize(options: CommandOptions): Promise<AuthorizedProgram>;
+  signal?: AbortSignal;
+}
+
+export interface CommandOutput {
+  stdout: string;
+  stderr: string;
+}
+
+export interface CommandPlan {
+  target?: string;
+  arguments: string[];
+}

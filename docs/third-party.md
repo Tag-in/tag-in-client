@@ -1,0 +1,31 @@
+# 제삼자 고지
+
+설치한 앱의 `licenses` 폴더에 이 문서와 함께 화면에 묶은 라이브러리(`renderer.md`, 빌드할 때 생성)와 글꼴(Pretendard, Geist)의 라이선스를 넣는다. Electron과 Chromium의 고지는 `electron-builder`가 설치본에 넣고, 메인 프로세스의 의존성은 `node_modules`의 라이선스 파일이 함께 묶인다.
+
+## Studio Admin
+
+`src/renderer/components/ui`의 컴포넌트, `src/renderer/styles.css`의 색 토큰, 화면 셸과 카드의 구조는 [next-shadcn-admin-dashboard](https://github.com/arhamkhnz/next-shadcn-admin-dashboard)에서 가져와 고쳤다.
+
+```
+MIT License
+
+Copyright (c) 2024 Mohammed Arham Khan
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

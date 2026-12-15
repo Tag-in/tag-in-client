@@ -1,0 +1,148 @@
+import { dirname, extname } from 'node:path';
+import {
+  openArchive,
+  planCommand,
+  planRename,
+  planTransfer,
+  planUnzip,
+  planZip,
+  type CommandOptions,
+  type TransferOptions,
+} from '../actions/index.ts';
+import { assertAllowed } from '../path-check/index.ts';
+import type { PipelineNode } from '../pipeline/index.ts';
+import {
+  assertDirectory,
+  codeOf,
+  numberedFolder,
+  numberedPath,
+  type Candidate,
+} from '../safe-fs/index.ts';
+import type { PreviewStep } from './types.ts';
+import type { VirtualFiles } from './virtual-files.ts';
+
+async function planCandidate(
+  node: PipelineNode,
+  current: string,
+  original: string,
+): Promise<Candidate> {
+  const { type, options } = node;
+
+  if (type === 'rename') {
+    return planRename(current, options.template as string, original);
+  }
+
+  if (type === 'move' || type === 'copy') {
+    const transfer = options as unknown as TransferOptions;
+    const target = await planTransfer(current, transfer, original);
+
+    return (number) => numberedPath(target, number);
+  }
+
+  if (type === 'zip') {
+    const target = await planZip(current, options as unknown as TransferOptions, original);
+
+    return (number) => numberedPath(target, number);
+  }
+
+  if (type === 'unzip') {
+    const target = await planUnzip(current, options as unknown as TransferOptions, original);
+
+    return (number) => numberedFolder(target, number);
+  }
+
+  throw new Error(`실행할 수 없는 노드 종류: ${type}`);
+}
+
+async function assertCreatable(directory: string): Promise<void> {
+  try {
+    await assertDirectory(directory);
+  } catch (error) {
+    if (codeOf(error) !== 'ENOENT') {
+      throw error;
+    }
+
+    await assertCreatable(dirname(directory));
+  }
+}
+
+async function inspectArchive(current: string, original: string): Promise<void> {
+  const isZip = (path: string) => extname(path).toLowerCase() === '.zip';
+
+  if (isZip(current) && !isZip(original)) {
+    return;
+  }
+
+  const archive = await openArchive(original);
+
+  archive.close();
+}
+
+export async function previewNode(
+  node: PipelineNode,
+  current: string,
+  original: string,
+  allowedDirs: readonly string[],
+  files: VirtualFiles,
+): Promise<string> {
+  if (node.type === 'trash') {
+    await assertAllowed(current, allowedDirs);
+    await files.remove(current);
+
+    return current;
+  }
+
+  const candidate = await planCandidate(node, current, original);
+  const keepsSource = ['copy', 'zip', 'unzip'].includes(node.type);
+
+  await assertAllowed(current, allowedDirs);
+  await assertAllowed(candidate(0), allowedDirs);
+
+  if (node.type !== 'rename') {
+    await assertDirectory(node.options.folder as string);
+    await assertCreatable(dirname(candidate(0)));
+  }
+
+  if (node.type === 'unzip') {
+    await inspectArchive(current, original);
+  }
+
+  const to = await files.freePath(candidate, keepsSource ? undefined : current);
+
+  if (!keepsSource) {
+    await files.remove(current);
+  }
+
+  await files.add(to);
+
+  return to;
+}
+
+export async function previewCommand(
+  node: PipelineNode,
+  current: string,
+  original: string,
+  allowedDirs: readonly string[],
+  files: VirtualFiles,
+): Promise<PreviewStep> {
+  await assertAllowed(current, allowedDirs);
+
+  const options = node.options as unknown as CommandOptions;
+
+  if (options.folder !== undefined) {
+    await assertAllowed(options.folder, allowedDirs);
+    await assertDirectory(options.folder);
+  }
+
+  const plan = await planCommand(current, options, original);
+  const { target } = plan;
+  let to = current;
+
+  if (target !== undefined) {
+    to = await files.freePath((number) => numberedPath(target, number));
+
+    await files.add(to);
+  }
+
+  return { operation: node.type, to, arguments: plan.arguments };
+}

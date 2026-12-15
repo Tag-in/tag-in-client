@@ -1,0 +1,199 @@
+import {
+  conditionOperation,
+  evaluate,
+  readFacts,
+  type Port,
+  type Rule,
+} from '../condition/index.ts';
+import {
+  CANCELLED,
+  refuseCommand,
+  type CommandHost,
+  type CommandOptions,
+} from '../actions/index.ts';
+import { assertAllowed, pathKey } from '../path-check/index.ts';
+import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
+import { describeFile, type RunLog } from '../run-log/index.ts';
+import { explainFailure, type Trash } from '../safe-fs/index.ts';
+import { executeNode } from './action.ts';
+import { runCommandStep } from './command-step.ts';
+import { RunLimitError } from './run-limit-error.ts';
+import { refuseTrash, runTrashStep } from './trash-step.ts';
+import type { RunControl, RunResult } from './types.ts';
+
+export const RUN_LIMIT = 1000;
+const RUN_WINDOW_MS = 10 * 60 * 1000;
+
+function assertWithinLimit(pipelineId: string, log: RunLog): void {
+  const since = new Date(Date.now() - RUN_WINDOW_MS);
+
+  if (log.countRunsSince(pipelineId, since) >= RUN_LIMIT) {
+    throw new RunLimitError(`10분에 ${RUN_LIMIT}회를 넘어 실행하지 않습니다: ${pipelineId}`);
+  }
+}
+
+export async function authorizeCommands(pipeline: Pipeline, commands: CommandHost): Promise<void> {
+  const nodes = pipeline.nodes.filter((node) => node.type === 'command');
+
+  for (const node of nodes) {
+    await commands.authorize(node.options as unknown as CommandOptions);
+  }
+}
+
+async function recordPlacement(
+  pipelineId: string,
+  stepId: number,
+  from: string,
+  to: string,
+  content: string,
+  log: RunLog,
+): Promise<void> {
+  const source = await describeFile(from);
+  const placed = content === from ? source : await describeFile(content);
+
+  if (!source || !placed) {
+    throw new Error(`원본이 없습니다: ${from}`);
+  }
+
+  const key = await pathKey(to);
+
+  const { size, modifiedAt } = placed;
+
+  log.recordOutput(pipelineId, source, { key, size, modifiedAt });
+  log.planStep(stepId, { to, size, modifiedAt });
+}
+
+async function testCondition(
+  node: PipelineNode,
+  path: string,
+  allowedDirs: readonly string[],
+): Promise<Port> {
+  await assertAllowed(path, allowedDirs);
+
+  const facts = await readFacts(path);
+  const isMet = evaluate(node.options.rule as Rule, facts);
+
+  return isMet ? 'true' : 'false';
+}
+
+export async function runPipeline(
+  pipeline: Pipeline,
+  sourcePath: string,
+  allowedDirs: readonly string[],
+  log: RunLog,
+  trash: Trash = refuseTrash,
+  commands: CommandHost = refuseCommand,
+  control: RunControl = {},
+): Promise<RunResult> {
+  const snapshot = structuredClone(pipeline);
+
+  assertWithinLimit(snapshot.id, log);
+  await authorizeCommands(snapshot, commands);
+
+  const source = await describeFile(sourcePath).catch(() => undefined);
+  const runId = log.startRun(snapshot.id, sourcePath, source);
+  const start = firstNode(snapshot);
+
+  control.onStart?.(runId);
+
+  return runSteps(
+    snapshot,
+    start,
+    runId,
+    sourcePath,
+    allowedDirs,
+    log,
+    trash,
+    commands,
+    control.signal,
+  );
+}
+
+export async function runSteps(
+  pipeline: Pipeline,
+  start: PipelineNode | undefined,
+  runId: number,
+  startPath: string,
+  allowedDirs: readonly string[],
+  log: RunLog,
+  trash: Trash,
+  commands: CommandHost,
+  signal?: AbortSignal,
+): Promise<RunResult> {
+  let node = start;
+  let currentPath = startPath;
+
+  while (node) {
+    const stepId = log.startStep({
+      runId,
+      nodeId: node.id,
+      operation: node.type,
+      from: currentPath,
+    });
+
+    try {
+      if (signal?.aborted) {
+        throw new Error(CANCELLED);
+      }
+
+      const from = currentPath;
+
+      if (node.type === 'condition') {
+        const port = await testCondition(node, from, allowedDirs);
+
+        log.passStep(stepId, conditionOperation(port));
+        node = nextNode(pipeline, node, port);
+
+        continue;
+      }
+
+      if (node.type === 'trash') {
+        await runTrashStep(pipeline.id, stepId, from, allowedDirs, log, trash);
+        node = nextNode(pipeline, node);
+
+        continue;
+      }
+
+      if (node.type === 'command') {
+        currentPath = await runCommandStep({
+          pipelineId: pipeline.id,
+          stepId,
+          from,
+          options: node.options as unknown as CommandOptions,
+          allowedDirs,
+          log,
+          commands,
+        });
+        node = nextNode(pipeline, node);
+
+        continue;
+      }
+
+      const { to } = await executeNode(node, from, allowedDirs, (path, content = from) =>
+        recordPlacement(pipeline.id, stepId, from, path, content, log),
+      );
+      const result = await describeFile(to);
+
+      if (!result) {
+        throw new Error(`결과 파일이 없습니다: ${to}`);
+      }
+
+      const { size, modifiedAt } = result;
+
+      log.finishStep(stepId, { to, size, modifiedAt });
+      currentPath = to;
+      node = nextNode(pipeline, node);
+    } catch (error) {
+      const reason = explainFailure(error as Error);
+
+      log.failStep(stepId, reason);
+      log.finishRun(runId, 'failed');
+
+      return { status: 'failed', error: reason };
+    }
+  }
+
+  log.finishRun(runId, 'succeeded');
+
+  return { status: 'succeeded' };
+}

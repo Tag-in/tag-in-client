@@ -1,0 +1,67 @@
+import { z } from 'zod';
+import { CARD_SIZES, completeLayout } from '../../../shared/dashboard/index.ts';
+import {
+  START_VIEWS,
+  THEME_MODES,
+  type Preferences,
+  type PreferencesChange,
+} from '../../../shared/ipc/index.ts';
+
+const WIDTH = z.int().min(800).max(10_000);
+
+const HEIGHT = z.int().min(560).max(10_000);
+
+const CARD = z.strictObject({
+  id: z.string().min(1).max(50),
+  size: z.enum(CARD_SIZES),
+  hidden: z.boolean(),
+});
+
+export const DASHBOARD = z.array(CARD).max(50);
+
+export const STORED_PREFERENCES = z.strictObject({
+  schemaVersion: z.literal(1),
+  theme: z.enum(THEME_MODES).optional(),
+  dashboard: DASHBOARD.optional(),
+  window: z
+    .strictObject({
+      rememberSize: z.boolean().optional(),
+      startView: z.enum(START_VIEWS).optional(),
+      size: z.strictObject({ width: WIDTH, height: HEIGHT }).optional(),
+    })
+    .optional(),
+});
+
+export type StoredPreferences = z.infer<typeof STORED_PREFERENCES>;
+
+export type WindowSize = NonNullable<NonNullable<StoredPreferences['window']>['size']>;
+
+export const EMPTY_PREFERENCES: StoredPreferences = { schemaVersion: 1 };
+
+export function resolvePreferences(stored: StoredPreferences): Preferences {
+  return {
+    theme: stored.theme ?? 'system',
+    startView: stored.window?.startView ?? 'dashboard',
+    rememberWindowSize: stored.window?.rememberSize ?? false,
+    dashboard: completeLayout(stored.dashboard ?? []),
+  };
+}
+
+export function mergePreferences(
+  stored: StoredPreferences,
+  change: PreferencesChange,
+): StoredPreferences {
+  const current = resolvePreferences(stored);
+  const next = { ...current, ...change };
+
+  return {
+    schemaVersion: 1,
+    theme: next.theme,
+    dashboard: change.dashboard ?? stored.dashboard,
+    window: {
+      ...stored.window,
+      startView: next.startView,
+      rememberSize: next.rememberWindowSize,
+    },
+  };
+}

@@ -1,0 +1,103 @@
+import { refuseCommand, type CommandHost } from '../actions/index.ts';
+import { conditionPort } from '../condition/index.ts';
+import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
+import {
+  describeFile,
+  isSameContent,
+  type RunLog,
+  type RunRecord,
+  type StepRecord,
+} from '../run-log/index.ts';
+import type { Trash } from '../safe-fs/index.ts';
+import { authorizeCommands, runSteps } from './run.ts';
+import { refuseTrash } from './trash-step.ts';
+import type { RunControl, RunResult } from './types.ts';
+
+function findFailedRun(runId: number, pipelineId: string, log: RunLog): RunRecord {
+  const run = log.findRun(runId);
+
+  if (!run) {
+    throw new Error(`없는 실행 번호입니다: ${runId}`);
+  }
+
+  if (run.status !== 'failed') {
+    throw new Error(`실패한 실행만 재시도할 수 있습니다: ${runId}`);
+  }
+
+  if (run.pipelineId !== pipelineId) {
+    throw new Error(`다른 파이프라인의 실행입니다: ${run.pipelineId}`);
+  }
+
+  return run;
+}
+
+function followSteps(
+  pipeline: Pipeline,
+  finished: readonly StepRecord[],
+): PipelineNode | undefined {
+  let node = firstNode(pipeline);
+
+  for (const step of finished) {
+    const isCondition = node?.type === 'condition';
+    const port = isCondition ? conditionPort(step.operation) : undefined;
+    const isSameKind = isCondition ? port !== undefined : node?.type === step.operation;
+
+    if (!node || node.id !== step.nodeId || !isSameKind) {
+      throw new Error(`끝난 단계가 지금 파이프라인과 다릅니다: ${step.nodeId}`);
+    }
+
+    node = nextNode(pipeline, node, port);
+  }
+
+  return node;
+}
+
+async function assertUnchanged(
+  path: string,
+  previous: StepRecord | undefined,
+  planned: string | undefined,
+): Promise<void> {
+  const file = await describeFile(path);
+
+  if (!file) {
+    const hint = planned === undefined ? '' : ` (옮기려던 경로: ${planned})`;
+
+    throw new Error(`파일이 없습니다: ${path}${hint}`);
+  }
+
+  if (previous && !isSameContent(file, previous)) {
+    throw new Error(`파일이 바뀌었습니다: ${path}`);
+  }
+}
+
+export async function retryRun(
+  runId: number,
+  pipeline: Pipeline,
+  allowedDirs: readonly string[],
+  log: RunLog,
+  trash: Trash = refuseTrash,
+  commands: CommandHost = refuseCommand,
+  control: RunControl = {},
+): Promise<RunResult> {
+  const snapshot = structuredClone(pipeline);
+  const run = findFailedRun(runId, snapshot.id, log);
+  const steps = log.stepsOf(runId);
+
+  if (steps.some((step) => step.status === 'undone')) {
+    throw new Error(`일부를 되돌린 실행은 재시도할 수 없습니다: ${runId}`);
+  }
+
+  const finished = steps.filter((step) => step.status === 'succeeded');
+  const next = followSteps(snapshot, finished);
+  const previous = finished.findLast((step) => step.to !== undefined);
+  const path = previous?.to ?? run.sourcePath;
+  const lastStep = steps.at(-1);
+  const planned = lastStep?.status === 'failed' ? lastStep.to : undefined;
+
+  await assertUnchanged(path, previous, planned);
+  await authorizeCommands(snapshot, commands);
+  log.resumeRun(runId);
+  control.onStart?.(runId);
+
+  return runSteps(snapshot, next, runId, path, allowedDirs, log, trash, commands, control.signal);
+}
