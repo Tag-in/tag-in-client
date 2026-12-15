@@ -36,10 +36,10 @@ function folders() {
   return { root, input, other, output, database: join(root, 'log.db') };
 }
 
-function pipelineOf(input: string, output: string) {
+function pipelineOf(input: string, output: string, options: Record<string, unknown> = {}) {
   const position = { x: 0, y: 0 };
   const nodes = [
-    { id: 'watch', type: 'watch', options: { folder: input }, position },
+    { id: 'watch', type: 'watch', options: { folder: input, ...options }, position },
     { id: 'copy', type: 'copy', options: { folder: output }, position },
   ];
   const edges = [{ from: 'watch', fromPort: 'out', to: 'copy' }];
@@ -213,4 +213,60 @@ test('깊이를 늘리면 기존 하위 파일은 두고, 해제한 폴더 안�
 
   assert.deepEqual(found, [archive]);
   assert.ok(existsSync(join(input, 'pack', 'inside.txt')));
+});
+
+test('감시 조건은 허용된 이벤트와 완료 시간, 파일 이름 패턴만 받는다', () => {
+  const { input, output } = folders();
+
+  for (const options of [
+    { stableMs: 499 },
+    { stableMs: 60001 },
+    { event: 'unlink' },
+    { patterns: ['dir/*'] },
+    { patterns: ['!'] },
+    { caseSensitive: 1 },
+  ]) {
+    assert.throws(() => pipelineOf(input, output, options));
+  }
+
+  assert.doesNotThrow(() =>
+    pipelineOf(input, output, {
+      stableMs: 60000,
+      patterns: ['*.pdf', '!draft*'],
+      event: 'both',
+      caseSensitive: true,
+    }),
+  );
+});
+
+test('변경만 감시하면 재시작 때 새 파일과 제외 패턴을 건너뛴다', async () => {
+  const { input, output, root, database } = folders();
+  const pipeline = pipelineOf(input, output, {
+    event: 'change',
+    patterns: ['*.txt', '!skip*'],
+    stableMs: 500,
+  });
+  const log = openRunLog(database);
+  const found: string[] = [];
+  const changed = join(input, 'old.txt');
+  const excluded = join(input, 'skip.txt');
+
+  writeFileSync(changed, 'old');
+  writeFileSync(excluded, 'old');
+
+  const first = await startTrigger(pipeline, [root], log, assert.fail, assert.fail);
+
+  await first.close();
+  writeFileSync(changed, 'edited');
+  writeFileSync(excluded, 'edited');
+  writeFileSync(join(input, 'new.txt'), 'new');
+
+  const second = await startTrigger(pipeline, [root], log, (path) => found.push(path), assert.fail);
+
+  await second.rescan();
+  await delay(1600);
+  await second.close();
+  log.close();
+
+  assert.deepEqual(found, [changed]);
 });

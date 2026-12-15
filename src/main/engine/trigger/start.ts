@@ -45,9 +45,25 @@ async function catchUp(
   }
 
   for (const { path, file } of existing) {
-    if (!log.hasSeen(pipelineId, file) && !queued.has(file)) {
-      watcher.report(path);
+    if (log.hasSeen(pipelineId, file) || queued.has(file)) {
+      continue;
     }
+
+    if (scope.event === 'add' || scope.event === 'change') {
+      const changed = log.hasSeenPath(pipelineId, file.key);
+
+      if (scope.event === 'change' && !changed) {
+        log.saveBaseline(pipelineId, folderKey, [file]);
+
+        continue;
+      }
+
+      if (scope.event === 'add' && changed) {
+        continue;
+      }
+    }
+
+    watcher.report(path);
   }
 }
 
@@ -82,6 +98,10 @@ export async function startTrigger(
       return;
     }
 
+    if (scope.event === 'change' && log.hasSeen(pipeline.id, file)) {
+      return;
+    }
+
     if (isInsideOutput(pipeline.id, file.key, folderKey, log)) {
       return;
     }
@@ -99,7 +119,24 @@ export async function startTrigger(
     reportUnlessOutput(path).catch(onError);
   }
 
-  const watcher = await watchFolder(scope.folder, allowedDirs, receive, onError, scope);
+  async function rememberAddition(path: string): Promise<void> {
+    const file = await describeFile(path);
+
+    if (file) {
+      const key = baselineKey(folderKey, scope);
+
+      log.saveBaseline(pipeline.id, key, [file]);
+    }
+  }
+
+  const watcher = await watchFolder(
+    scope.folder,
+    allowedDirs,
+    receive,
+    onError,
+    scope,
+    rememberAddition,
+  );
 
   try {
     await catchUp(watcher, pipeline.id, scope, log, queued);

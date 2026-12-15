@@ -4,6 +4,7 @@ import { assertAllowed, realpathNative } from '../path-check/index.ts';
 import { waitUntilComplete } from './completion.ts';
 import { folderFilter } from './folder-filter.ts';
 import { isCandidate, listCandidates, TOP_ONLY } from './list.ts';
+import { nameFilter } from './name-filter.ts';
 import { subscribe } from './shared-watch.ts';
 import type { FolderWatcher } from './types.ts';
 
@@ -13,6 +14,7 @@ export async function watchFolder(
   onFile: (path: string) => void,
   onError: (error: Error) => void,
   scope = TOP_ONLY,
+  onIgnoredAdd?: (path: string) => Promise<void>,
 ): Promise<FolderWatcher> {
   await assertAllowed(folder, allowedDirs);
 
@@ -24,9 +26,11 @@ export async function watchFolder(
 
   const location = await realpathNative(folder);
   const isSkipped = await folderFilter(location, scope.destinations);
+  const accepts = nameFilter(scope);
+  const selected = scope.event ?? 'add';
   const pending = new Map<string, AbortController>();
 
-  async function reportWhenComplete(path: string): Promise<void> {
+  async function reportWhenComplete(path: string, notify = true): Promise<void> {
     pending.get(path)?.abort();
 
     const controller = new AbortController();
@@ -34,10 +38,18 @@ export async function watchFolder(
     pending.set(path, controller);
 
     try {
-      const complete = await waitUntilComplete(path, controller.signal);
+      const complete = await waitUntilComplete(path, controller.signal, scope.stableMs);
 
-      if (complete) {
-        onFile(join(folder, relative(location, path)));
+      if (!complete || controller.signal.aborted) {
+        return;
+      }
+
+      const source = join(folder, relative(location, path));
+
+      if (notify) {
+        onFile(source);
+      } else {
+        await onIgnoredAdd?.(source);
       }
     } catch (error) {
       onError(error as Error);
@@ -49,13 +61,19 @@ export async function watchFolder(
   }
 
   const subscription = subscribe(location, scope.depth, {
-    onAdd(path, stats): void {
+    onFile(event, path, stats): void {
+      if (event === 'change' && (selected === 'add' || pending.has(path))) {
+        return;
+      }
+
       const name = basename(path);
 
       const directory = relative(location, dirname(path));
 
-      if (stats?.isFile() && isCandidate(name) && !isSkipped(directory)) {
-        void reportWhenComplete(path);
+      if (stats?.isFile() && isCandidate(name) && accepts(name) && !isSkipped(directory)) {
+        const notify = selected === 'both' || selected === event;
+
+        void reportWhenComplete(path, notify);
       }
     },
 
@@ -76,7 +94,9 @@ export async function watchFolder(
     },
 
     report(path: string): void {
-      void reportWhenComplete(path);
+      if (!pending.has(path) && accepts(basename(path))) {
+        void reportWhenComplete(path);
+      }
     },
 
     close(): Promise<void> {

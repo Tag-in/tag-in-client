@@ -1,6 +1,7 @@
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { folderFilter } from './folder-filter.ts';
+import { nameFilter } from './name-filter.ts';
 import { isSystemFile } from './system-file.ts';
 import { isTemporaryFile } from './temporary-file.ts';
 import type { FolderScope } from './types.ts';
@@ -15,6 +16,7 @@ export function isCandidate(name: string): boolean {
 
 export async function listCandidates(folder: string, scope = TOP_ONLY): Promise<string[]> {
   const isSkipped = await folderFilter(folder, scope.destinations);
+  const accepts = nameFilter(scope);
   const files: string[] = [];
 
   async function collect(directory: string, level: number): Promise<void> {
@@ -30,7 +32,7 @@ export async function listCandidates(folder: string, scope = TOP_ONLY): Promise<
     for (const entry of entries) {
       const { name } = entry;
 
-      if (entry.isFile() && isCandidate(name)) {
+      if (entry.isFile() && isCandidate(name) && accepts(name)) {
         files.push(join(location, name));
       }
 

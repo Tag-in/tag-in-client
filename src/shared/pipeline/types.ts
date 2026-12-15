@@ -53,6 +53,7 @@ export type InputKind =
   | 'extension'
   | 'minutes'
   | 'integer'
+  | 'patterns'
   | 'depth'
   | 'time'
   | 'interval'
@@ -94,7 +95,14 @@ export interface SwitchCase {
   rule: Rule;
 }
 
-export interface WatchScope {
+export interface WatchOptions {
+  patterns?: readonly string[];
+  caseSensitive?: boolean;
+  stableMs?: number;
+  event?: 'add' | 'change' | 'both';
+}
+
+export interface WatchScope extends WatchOptions {
   folder: string;
   depth: number;
   destinations: string[];

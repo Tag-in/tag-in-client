@@ -200,6 +200,19 @@ export const OPTION_CHECKS: Record<InputKind, Check> = {
   extension: isExtension,
   minutes: isMinutes,
   integer: isInteger,
+  patterns: (value) => {
+    if (!Array.isArray(value) || value.length > 64) {
+      return false;
+    }
+
+    return value.every((pattern) => {
+      if (typeof pattern !== 'string' || pattern.length > 255 || /[\\/\r\n]/.test(pattern)) {
+        return false;
+      }
+
+      return pattern.replace(/^!/, '').trim() !== '';
+    });
+  },
   depth: isDepth,
   time: isTime,
   interval: isInterval,

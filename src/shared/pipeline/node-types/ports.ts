@@ -90,6 +90,10 @@ export function watchScope(pipeline: Pipeline): WatchScope {
 
   return {
     folder: (trigger?.options.folder as string | undefined) ?? '',
+    patterns: trigger?.options.patterns as string[] | undefined,
+    caseSensitive: trigger?.options.caseSensitive as boolean | undefined,
+    stableMs: trigger?.options.stableMs as number | undefined,
+    event: trigger?.options.event as WatchScope['event'],
     depth: (trigger?.options.depth as number | undefined) ?? 0,
     destinations: folderOptions({
       ...pipeline,

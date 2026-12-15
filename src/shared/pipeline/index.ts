@@ -80,5 +80,6 @@ export type {
   SwitchCase,
   VariableDeclaration,
   VariableKind,
+  WatchOptions,
   WatchScope,
 } from './types.ts';

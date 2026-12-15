@@ -1,4 +1,6 @@
-export interface FolderScope {
+import type { WatchOptions } from '../../../shared/pipeline/index.ts';
+
+export interface FolderScope extends WatchOptions {
   depth: number;
   destinations: readonly string[];
 }

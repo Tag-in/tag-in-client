@@ -1,3 +1,4 @@
+import { watchScope } from '../../../shared/pipeline/index.ts';
 import { parsePipeline, type Pipeline } from '../pipeline/index.ts';
 import type { QueuedItem, RunLog } from '../run-log/index.ts';
 import { waitUntilComplete } from '../watcher/index.ts';
@@ -10,7 +11,8 @@ interface CheckedItem {
 
 async function check(item: QueuedItem, signal: AbortSignal): Promise<CheckedItem> {
   const pipeline = parsePipeline(JSON.parse(item.pipeline));
-  const isComplete = await waitUntilComplete(item.path, signal);
+  const { stableMs } = watchScope(pipeline);
+  const isComplete = await waitUntilComplete(item.path, signal, stableMs);
 
   return { path: item.path, pipeline, isComplete };
 }

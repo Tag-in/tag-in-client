@@ -5,8 +5,11 @@ import { codeOf, isLockError, probeRead } from '../safe-fs/index.ts';
 
 const POLL_MS = 500;
 
-export async function waitUntilComplete(path: string, signal: AbortSignal): Promise<boolean> {
-  const { stableMs } = currentRuntime();
+export async function waitUntilComplete(
+  path: string,
+  signal: AbortSignal,
+  stableMs = currentRuntime().stableMs,
+): Promise<boolean> {
   let lastSeen = '';
   let unchangedSince = performance.now();
 

@@ -368,3 +368,58 @@ test('파일이 든 폴더를 옮겨 넣어도 알린다', async (context) => {
 
   assert.deepEqual(found, [join(input, 'moved', 'inside.txt')]);
 });
+
+test('공유 감시자는 이름 필터와 이벤트를 따로 적용하고 연속 쓰기를 한 번만 알린다', async (context) => {
+  const { input } = folders();
+  const existing = join(input, 'note1.PDF');
+  const added = join(input, 'note2.pdf');
+  const both: string[] = [];
+  const changes: string[] = [];
+  const errors: Error[] = [];
+  const scope = {
+    depth: 0,
+    destinations: [],
+    stableMs: 500,
+    patterns: ['note?.pdf', '*.txt', '!skip*'],
+  };
+
+  writeFileSync(existing, 'old');
+
+  const first = await watchFolder(
+    input,
+    [input],
+    (path) => both.push(path),
+    (error) => errors.push(error),
+    { ...scope, event: 'both' },
+  );
+  context.after(() => first.close());
+
+  const second = await watchFolder(
+    input,
+    [input],
+    (path) => changes.push(path),
+    (error) => errors.push(error),
+    { ...scope, event: 'change', caseSensitive: true },
+  );
+  context.after(() => second.close());
+
+  writeFileSync(added, 'first');
+  writeFileSync(join(input, 'skip.txt'), 'ignored');
+  writeFileSync(join(input, 'note11.pdf'), 'ignored');
+  appendFileSync(existing, 'new');
+
+  await delay(300);
+  appendFileSync(added, 'second');
+  await delay(350);
+  assert.equal(both.includes(added), false);
+
+  await until(() => both.length >= 2);
+  assert.deepEqual(both.toSorted(), [existing, added]);
+  assert.deepEqual(changes, []);
+
+  appendFileSync(added, 'last');
+  await until(() => changes.length >= 1 && both.length >= 3);
+  assert.deepEqual(changes, [added]);
+  assert.equal(both.length, 3);
+  assert.deepEqual(errors, []);
+});
