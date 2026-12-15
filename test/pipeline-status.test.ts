@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   hasAction,
+  pipelineGroup,
   setupProblems,
   sharedWatchers,
 } from '../src/renderer/features/pipeline-status.ts';
@@ -57,4 +58,13 @@ test('설정 필요 원인마다 다른 문구를 낸다', () => {
   assert.match(setupProblems(denied)[0], /권한/);
   assert.match(setupProblems(unallowed)[0], /허용/);
   assert.match(setupProblems(missing)[0], /없습니다/);
+});
+
+test('파이프라인을 자동 실행, 직접 실행, 함수로 나눈다', () => {
+  const manual = pipeline('m', { watchFolder: '', nodeTypes: ['manual', 'move'] });
+  const functional = pipeline('f', { watchFolder: '', parameters: {} });
+
+  assert.equal(pipelineGroup(pipeline('a')), 'auto');
+  assert.equal(pipelineGroup(manual), 'manual');
+  assert.equal(pipelineGroup(functional), 'function');
 });
