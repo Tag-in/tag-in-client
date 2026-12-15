@@ -110,7 +110,7 @@ export async function previewNode(
     return current;
   }
 
-  if (node.type === 'notify') {
+  if (node.type === 'notify' || node.type === 'open') {
     await assertAllowed(current, allowedDirs);
 
     return current;

@@ -152,8 +152,12 @@ export async function runSteps(
         continue;
       }
 
-      if (node.type === 'notify') {
-        await runNotifyStep(pipeline.name, from, node.options.message as string, control);
+      if (node.type === 'notify' || node.type === 'open') {
+        if (node.type === 'open') {
+          control.reveal?.(from);
+        } else {
+          await runNotifyStep(pipeline.name, from, node.options.message as string, control);
+        }
 
         const file = await describeFile(from);
 

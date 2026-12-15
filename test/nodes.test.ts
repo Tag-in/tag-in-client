@@ -316,3 +316,19 @@ test('짧은 시간의 알림은 하나로 묶는다', async () => {
   assert.deepEqual(shown, ['a,b']);
   assert.deepEqual(summarizeNotices(notices), { title: 't', message: 'm1\nm2\nm3\n외 2개' });
 });
+
+test('열기 노드는 지금 파일 경로를 넘긴다', async () => {
+  const { root, input, log } = setup();
+  const pipeline = pipelineOf(node('watch', 'watch', { folder: input }), node('o', 'open'));
+  const source = join(input, 'a.txt');
+  const shown: string[] = [];
+
+  writeFileSync(source, 'a');
+
+  await runPipeline(pipeline, source, [root], log, undefined, undefined, {
+    reveal: (path) => shown.push(path),
+  });
+  log.close();
+
+  assert.deepEqual(shown, [source]);
+});
