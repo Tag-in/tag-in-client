@@ -189,6 +189,10 @@ export const OPTION_CHECKS: Record<InputKind, Check> = {
   toggle: isToggle,
   cases: isCases,
   text: isShortText,
+  password: (value) =>
+    typeof value === 'string' &&
+    value.length <= 16384 &&
+    (value === 'unset' || /^os:[A-Za-z0-9+/]+=*$/.test(value)),
   choice: isChoice,
   columns: isColumns,
   pipeline: isText,

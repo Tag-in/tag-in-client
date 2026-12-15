@@ -316,6 +316,7 @@ async function walkFrame(
     budget,
     isStopped,
   });
+  const batches: { depth: number; next: PipelineNode; paths: string[] }[] = [];
   let next = start;
   let finished = false;
   let currentPath = startPath;
@@ -330,6 +331,25 @@ async function walkFrame(
 
   while (!finished) {
     finishTrace();
+
+    while (next === undefined && batches.length > 0) {
+      const batch = batches.at(-1);
+
+      if (!batch || batch.depth !== loops.depth) {
+        break;
+      }
+
+      const path = batch.paths.pop();
+
+      if (path === undefined) {
+        batches.pop();
+
+        continue;
+      }
+
+      next = batch.next;
+      currentPath = path;
+    }
 
     const cursor = loops.resume(next, currentPath);
     const { node } = cursor;
@@ -365,6 +385,10 @@ async function walkFrame(
       }
 
       if (isLoopControl(node)) {
+        while (batches.at(-1)?.depth === loops.depth) {
+          batches.pop();
+        }
+
         loops.jump(node);
         log.passStep(stepId, node.type);
         next = undefined;
@@ -405,6 +429,11 @@ async function walkFrame(
       currentPath = outcome.path;
       next = outcome.next;
       finished = node.type === 'stop';
+
+      if (outcome.files && next) {
+        batches.push({ depth: loops.depth, next, paths: outcome.files.reverse() });
+        next = undefined;
+      }
     } catch (error) {
       if (error instanceof TransferSkipped) {
         log.passStep(stepId, 'stop', error.message);

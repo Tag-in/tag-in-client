@@ -117,6 +117,10 @@ export async function retryRun(
     throw new Error('함수를 호출한 실행은 중간 단계부터 재시도할 수 없습니다');
   }
 
+  if (steps.some((step) => step.operation === 'unzip' && step.status === 'succeeded')) {
+    throw new Error('해제 후 파일별 처리를 시작한 실행은 중간 단계부터 재시도할 수 없습니다');
+  }
+
   const finished = steps.filter((step, index) => {
     if (step.status === 'succeeded') {
       return true;

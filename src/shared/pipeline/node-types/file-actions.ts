@@ -6,6 +6,11 @@ const transfer: Record<string, OptionField> = {
   subfolder: { label: '하위 폴더', input: 'subfolder', optional: true },
 };
 
+const archive: Record<string, OptionField> = {
+  ...transfer,
+  password: { label: 'ZIP 비밀번호', input: 'password', optional: true },
+};
+
 const moveOrCopy: Record<string, OptionField> = {
   ...transfer,
   collision: {
@@ -68,7 +73,20 @@ export const FILE_ACTION_TYPES: Record<string, NodeType> = {
       keepSource: { label: '원본을 다음 단계로 넘기기', input: 'toggle', optional: true },
     },
   },
-  zip: { label: '압축', outputs: ['out'], options: transfer },
+  zip: {
+    label: '압축',
+    outputs: ['out'],
+    options: {
+      ...archive,
+      level: {
+        label: '압축 수준',
+        input: 'choice',
+        optional: true,
+        emptyLabel: '기본값',
+        choices: { store: '무압축', fast: '빠르게', normal: '일반', maximum: '최대' },
+      },
+    },
+  },
   convertEncoding: {
     label: '인코딩 변환',
     outputs: ['out'],
@@ -134,6 +152,6 @@ export const FILE_ACTION_TYPES: Record<string, NodeType> = {
     problem: imageResizeProblem,
   },
   stripMetadata: { label: '사진 정보 지우기', outputs: ['out'], options: transfer },
-  unzip: { label: '해제', outputs: [], options: transfer },
+  unzip: { label: '해제', outputs: ['out'], options: archive },
   trash: { label: '휴지통', outputs: [], options: {} },
 };

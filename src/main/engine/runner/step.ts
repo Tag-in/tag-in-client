@@ -240,7 +240,7 @@ async function runPlainStep(
   }
 
   const folder = typeof node.options.folder === 'string' ? node.options.folder : undefined;
-  const { to } = await retryNode(retry, signal, execute, (error) =>
+  const { to, files } = await retryNode(retry, signal, execute, (error) =>
     canRetryFile(error, planned, folder),
   );
   const result = await describeFile(to);
@@ -253,7 +253,7 @@ async function runPlainStep(
 
   log.finishStep(stepId, { to, size, modifiedAt });
 
-  return { next: nextNode(pipeline, node), path: keepsSource(node) ? from : to };
+  return { next: nextNode(pipeline, node), path: keepsSource(node) ? from : to, files };
 }
 
 export async function executeStep(

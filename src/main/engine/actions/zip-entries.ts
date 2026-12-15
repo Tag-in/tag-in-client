@@ -1,7 +1,16 @@
 import { join } from 'node:path';
-import { openPromise, type Entry, type ZipFile } from 'yauzl';
+import type { FileHandle } from 'node:fs/promises';
+import { Readable } from 'node:stream';
+import {
+  ERR_UNSAFE_FILENAME,
+  ERR_INVALID_PASSWORD,
+  Reader,
+  ZipReader,
+  type Entry,
+  type FileEntry,
+} from '@zip.js/zip.js';
 import { currentRuntime } from '../runtime/index.ts';
-import { numberedFolder, numberedPath, type FolderItem } from '../safe-fs/index.ts';
+import { numberedFolder, numberedPath, openRead, type FolderItem } from '../safe-fs/index.ts';
 import { cleanName } from './clean-name.ts';
 
 const GIGABYTE = 1024 ** 3;
@@ -15,10 +24,10 @@ const ABSOLUTE_NAME = /^([\\/]|[A-Za-z]:)/;
 
 export interface Archive {
   items: FolderItem[];
-  close(): void;
+  close(): Promise<void>;
 }
 
-function decodeName(bytes: Buffer, flags: number): string {
+function decodeName(bytes: Uint8Array, flags: number): string {
   if (flags & UTF8_FLAG) {
     return new TextDecoder().decode(bytes);
   }
@@ -80,39 +89,93 @@ function createNamer(): (segments: readonly string[], isFolder: boolean) => stri
   };
 }
 
-function assertExtractable(entry: Entry, name: string): void {
+class ArchiveReader extends Reader<FileHandle> {
+  private handle: FileHandle;
+
+  constructor(handle: FileHandle, size: number) {
+    super(handle);
+
+    this.handle = handle;
+    this.size = size;
+  }
+
+  async readUint8Array(index: number, length: number): Promise<Uint8Array> {
+    const buffer = Buffer.alloc(length);
+    const { bytesRead } = await this.handle.read(buffer, 0, length, index);
+
+    return buffer.subarray(0, bytesRead);
+  }
+}
+
+async function readContent(entry: FileEntry, password?: string): Promise<Readable> {
+  let remaining = entry.uncompressedSize;
+  const stream = new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, controller) {
+      remaining -= chunk.length;
+
+      if (remaining < 0) {
+        throw new Error('ZIP 항목 크기가 기록과 다릅니다');
+      }
+
+      controller.enqueue(chunk);
+    },
+    flush() {
+      if (remaining !== 0) {
+        throw new Error('ZIP 항목 크기가 기록과 다릅니다');
+      }
+    },
+  });
+  const output = Readable.fromWeb(stream.readable);
+
+  void entry.getData(stream.writable, { password, checkSignature: true }).catch((error: Error) => {
+    if (error.message === ERR_INVALID_PASSWORD) {
+      output.destroy(new Error('ZIP 비밀번호가 올바르지 않습니다'));
+
+      return;
+    }
+
+    output.destroy(error);
+  });
+
+  return output;
+}
+
+function assertExtractable(entry: Entry, name: string, password?: string): void {
   const type = (entry.externalFileAttributes >>> 16) & FILE_TYPE_MASK;
 
   if (!ALLOWED_TYPES.includes(type)) {
     throw new Error(`ZIP에 링크나 특수 파일이 있습니다: ${name}`);
   }
 
-  if (entry.isEncrypted()) {
-    throw new Error(`암호가 걸린 ZIP은 풀 수 없습니다: ${name}`);
+  if (entry.encrypted && !password) {
+    throw new Error(`ZIP 비밀번호가 필요합니다: ${name}`);
   }
 
-  if (!entry.canDecodeFileData()) {
+  if (![0, 8].includes(entry.compressionMethod)) {
     throw new Error(`지원하지 않는 압축 방식입니다: ${name}`);
   }
 }
 
-async function readItems(zipFile: ZipFile): Promise<FolderItem[]> {
+async function readItems(zipFile: ZipReader<FileHandle>, password?: string): Promise<FolderItem[]> {
   const { zipEntryLimit, zipSizeLimitGb } = currentRuntime();
 
-  if (zipFile.entryCount > zipEntryLimit) {
-    throw new Error(`ZIP의 항목이 ${zipEntryLimit}개를 넘습니다`);
-  }
+  let count = 0;
 
   const nameOf = createNamer();
   const items: FolderItem[] = [];
   let totalSize = 0;
 
-  for await (const entry of zipFile.eachEntry()) {
-    const bytes = entry.fileName as unknown as Buffer;
-    const name = decodeName(bytes, entry.generalPurposeBitFlag);
+  for await (const entry of zipFile.getEntriesGenerator()) {
+    count += 1;
+
+    if (count > zipEntryLimit) {
+      throw new Error(`ZIP의 항목이 ${zipEntryLimit}개를 넘습니다`);
+    }
+
+    const name = decodeName(entry.rawFilename, entry.rawBitFlag ?? 0);
     const segments = safeSegments(name);
 
-    assertExtractable(entry, name);
+    assertExtractable(entry, name, password);
 
     totalSize += entry.uncompressedSize;
 
@@ -126,8 +189,8 @@ async function readItems(zipFile: ZipFile): Promise<FolderItem[]> {
 
     const type = (entry.externalFileAttributes >>> 16) & FILE_TYPE_MASK;
     const isFolder = /[\\/]$/.test(name) || type === FOLDER_TYPE;
-    const path = nameOf(segments, isFolder);
-    const open = isFolder ? undefined : () => zipFile.openReadStreamPromise(entry);
+    const path = nameOf(segments, isFolder || entry.directory);
+    const open = isFolder || entry.directory ? undefined : () => readContent(entry, password);
 
     items.push({ path, open });
   }
@@ -135,19 +198,31 @@ async function readItems(zipFile: ZipFile): Promise<FolderItem[]> {
   return items;
 }
 
-export async function openArchive(path: string): Promise<Archive> {
-  const options = { lazyEntries: true, decodeStrings: false, autoClose: false };
-  const zipFile = await openPromise(path, options).catch((error: Error) => {
-    throw new Error(`ZIP을 읽지 못했습니다: ${path} (${error.message})`);
-  });
+export async function openArchive(path: string, password?: string): Promise<Archive> {
+  const handle = await openRead(path);
 
   try {
-    const items = await readItems(zipFile);
+    const stat = await handle.stat();
+    const reader = new ArchiveReader(handle, stat.size);
+    const zipFile = new ZipReader(reader, { useWebWorkers: false });
+    const items = await readItems(zipFile, password);
 
-    return { items, close: () => zipFile.close() };
+    async function close(): Promise<void> {
+      try {
+        await zipFile.close();
+      } finally {
+        await handle.close();
+      }
+    }
+
+    return { items, close };
   } catch (error) {
-    zipFile.close();
+    await handle.close();
 
-    throw error;
+    if (error instanceof Error && error.message === ERR_UNSAFE_FILENAME) {
+      throw new Error('ZIP에 허용하지 않는 경로가 있습니다');
+    }
+
+    throw new Error(`ZIP을 읽지 못했습니다: ${path} (${(error as Error).message})`);
   }
 }

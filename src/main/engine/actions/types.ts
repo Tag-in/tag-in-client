@@ -13,6 +13,7 @@ export interface ActionResult {
     | 'unzip';
   from: string;
   to: string;
+  files?: string[];
 }
 
 export interface TransferOptions {
@@ -21,6 +22,11 @@ export interface TransferOptions {
   collision?: 'skip' | 'error';
   createFolder?: boolean;
   preservePath?: boolean;
+}
+
+export interface ArchiveOptions extends TransferOptions {
+  password?: string;
+  level?: 'store' | 'fast' | 'normal' | 'maximum';
 }
 
 export interface ConvertOptions extends TransferOptions {

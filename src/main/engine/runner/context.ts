@@ -23,5 +23,6 @@ export interface RunContext {
 export interface StepOutcome {
   next: PipelineNode | undefined;
   path: string;
+  files?: string[];
   port?: string;
 }

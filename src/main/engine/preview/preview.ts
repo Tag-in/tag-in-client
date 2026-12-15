@@ -349,6 +349,17 @@ export async function previewPipeline(
             }
 
             node = nextNode(activePipeline, node);
+
+            if (active.type === 'unzip' && node) {
+              steps.push({
+                operation: 'stop',
+                to,
+                message: '해제 파일별 후속 작업은 실행해야 알 수 있습니다',
+              });
+              result = { stopped: true };
+
+              break;
+            }
           } catch (error) {
             if (error instanceof TransferSkipped) {
               steps.push({ operation: 'stop', to: current, message: error.message });

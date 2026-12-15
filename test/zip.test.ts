@@ -16,11 +16,12 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { after, test } from 'node:test';
 import { ZipFile } from 'yazl';
-import { openArchive } from '../src/main/engine/actions/index.ts';
+import { exportPipeline } from '../src/shared/pipeline/index.ts';
+import { openArchive, registerZipPasswords } from '../src/main/engine/actions/index.ts';
 import { parsePipeline } from '../src/main/engine/pipeline/index.ts';
 import { previewPipeline } from '../src/main/engine/preview/index.ts';
 import { openRunLog } from '../src/main/engine/run-log/index.ts';
-import { runPipeline } from '../src/main/engine/runner/index.ts';
+import { retryRun, runPipeline } from '../src/main/engine/runner/index.ts';
 import { undoRun } from '../src/main/engine/undo/index.ts';
 
 const base = mkdtempSync(join(tmpdir(), 'tag-in-zip-'));
@@ -111,7 +112,7 @@ test('압축하면 원본을 두고 ZIP을 만들며 되돌리면 휴지통으�
     archive.items.map((item) => item.path),
     ['보고서.txt'],
   );
-  archive.close();
+  await archive.close();
 
   await undoRun(1, [input, output], log, trash);
 
@@ -155,7 +156,7 @@ test('__MACOSX는 빼고, 항목이 너무 많으면 풀지 않는다', async ()
     archive.items.map((item) => item.path),
     ['a.txt'],
   );
-  archive.close();
+  await archive.close();
   await assert.rejects(openArchive(many), /10000개를 넘습니다/);
 });
 
@@ -258,5 +259,103 @@ test('푸는 도중 실패하면 만든 것을 정리한다', async () => {
 
   assert.equal(result.status, 'failed');
   assert.deepEqual(readdirSync(output), []);
+  log.close();
+});
+
+test('ZIP 비밀번호는 내보내지 않고 잘못된 암호로 해제하면 결과를 남기지 않는다', async () => {
+  const { input, output, pipeline, log } = setup('zip');
+  const source = join(input, '한글.txt');
+  const archive = join(output, '한글.zip');
+  const options = pipeline.nodes[1].options;
+
+  registerZipPasswords(async (token) => token.toString('hex'));
+  options.password = 'os:YWJj';
+  options.level = 'maximum';
+  writeFileSync(source, '내용'.repeat(100));
+
+  const exported = exportPipeline(pipeline);
+
+  assert.equal(exported.nodes[1].options.password, 'unset');
+
+  const zipped = await runPipeline(parsePipeline(pipeline), source, [input, output], log);
+
+  assert.equal(zipped.status, 'succeeded', zipped.error);
+  await assert.rejects(openArchive(archive), /비밀번호/);
+
+  pipeline.nodes[1].type = 'unzip';
+  options.password = 'os:ZGVm';
+
+  const failed = await runPipeline(pipeline, archive, [input, output], log);
+
+  assert.equal(failed.status, 'failed');
+  assert.deepEqual(readdirSync(output), ['한글.zip']);
+
+  options.password = 'os:YWJj';
+
+  const extracted = await runPipeline(pipeline, archive, [input, output], log);
+
+  assert.equal(extracted.status, 'succeeded', extracted.error);
+  assert.equal(readFileSync(join(output, '한글', '한글.txt'), 'utf8'), '내용'.repeat(100));
+  log.close();
+});
+
+test('해제한 파일마다 복사하고 역순으로 되돌린다', async () => {
+  const { input, output, pipeline, log, trash, bin } = setup('unzip');
+  const source = join(input, 'files.zip');
+
+  await writeZip(source, { 'one.txt': 'one', 'sub/two.txt': 'two' });
+  pipeline.nodes.push({ id: 'copy', type: 'copy', options: { folder: input }, position });
+  pipeline.edges.push({ from: 'act', fromPort: 'out', to: 'copy' });
+
+  const result = await runPipeline(parsePipeline(pipeline), source, [input, output], log, trash);
+
+  assert.equal(result.status, 'succeeded', result.error);
+  assert.equal(readFileSync(join(input, 'one.txt'), 'utf8'), 'one');
+  assert.equal(readFileSync(join(input, 'two.txt'), 'utf8'), 'two');
+
+  await undoRun(1, [input, output], log, trash);
+
+  assert.deepEqual(readdirSync(bin).sort(), ['files', 'one.txt', 'two.txt']);
+  assert.deepEqual(readdirSync(input), ['files.zip']);
+  log.close();
+});
+
+test('압축 수준에 따라 저장 또는 Deflate를 사용하고 평문 비밀번호를 거부한다', async () => {
+  const { input, output, pipeline, log } = setup('zip');
+  const options = pipeline.nodes[1].options;
+
+  options.password = 'plain-text';
+  assert.throws(() => parsePipeline(pipeline), /password/);
+  delete options.password;
+
+  for (const level of ['store', 'fast', 'normal', 'maximum']) {
+    const source = join(input, level + '.txt');
+
+    options.level = level;
+    writeFileSync(source, 'test'.repeat(500));
+
+    const result = await runPipeline(parsePipeline(pipeline), source, [input, output], log);
+    const bytes = readFileSync(join(output, level + '.zip'));
+
+    assert.equal(result.status, 'succeeded');
+    assert.equal(bytes.readUInt16LE(8), level === 'store' ? 0 : 8);
+  }
+
+  log.close();
+});
+
+test('해제 후 실패하면 폴더를 파일로 간주해 재시도하지 않는다', async () => {
+  const { input, output, pipeline, log } = setup('unzip');
+  const source = join(input, 'files.zip');
+  const options = { status: 'failure', message: '중단' };
+
+  await writeZip(source, { 'one.txt': 'one', 'two.txt': 'two' });
+  pipeline.nodes.push({ id: 'stop', type: 'stop', options, position });
+  pipeline.edges.push({ from: 'act', fromPort: 'out', to: 'stop' });
+
+  const result = await runPipeline(pipeline, source, [input, output], log);
+
+  assert.equal(result.status, 'failed');
+  await assert.rejects(retryRun(1, pipeline, [input, output], log), /해제 후/);
   log.close();
 });

@@ -136,7 +136,7 @@ export function OptionPanel(props: Props) {
         )
         .map(([key, field]) => (
           <OptionField
-            key={key}
+            key={`${id}-${key}`}
             extractedNames={extractedNames}
             field={field}
             variableNames={variableNames}

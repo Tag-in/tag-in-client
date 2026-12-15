@@ -1,6 +1,7 @@
 import { dirname, extname } from 'node:path';
 import {
   openArchive,
+  zipPassword,
   openImage,
   openResizable,
   planImage,
@@ -104,16 +105,16 @@ async function assertCreatable(directory: string): Promise<void> {
   }
 }
 
-async function inspectArchive(current: string, original: string): Promise<void> {
+async function inspectArchive(current: string, original: string, password?: string): Promise<void> {
   const isZip = (path: string) => extname(path).toLowerCase() === '.zip';
 
   if (isZip(current) && !isZip(original)) {
     return;
   }
 
-  const archive = await openArchive(original);
+  const archive = await openArchive(original, password);
 
-  archive.close();
+  await archive.close();
 }
 
 export async function previewNode(
@@ -189,7 +190,13 @@ export async function previewNode(
   }
 
   if (node.type === 'unzip') {
-    await inspectArchive(current, original);
+    const password = await zipPassword(node.options.password);
+
+    await inspectArchive(current, original, password);
+  }
+
+  if (node.type === 'zip') {
+    await zipPassword(node.options.password);
   }
 
   const to = await files.freePath(candidate, keepsSource ? undefined : current);

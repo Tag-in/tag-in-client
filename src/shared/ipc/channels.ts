@@ -32,6 +32,7 @@ export const PIPELINE_PREVIEW_CHANNEL = 'pipelines:preview';
 
 export const PIPELINE_PREVIEW_FILE_CHANNEL = 'pipelines:preview-file';
 
+export const ZIP_PASSWORD_CHANNEL = 'zip:protect-password';
 export const NODE_FOLDER_CHOOSE_CHANNEL = 'folders:choose';
 
 export const PIPELINE_ENABLE_CHANNEL = 'pipelines:set-enabled';
