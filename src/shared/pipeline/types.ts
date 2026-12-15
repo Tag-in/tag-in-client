@@ -13,12 +13,20 @@ export interface PipelineEdge {
   to: string;
 }
 
+export interface PipelineSettings {
+  maxIterations?: number;
+  maxDepth?: number;
+  maxSeconds?: number;
+}
+
 export interface Pipeline {
   schemaVersion: 1;
   id: string;
   name: string;
   nodes: PipelineNode[];
   edges: PipelineEdge[];
+  settings?: PipelineSettings;
+  variables?: Record<string, unknown>;
 }
 
 export type Check = (value: unknown, field?: OptionField) => boolean;
