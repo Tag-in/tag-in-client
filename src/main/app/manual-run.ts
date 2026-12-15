@@ -26,6 +26,10 @@ async function assertRunnable(library: Library, pipelineId: string): Promise<voi
     throw new Error('없는 파이프라인입니다');
   }
 
+  if (summary.nodeTypes.includes('function')) {
+    throw new Error('함수 파이프라인은 호출 노드로만 실행할 수 있습니다');
+  }
+
   if (summary.deniedFolders.length > 0) {
     const denied = summary.deniedFolders.join(', ');
 

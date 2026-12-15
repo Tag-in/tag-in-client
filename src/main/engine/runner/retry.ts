@@ -1,4 +1,5 @@
 import { ERROR_PORT, isLoop, keepsSource, outputsOf } from '../../../shared/pipeline/index.ts';
+import { loadCalls, lockVariables } from '../functions/index.ts';
 import { refuseCommand, type CommandHost } from '../actions/index.ts';
 import { conditionPort, isBranch } from '../condition/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
@@ -112,6 +113,10 @@ export async function retryRun(
     throw new Error(`일부를 되돌린 실행은 재시도할 수 없습니다: ${runId}`);
   }
 
+  if (steps.some((step) => step.operation === 'call')) {
+    throw new Error('함수를 호출한 실행은 중간 단계부터 재시도할 수 없습니다');
+  }
+
   const finished = steps.filter((step, index) => {
     if (step.status === 'succeeded') {
       return true;
@@ -136,31 +141,35 @@ export async function retryRun(
   const lastStep = steps.at(-1);
   const planned = lastStep?.status === 'failed' ? lastStep.to : undefined;
 
-  await assertUnchanged(path, previous, planned);
-  await authorizeCommands(snapshot, commands);
-  log.resumeRun(runId);
-  control.onStart?.(runId);
+  const catalog = await loadCalls(snapshot, control.readPipeline);
 
-  const extracted = log.extractedOf(runId);
-  const scope = await loadScope(snapshot, control);
-  Object.assign(scope.variables, extracted);
+  return lockVariables(catalog, async () => {
+    await assertUnchanged(path, previous, planned);
+    await authorizeCommands(snapshot, commands);
+    log.resumeRun(runId);
+    control.onStart?.(runId);
 
-  if (caught !== undefined) {
-    scope.variables.error = caught.message;
-    scope.variables.errorNode = caught.nodeId;
-  }
+    const extracted = log.extractedOf(runId);
+    const scope = await loadScope(snapshot, control);
+    Object.assign(scope.variables, extracted);
 
-  const context = buildContext(
-    snapshot,
-    runId,
-    allowedDirs,
-    log,
-    trash,
-    commands,
-    control,
-    extracted,
-    scope,
-  );
+    if (caught !== undefined) {
+      scope.variables.error = caught.message;
+      scope.variables.errorNode = caught.nodeId;
+    }
 
-  return runSteps(context, next, path);
+    const context = buildContext(
+      snapshot,
+      runId,
+      allowedDirs,
+      log,
+      trash,
+      commands,
+      control,
+      extracted,
+      scope,
+    );
+
+    return runSteps(context, next, path, catalog);
+  });
 }

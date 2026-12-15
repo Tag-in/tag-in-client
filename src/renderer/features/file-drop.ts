@@ -8,7 +8,7 @@ export function useFileDrop(
 ) {
   const [isDropTarget, setDropTarget] = useState(false);
   const { id } = pipeline;
-  const blocked = isBlocked(pipeline);
+  const blocked = isBlocked(pipeline) || pipeline.parameters !== undefined;
 
   function onDragOver(event: DragEvent) {
     if (blocked || !event.dataTransfer.types.includes('Files')) {

@@ -82,7 +82,7 @@ function NodeFlow({ nodeTypes }: { nodeTypes: string[] }) {
 
 function CardMenu({ pipeline, run, onEdit }: Omit<Props, 'onShowHistory' | 'sharedWith'>) {
   const { id, name, watchFolder } = pipeline;
-  const blocked = isBlocked(pipeline);
+  const blocked = isBlocked(pipeline) || pipeline.parameters !== undefined;
 
   return (
     <DropdownMenu modal={false}>

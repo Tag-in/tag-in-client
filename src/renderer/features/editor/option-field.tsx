@@ -219,13 +219,17 @@ export function OptionField(props: Props) {
   if (input === 'variable') {
     const options = variableNames.map((name) => ({ value: name, label: name }));
 
+    if (optional) {
+      options.unshift({ value: '', label: '저장하지 않음' });
+    }
+
     return (
       <div className="flex flex-col gap-1">
         <span>{label}</span>
         <Select
           aria-label={label}
           className="w-full"
-          onValueChange={onChange}
+          onValueChange={(name) => onChange(name === '' ? undefined : name)}
           options={options}
           value={typeof value === 'string' ? value : ''}
         />

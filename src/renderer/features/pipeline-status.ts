@@ -1,5 +1,6 @@
 import {
   CircleCheck,
+  FunctionSquare,
   CircleDashed,
   MousePointerClick,
   ShieldAlert,
@@ -9,13 +10,14 @@ import type { PipelineSummary } from '../../shared/ipc/index.ts';
 import { NODE_TYPES } from '../../shared/pipeline/index.ts';
 import type { Status } from './history/status.ts';
 
-export type PipelineState = 'needsSetup' | 'needsApproval' | 'on' | 'off' | 'manual';
+export type PipelineState = 'needsSetup' | 'needsApproval' | 'on' | 'off' | 'manual' | 'function';
 
 export const PIPELINE_STATES: Record<PipelineState, Status> = {
   needsSetup: { label: '설정 필요', Icon: TriangleAlert, color: 'text-warning' },
   needsApproval: { label: '승인 필요', Icon: ShieldAlert, color: 'text-warning' },
   on: { label: '켜짐', Icon: CircleCheck, color: 'text-success' },
   off: { label: '꺼짐', Icon: CircleDashed, color: 'text-muted-foreground' },
+  function: { label: '함수', Icon: FunctionSquare, color: 'text-muted-foreground' },
   manual: { label: '직접 실행', Icon: MousePointerClick, color: 'text-muted-foreground' },
 };
 
@@ -40,6 +42,10 @@ export function pipelineState(pipeline: PipelineSummary): PipelineState {
 
   if (commandState === 'approval') {
     return 'needsApproval';
+  }
+
+  if (pipeline.parameters !== undefined) {
+    return 'function';
   }
 
   if (isManual(pipeline)) {

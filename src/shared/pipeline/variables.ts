@@ -1,3 +1,4 @@
+import { parametersOf } from './functions.ts';
 import { VARIABLE_TYPES } from '../template/index.ts';
 import { checkValue, type StaticType, type Value } from '../expression/index.ts';
 import { ERROR_PORT } from './node-types/index.ts';
@@ -16,7 +17,7 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   'none',
 ]);
 
-const STATIC_TYPES: Record<VariableKind, StaticType> = {
+export const STATIC_TYPES: Record<VariableKind, StaticType> = {
   number: 'number',
   text: 'text',
   bool: 'boolean',
@@ -167,7 +168,12 @@ export function variableTypesOf(
 }
 
 export function scopeTypesOf(pipeline: Pipeline): Record<string, StaticType> {
-  const types = variableTypesOf(pipeline.variables);
+  const parameters = Object.entries(parametersOf(pipeline));
+  const parameterTypes = Object.fromEntries(
+    parameters.map(([name, kind]) => [name, STATIC_TYPES[kind]]),
+  );
+  const types = { ...variableTypesOf(pipeline.variables), ...parameterTypes };
+
   const hasErrorEdge = pipeline.edges.some((edge) => edge.fromPort === ERROR_PORT);
 
   if (hasErrorEdge) {

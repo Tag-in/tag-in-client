@@ -1,3 +1,4 @@
+import { relatedPipeline } from './related-pipeline.ts';
 import { readPipeline } from '../engine/pipeline/index.ts';
 import { retryRun } from '../engine/runner/index.ts';
 import { assertNoCommand } from './assert-no-command.ts';
@@ -22,7 +23,7 @@ export async function retryCli(options: RetryOptions): Promise<void> {
       log,
       moveToTrash,
       undefined,
-      terminalEffects,
+      { ...terminalEffects, readPipeline: relatedPipeline(pipelinePath) },
     );
 
     if (status === 'succeeded') {

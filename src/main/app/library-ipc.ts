@@ -262,7 +262,10 @@ export async function registerLibrary(): Promise<Registered> {
     const pipeline = parsePipeline(value);
     const { allowedFolders } = await library.active();
 
-    return runGate(pipeline, allowedFolders, currentRuntime());
+    const catalog = new Map(library.pipelines());
+    catalog.set(pipeline.id, pipeline);
+
+    return runGate(pipeline, allowedFolders, currentRuntime(), catalog);
   });
 
   handle(
@@ -321,7 +324,10 @@ export async function registerLibrary(): Promise<Registered> {
     const { allowedFolders } = await library.active();
     const sources = await listSources(pipeline, allowedFolders);
     const shown = sources.slice(0, currentRuntime().previewLimit);
-    const files = await previewPipeline(pipeline, shown, allowedFolders);
+    const catalog = new Map(library.pipelines());
+    catalog.set(pipeline.id, pipeline);
+
+    const files = await previewPipeline(pipeline, shown, allowedFolders, undefined, catalog);
 
     return { total: sources.length, files };
   });
@@ -338,7 +344,10 @@ export async function registerLibrary(): Promise<Registered> {
 
     await assertAllowed(file, allowedFolders);
 
-    const files = await previewPipeline(pipeline, [file], allowedFolders);
+    const catalog = new Map(library.pipelines());
+    catalog.set(pipeline.id, pipeline);
+
+    const files = await previewPipeline(pipeline, [file], allowedFolders, undefined, catalog);
 
     return { total: 1, files };
   });

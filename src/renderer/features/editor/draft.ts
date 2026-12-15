@@ -17,6 +17,9 @@ export const COLUMN_WIDTH = 240;
 export const ROW_HEIGHT = 130;
 
 const DEFAULT_OPTIONS: Record<string, Record<string, unknown>> = {
+  function: { parameters: {} },
+  call: { pipeline: '', arguments: {} },
+  return: { value: 'none' },
   condition: { rule: { op: 'match', field: 'kind', cmp: 'is', value: '이미지' } },
   rename: { template: '${name}' },
   command: { name: '${name}' },
@@ -247,7 +250,9 @@ export function setOption(pipeline: Pipeline, id: string, key: string, value: un
 }
 
 export function setTrigger(pipeline: Pipeline, id: string, type: string): Pipeline {
-  return updateNode(pipeline, id, { type, options: {} });
+  const options = structuredClone(DEFAULT_OPTIONS[type] ?? {});
+
+  return updateNode(pipeline, id, { type, options });
 }
 
 export function disconnect(pipeline: Pipeline, from: string, fromPort: string): Pipeline {
@@ -333,6 +338,10 @@ export function renameVariable(pipeline: Pipeline, from: string, to: string): Pi
     entries.map(([name, declaration]) => [name === from ? to : name, declaration]),
   );
   const nodes = pipeline.nodes.map((node) => {
+    if (node.type === 'call' && node.options.into === from) {
+      return { ...node, options: { ...node.options, into: to } };
+    }
+
     if (node.type !== 'set' || node.options.name !== from) {
       return node;
     }

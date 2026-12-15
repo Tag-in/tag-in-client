@@ -1,6 +1,6 @@
 import { CopyPlus, Trash2, X } from 'lucide-react';
 import type { CommandExample } from '../../../shared/command/index.ts';
-import type { ProgramSummary } from '../../../shared/ipc/index.ts';
+import type { PipelineSummary, ProgramSummary } from '../../../shared/ipc/index.ts';
 import {
   declaredNames,
   isShown,
@@ -8,6 +8,7 @@ import {
   loopTypesAt,
   NODE_TYPES,
   portsOf,
+  parametersOf,
   portLabel,
   type Pipeline,
 } from '../../../shared/pipeline/index.ts';
@@ -16,6 +17,7 @@ import { Select } from '@/components/ui/select';
 import { connect, disconnect, reconnectProblem, setOption, setTrigger } from './draft.ts';
 import { nodeNames } from './names.ts';
 import { NODE_ICONS } from './node-style.ts';
+import { FunctionFields } from './function-fields.tsx';
 import { OptionField } from './option-field.tsx';
 
 const TRIGGERS = Object.entries(NODE_TYPES)
@@ -24,6 +26,7 @@ const TRIGGERS = Object.entries(NODE_TYPES)
 
 interface Props {
   pipeline: Pipeline;
+  pipelines: readonly PipelineSummary[];
   programs: readonly ProgramSummary[];
   nodeId?: string;
   onClose: () => void;
@@ -49,7 +52,11 @@ export function OptionPanel(props: Props) {
   const targets = pipeline.nodes.filter((other) => !NODE_TYPES[other.type].trigger);
   const names = nodeNames(pipeline);
   const loopNames = Object.keys(loopTypesAt(loopBodies(pipeline), id));
-  const extractedNames = [...declaredNames(pipeline.nodes), ...loopNames];
+  const extractedNames = [
+    ...declaredNames(pipeline.nodes),
+    ...loopNames,
+    ...Object.keys(parametersOf(pipeline)),
+  ];
   const variableNames = Object.keys(pipeline.variables ?? {});
 
   const Icon = NODE_ICONS[node.type];
@@ -105,8 +112,28 @@ export function OptionPanel(props: Props) {
         </div>
       )}
 
+      {(node.type === 'call' || node.type === 'function') && (
+        <FunctionFields
+          node={node}
+          pipeline={pipeline}
+          pipelines={props.pipelines}
+          update={(fields) =>
+            onChange((current) =>
+              Object.entries(fields).reduce(
+                (draft, [key, value]) => setOption(draft, id, key, value),
+                current,
+              ),
+            )
+          }
+        />
+      )}
+
       {Object.entries(options)
-        .filter(([, field]) => isShown(node, field))
+        .filter(
+          ([, field]) =>
+            !['pipeline', 'parameters', 'callArguments'].includes(field.input) &&
+            isShown(node, field),
+        )
         .map(([key, field]) => (
           <OptionField
             key={key}

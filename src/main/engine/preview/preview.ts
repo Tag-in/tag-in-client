@@ -12,18 +12,29 @@ import {
 } from '../condition/index.ts';
 import {
   ERROR_PORT,
+  functionTrigger,
   isLoop,
   isLoopControl,
   keepsSource,
   watchScope,
 } from '../../../shared/pipeline/index.ts';
+import type { Value } from '../../../shared/expression/index.ts';
+import {
+  adoptVariables,
+  callArguments,
+  callTarget,
+  stageVariables,
+  storeReturn,
+  type CallCatalog,
+  type PendingVariables,
+} from '../functions/index.ts';
 import { CANCELLED } from '../actions/index.ts';
 import { createLoops, executionBudget, ExecutionLimitError } from '../loops/index.ts';
 import { assertAllowed } from '../path-check/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
 import { explainFailure } from '../safe-fs/index.ts';
 import { applySet, initialVariables, withScope } from '../variables/index.ts';
-import { TemplateError } from '../template/index.ts';
+import { evaluateForFile, TemplateError } from '../template/index.ts';
 import { previewCommand, previewNode } from './step.ts';
 import type { FilePreview, PreviewStep } from './types.ts';
 import { VirtualFiles } from './virtual-files.ts';
@@ -84,9 +95,8 @@ export async function previewPipeline(
   sourcePaths: readonly string[],
   allowedDirs: readonly string[],
   shouldStop: () => boolean = () => false,
+  catalog: CallCatalog = new Map([[pipeline.id, pipeline]]),
 ): Promise<FilePreview[]> {
-  const start = firstNode(pipeline);
-  const { folder } = watchScope(pipeline);
   const files = new VirtualFiles();
   const previews: FilePreview[] = [];
 
@@ -99,27 +109,44 @@ export async function previewPipeline(
     const steps: PreviewStep[] = [];
     const preview: FilePreview = { source, steps };
     let current = source;
-    let node = start;
+    let failedNodeId: string | undefined;
     const currentFiles = new Map<string, PreviewFile>([[source, { original: source }]]);
     let changed = false;
-    const extracted: Record<string, string> = {};
 
     const budget = executionBudget(pipeline);
-    const scope = { variables: initialVariables(pipeline), measure: budget.measure };
-    const loops = createLoops({
-      pipeline,
-      scope,
-      allowedDirs,
-      budget,
-      isStopped: shouldStop,
-      listFolder: (path) => files.folder(path, allowedDirs, shouldStop),
-      isGone: (path) => files.isGone(path),
-    });
+    interface PreviewReturn {
+      value?: Value;
+      stopped?: boolean;
+    }
 
-    await withScope(scope, async () => {
-      try {
-        await assertSource(source, files);
+    async function walk(
+      activePipeline: Pipeline,
+      depth: number,
+      pending: PendingVariables,
+      args: Record<string, Value> = {},
+      complete?: (value: Value | undefined) => void,
+    ): Promise<PreviewReturn> {
+      const { folder } = watchScope(activePipeline);
+      const extracted: Record<string, string> = {};
+      const variables = {
+        ...initialVariables(activePipeline),
+        ...pending.get(activePipeline),
+        ...args,
+      };
+      const scope = { variables, measure: budget.measure };
+      const loops = createLoops({
+        pipeline: activePipeline,
+        scope,
+        allowedDirs,
+        budget,
+        isStopped: shouldStop,
+        listFolder: (path) => files.folder(path, allowedDirs, shouldStop),
+        isGone: (path) => files.isGone(path),
+      });
+      let node = firstNode(activePipeline);
+      let result: PreviewReturn = {};
 
+      await withScope(scope, async () => {
         while (true) {
           const cursor = loops.resume(node, current);
           current = cursor.path;
@@ -184,15 +211,62 @@ export async function previewPipeline(
               Object.assign(scope.variables, values);
 
               steps.push({ operation, to: current });
-              node = nextNode(pipeline, node, port);
+              node = nextNode(activePipeline, node, port);
 
               continue;
             }
 
+            if (node.type === 'call') {
+              budget.checkDepth(depth + 1);
+
+              const target = callTarget(node, catalog);
+              const values = await callArguments(node, target, current, file.original);
+              const staged = new Map(pending);
+
+              stageVariables(staged, activePipeline, scope);
+
+              const returned = await walk(target, depth + 1, staged, values, (value) =>
+                storeReturn(activePipeline, active, scope, value),
+              );
+              adoptVariables(
+                pending,
+                staged,
+                activePipeline,
+                scope,
+                returned.stopped ? undefined : node.options.into,
+              );
+
+              steps.push({ operation: 'call', to: current });
+
+              if (returned.stopped) {
+                result = returned;
+
+                break;
+              }
+
+              node = nextNode(activePipeline, node);
+
+              continue;
+            }
+
+            if (node.type === 'return') {
+              const value = await evaluateForFile(
+                String(node.options.value),
+                current,
+                '반환값',
+                file.original,
+              );
+
+              steps.push({ operation: 'return', to: current });
+              result = { value };
+
+              break;
+            }
+
             if (node.type === 'set') {
-              await applySet(pipeline, node, current, scope, file.original);
+              await applySet(activePipeline, node, current, scope, file.original);
               steps.push({ operation: 'set', to: current });
-              node = nextNode(pipeline, node);
+              node = nextNode(activePipeline, node);
 
               continue;
             }
@@ -205,6 +279,7 @@ export async function previewPipeline(
               }
 
               steps.push({ operation: 'stop', to: current, message });
+              result = { stopped: true };
 
               break;
             }
@@ -212,7 +287,7 @@ export async function previewPipeline(
             if (node.type === 'wait') {
               await waitSeconds(node, current, file.original);
               steps.push({ operation: 'wait', to: current });
-              node = nextNode(pipeline, node);
+              node = nextNode(activePipeline, node);
 
               continue;
             }
@@ -235,7 +310,7 @@ export async function previewPipeline(
 
               current = step.to;
               steps.push(step);
-              node = nextNode(pipeline, node);
+              node = nextNode(activePipeline, node);
 
               continue;
             }
@@ -262,18 +337,22 @@ export async function previewPipeline(
               current = to;
             }
 
-            node = nextNode(pipeline, node);
+            node = nextNode(activePipeline, node);
           } catch (error) {
             loops.fail(active);
 
-            const handler = nextNode(pipeline, active, ERROR_PORT);
+            const handler = nextNode(activePipeline, active, ERROR_PORT);
             const reachedLimit =
               error instanceof ExecutionLimitError ||
               (error instanceof TemplateError && error.kind === 'limit');
 
             if (handler === undefined || reachedLimit || (error as Error).message === CANCELLED) {
+              failedNodeId ??= active.id;
+
               throw error;
             }
+
+            failedNodeId = undefined;
 
             const failure = explainFailure(error as Error);
             const message =
@@ -285,14 +364,36 @@ export async function previewPipeline(
             node = handler;
           }
         }
-      } catch (error) {
-        preview.error = explainFailure(error as Error);
-        preview.failedNodeId = node?.id;
-        preview.reachedLimit =
-          error instanceof ExecutionLimitError ||
-          (error instanceof TemplateError && error.kind === 'limit');
+      });
+
+      if (!result.stopped && !shouldStop()) {
+        complete?.(result.value);
       }
-    });
+
+      stageVariables(pending, activePipeline, scope);
+
+      return result;
+    }
+
+    try {
+      await assertSource(source, files);
+
+      if (functionTrigger(pipeline) !== undefined) {
+        throw new Error('함수의 미리보기는 이 함수를 호출하는 파이프라인에서 실행해 주세요');
+      }
+
+      await walk(pipeline, 0, new Map());
+    } catch (error) {
+      preview.error = explainFailure(error as Error);
+      preview.failedNodeId = failedNodeId;
+      preview.reachedLimit =
+        error instanceof ExecutionLimitError ||
+        (error instanceof TemplateError && error.kind === 'limit');
+    }
+
+    if (pipeline.nodes.some((node) => node.type === 'call')) {
+      preview.changed = changed;
+    }
 
     if (budget.iterations > 0) {
       preview.iterations = budget.iterations;

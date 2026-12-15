@@ -1,3 +1,4 @@
+import { PARAMETER_TYPES } from '../functions.ts';
 import { parseArguments } from '../../command/index.ts';
 import { isRule } from '../../condition/index.ts';
 import { parseExpression } from '../../expression/index.ts';
@@ -160,6 +161,14 @@ const isCases: Check = (value) => {
   return ids.size === value.length;
 };
 
+function isMapOf(value: unknown, check: Check): boolean {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
+
+  return Object.values(value).every((item) => check(item));
+}
+
 export const OPTION_CHECKS: Record<InputKind, Check> = {
   folder: isFolder,
   subfolder: isSubfolder,
@@ -182,4 +191,7 @@ export const OPTION_CHECKS: Record<InputKind, Check> = {
   text: isShortText,
   choice: isChoice,
   columns: isColumns,
+  pipeline: isText,
+  callArguments: (value) => isMapOf(value, isExpression),
+  parameters: (value) => isMapOf(value, (item) => Object.hasOwn(PARAMETER_TYPES, String(item))),
 };

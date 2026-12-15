@@ -128,7 +128,7 @@ async function runPlainStep(
 
   if (node.type === 'trash') {
     const step = {
-      pipelineId: pipeline.id,
+      pipelineId: context.outputPipelineId,
       stepId,
       path: from,
       allowedDirs,
@@ -146,7 +146,7 @@ async function runPlainStep(
   if (node.type === 'setDate') {
     const basis = node.options.basis as string;
     const step = {
-      pipelineId: pipeline.id,
+      pipelineId: context.outputPipelineId,
       stepId,
       path: from,
       basis,
@@ -178,7 +178,7 @@ async function runPlainStep(
   if (node.type === 'appendRecord') {
     const options = resolved.options as unknown as RecordOptions;
     const step = {
-      pipelineId: pipeline.id,
+      pipelineId: context.outputPipelineId,
       stepId,
       path: from,
       options,
@@ -199,7 +199,7 @@ async function runPlainStep(
         ? AbortSignal.any([signal, commands.signal])
         : (signal ?? commands.signal);
     const commandStep = {
-      pipelineId: pipeline.id,
+      pipelineId: context.outputPipelineId,
       stepId,
       from,
       options: resolved.options as unknown as CommandOptions,
@@ -223,7 +223,7 @@ async function runPlainStep(
       executeNode(resolved, from, allowedDirs, async (path, content = from) => {
         planned = path;
 
-        await recordPlacement(pipeline.id, stepId, from, path, content, log);
+        await recordPlacement(context.outputPipelineId, stepId, from, path, content, log);
       }),
     );
   }

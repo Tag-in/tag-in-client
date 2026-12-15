@@ -60,6 +60,9 @@ export type InputKind =
   | 'cases'
   | 'text'
   | 'choice'
+  | 'parameters'
+  | 'callArguments'
+  | 'pipeline'
   | 'columns';
 
 export interface OptionField {

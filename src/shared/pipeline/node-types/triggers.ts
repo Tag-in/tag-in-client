@@ -2,6 +2,12 @@ import type { NodeType } from '../types.ts';
 import { scheduleProblem } from './problems.ts';
 
 export const TRIGGER_TYPES: Record<string, NodeType> = {
+  function: {
+    label: '함수',
+    trigger: true,
+    outputs: ['out'],
+    options: { parameters: { label: '매개변수', input: 'parameters' } },
+  },
   watch: {
     label: '폴더 감시',
     trigger: true,

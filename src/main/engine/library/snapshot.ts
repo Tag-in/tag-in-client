@@ -1,5 +1,10 @@
 import type { PipelineSummary, ProgramSummary, Snapshot } from '../../../shared/ipc/index.ts';
-import { folderOptions, folderTrigger } from '../../../shared/pipeline/index.ts';
+import {
+  folderOptions,
+  folderTrigger,
+  functionTrigger,
+  parametersOf,
+} from '../../../shared/pipeline/index.ts';
 import { assertAllowed, isWithin } from '../path-check/index.ts';
 import type { Pipeline } from '../pipeline/index.ts';
 import { isInterpreter, type Program } from '../program/index.ts';
@@ -132,6 +137,9 @@ export async function summarize(entry: Entry, state: LibraryState): Promise<Pipe
     watchFolder: String(watch?.options.folder ?? ''),
     enabled: enabledPipelines.includes(id),
     nodeTypes: nodes.map((node) => node.type),
+    ...(functionTrigger(entry.pipeline) === undefined
+      ? {}
+      : { parameters: parametersOf(entry.pipeline) }),
     missingFolders,
     deniedFolders,
     unallowedFolders,

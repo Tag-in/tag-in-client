@@ -38,6 +38,20 @@ export function isRetryOptions(value: unknown): value is RetryOptions {
 }
 
 export const CONTROL_TYPES: Record<string, NodeType> = {
+  call: {
+    label: '함수 호출',
+    outputs: ['out'],
+    options: {
+      pipeline: { label: '함수 파이프라인', input: 'pipeline' },
+      arguments: { label: '인자', input: 'callArguments' },
+      into: { label: '반환값을 저장할 변수', input: 'variable', optional: true },
+    },
+  },
+  return: {
+    label: '함수 반환',
+    outputs: [],
+    options: { value: { label: '반환값', input: 'expression' } },
+  },
   stop: {
     label: '실행 끝내기',
     outputs: [],

@@ -1,3 +1,4 @@
+import type { Pipeline } from '../pipeline/index.ts';
 import type { RunStatus } from '../run-log/index.ts';
 import type { VariableStore } from '../variables/index.ts';
 
@@ -20,6 +21,7 @@ export interface RunControl extends Effects {
   signal?: AbortSignal;
   onTrace?: (event: TraceEvent) => void;
   onStart?: (runId: number) => void;
+  readPipeline?: (id: string) => Promise<Pipeline | undefined>;
   variables?: VariableStore;
 }
 
