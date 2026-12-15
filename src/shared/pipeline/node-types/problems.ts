@@ -1,5 +1,6 @@
 import { cronProblem } from '../../cron/index.ts';
 import { parseArguments, usesVariable } from '../../command/index.ts';
+import { nameRulesProblem } from './name-rules.ts';
 
 export function commandProblem(options: Record<string, unknown>): string | undefined {
   const parsed = parseArguments(options.arguments as string);
@@ -40,10 +41,19 @@ export function imageResizeProblem(options: Record<string, unknown>): string | u
 }
 
 export function replaceNameProblem(options: Record<string, unknown>): string | undefined {
-  const { find, regex, letterCase, spaces } = options;
+  const { find, regex, letterCase, spaces, rules } = options;
+  const isEmpty = find === undefined && letterCase === undefined && spaces === undefined;
 
-  if (find === undefined && letterCase === undefined && spaces === undefined) {
-    return '찾을 말, 대소문자, 공백 정리 중 하나는 정해 주세요';
+  if (isEmpty && rules === undefined) {
+    return '찾을 말, 대소문자, 공백 정리, 추가 규칙 중 하나는 정해 주세요';
+  }
+
+  if (rules !== undefined) {
+    const problem = nameRulesProblem(rules);
+
+    if (problem !== undefined) {
+      return problem;
+    }
   }
 
   if (regex === true && typeof find === 'string') {

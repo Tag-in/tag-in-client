@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import exifr from 'exifr';
 import sharp from 'sharp';
-import { watchScope } from '../src/shared/pipeline/index.ts';
+import { nameRulesProblem, watchScope } from '../src/shared/pipeline/index.ts';
 import {
   createBatcher,
   createNotificationHealth,
@@ -199,6 +199,49 @@ test('이름 바꾸기는 확장자를 두고 찾아 바꾸기, 공백, 대소�
   await run.undo();
 
   assert.ok(existsSync(run.source));
+});
+
+test('이름 바꾸기 규칙은 기존 옵션 뒤에 위에서 아래로 차례로 적용된다', async () => {
+  const action = node('r', 'replaceName', {
+    spaces: 'underscore',
+    rules: [
+      { kind: 'cutStart', count: 3 },
+      { kind: 'replace', find: '(\\d+)', replace: '[$1]', regex: true },
+      { kind: 'prefix', text: '2026-' },
+      { kind: 'suffix', text: '_끝' },
+      { kind: 'letterCase', mode: 'upper' },
+    ],
+  });
+  const run = await runOne([action], 'IMG 영수증 123.jpg', 'x');
+  const target = join(run.input, '2026-_영수증_[123]_끝.jpg');
+
+  assert.equal(run.result.status, 'succeeded');
+  assert.equal(run.preview.steps[0].to, target);
+  assert.ok(existsSync(target));
+
+  await run.undo();
+
+  assert.ok(existsSync(run.source));
+});
+
+test('이름 바꾸기 규칙으로 이름이 모두 잘려 나가면 그 파일만 실패하고 원본을 둔다', async () => {
+  const action = node('r', 'replaceName', { rules: [{ kind: 'cutEnd', count: 50 }] });
+  const run = await runOne([action], 'short.txt', 'x');
+
+  assert.equal(run.result.status, 'failed');
+  assert.ok(existsSync(run.source));
+});
+
+test('이름 바꾸기 규칙은 잘못된 규칙과 너무 많은 규칙을 저장 전에 거부한다', () => {
+  const tooMany = Array.from({ length: 11 }, () => ({ kind: 'prefix', text: 'a' }));
+  const badRegex = [{ kind: 'replace', find: '(', regex: true }];
+  const badCount = [{ kind: 'cutStart', count: 0 }];
+
+  for (const rules of [[], tooMany, badRegex, badCount, [{ kind: 'unknown' }]]) {
+    assert.notEqual(nameRulesProblem(rules), undefined);
+  }
+
+  assert.equal(nameRulesProblem([{ kind: 'spaces', mode: 'hyphen' }]), undefined);
 });
 
 test('확장자 바로잡기는 내용과 다른 확장자만 고치고 모르는 형식은 둔다', async () => {

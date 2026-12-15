@@ -11,6 +11,7 @@ import {
   SCHEDULE_INTERVAL_LIMIT,
   SCHEDULE_SECONDS_LIMIT,
   TIMEOUT_MINUTES,
+  type NameRule,
   type SwitchCase,
   WATCH_DEPTH_LIMIT,
   type OptionField as Field,
@@ -22,6 +23,7 @@ import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { CasesEditor } from './cases-editor.tsx';
 import { ArgumentsField, ProgramField } from './command-field.tsx';
+import { NameRulesEditor } from './name-rules-editor.tsx';
 import { matchRule } from './rule-draft.ts';
 import { RuleEditor } from './rule-editor.tsx';
 import { VariableField } from './variable-field.tsx';
@@ -202,6 +204,12 @@ export function OptionField(props: Props) {
 
   if (input === 'cases') {
     return <CasesEditor cases={value as SwitchCase[]} label={label} onChange={onChange} />;
+  }
+
+  if (input === 'nameRules') {
+    return (
+      <NameRulesEditor label={label} onChange={onChange} rules={value as NameRule[] | undefined} />
+    );
   }
 
   if (input === 'columns') {

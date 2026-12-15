@@ -59,6 +59,7 @@ export type InputKind =
   | 'retry'
   | 'toggle'
   | 'cases'
+  | 'nameRules'
   | 'text'
   | 'password'
   | 'choice'

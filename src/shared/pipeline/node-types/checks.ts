@@ -5,6 +5,7 @@ import { parseExpression } from '../../expression/index.ts';
 import { isTemplate, usesCounter } from '../../template/index.ts';
 import type { Check, InputKind, SwitchCase } from '../types.ts';
 import { isRetryOptions } from './control.ts';
+import { nameRulesProblem } from './name-rules.ts';
 
 const ABSOLUTE_PATH = /^([\\/]|[A-Za-z]:[\\/])/;
 
@@ -195,6 +196,7 @@ export const OPTION_CHECKS: Record<InputKind, Check> = {
   retry: isRetryOptions,
   toggle: isToggle,
   cases: isCases,
+  nameRules: (value) => nameRulesProblem(value) === undefined,
   text: isShortText,
   password: (value) =>
     typeof value === 'string' &&
