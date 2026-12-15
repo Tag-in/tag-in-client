@@ -22,6 +22,13 @@ export {
 export { PIPELINE_EXAMPLES } from './examples.ts';
 export type { PipelineExample } from './examples.ts';
 export { declaredNames, undeclaredName } from './names.ts';
+export {
+  RESERVED_NAMES,
+  initialValue,
+  persistedValue,
+  variableTypesOf,
+  variablesProblem,
+} from './variables.ts';
 export { parsePipeline } from './parse.ts';
 export { SETTING_RANGES, settingsOf, settingsProblem } from './settings.ts';
 export {
@@ -42,5 +49,7 @@ export type {
   PipelineNode,
   PipelineSettings,
   SwitchCase,
+  VariableDeclaration,
+  VariableKind,
   WatchScope,
 } from './types.ts';

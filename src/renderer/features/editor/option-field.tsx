@@ -36,10 +36,12 @@ interface Props {
   onExample: (example: CommandExample) => void;
   run: (command: () => Promise<void>) => void;
   extractedNames?: readonly string[];
+  variableNames?: readonly string[];
 }
 
 export function OptionField(props: Props) {
   const { field, programs, value, onChange, onExample, run, extractedNames = [] } = props;
+  const { variableNames = [] } = props;
   const { label, input, optional } = field;
 
   if (input === 'folder') {
@@ -165,6 +167,28 @@ export function OptionField(props: Props) {
     );
   }
 
+  if (input === 'variable') {
+    const options = variableNames.map((name) => ({ value: name, label: name }));
+
+    return (
+      <div className="flex flex-col gap-1">
+        <span>{label}</span>
+        <Select
+          aria-label={label}
+          className="w-full"
+          onValueChange={onChange}
+          options={options}
+          value={typeof value === 'string' ? value : ''}
+        />
+        {variableNames.length === 0 && (
+          <span className="text-xs text-muted-foreground">
+            먼저 캔버스 도구의 변수에서 변수를 선언해 주세요
+          </span>
+        )}
+      </div>
+    );
+  }
+
   if (input === 'toggle') {
     return (
       <label className="flex items-center justify-between gap-3">
@@ -276,6 +300,18 @@ export function OptionField(props: Props) {
         value={text}
         variables={[...VARIABLES[input], ...extractedVariables(extractedNames)]}
       />
+    );
+  }
+
+  if (input === 'expression') {
+    return (
+      <label className="flex flex-col gap-1.5">
+        <span className="font-medium">{title}</span>
+        <Input className="font-mono" onChange={(event) => write(event.target.value)} value={text} />
+        <span className="text-xs text-muted-foreground">
+          식입니다. 예: score + 1, upper(name), [1, 2]
+        </span>
+      </label>
     );
   }
 

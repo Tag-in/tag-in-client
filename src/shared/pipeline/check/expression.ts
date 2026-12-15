@@ -1,5 +1,6 @@
 import { templateIssue } from '../../template/index.ts';
 import { declaredNames } from '../names.ts';
+import { variableTypesOf } from '../variables.ts';
 import { NODE_TYPES, OPTION_CHECKS } from '../node-types/index.ts';
 import type { Finding, PipelineCheck } from './types.ts';
 
@@ -7,7 +8,7 @@ const TEMPLATE_INPUTS = ['template', 'subfolder', 'outputName'];
 
 function describe(kind: string, message: string, name: string): string {
   if (kind === 'variable') {
-    return `\${${name}}은 모르는 변수입니다. 값 추출 노드에서 만든 이름은 \${이름}처럼 단독으로만 쓸 수 있습니다`;
+    return `\${${name}}은 모르는 변수입니다. 변수 선언이나 값 추출 노드에서 만든 이름만 쓸 수 있습니다`;
   }
 
   return message;
@@ -18,6 +19,7 @@ export const expressionCheck: PipelineCheck = {
   level: 'block',
   run: (pipeline): Finding[] => {
     const declared = declaredNames(pipeline.nodes);
+    const variables = variableTypesOf(pipeline.variables);
 
     return pipeline.nodes.flatMap((node) => {
       const fields = Object.entries(NODE_TYPES[node.type].options);
@@ -33,7 +35,7 @@ export const expressionCheck: PipelineCheck = {
           return [];
         }
 
-        const scope = { allowCounter: field.input === 'template', declared };
+        const scope = { allowCounter: field.input === 'template', declared, variables };
         const issue = templateIssue(value, scope);
 
         if (issue === undefined) {

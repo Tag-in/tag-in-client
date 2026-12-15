@@ -1,6 +1,7 @@
 import { findFunction, argumentProblem } from './functions/index.ts';
 import { STEP_LIMIT } from './limits.ts';
 import { binaryType, conditionType, unaryType } from './operators.ts';
+import { checkShallow, valuesEqual } from './value.ts';
 import {
   ExpressionError,
   placeAt,
@@ -49,11 +50,11 @@ function applyBinary(operator: BinaryOperator, left: Value, right: Value, at: nu
   }
 
   if (operator === '==') {
-    return compare(left, right) === 0;
+    return valuesEqual(left, right);
   }
 
   if (operator === '!=') {
-    return compare(left, right) !== 0;
+    return !valuesEqual(left, right);
   }
 
   if (operator === '<' || operator === '<=' || operator === '>' || operator === '>=') {
@@ -84,6 +85,7 @@ export function evaluate(expression: Expression, environment: Environment): Valu
     }
 
     const value = compute(node);
+    checkShallow(value);
 
     if (typeof value === 'number' && !Number.isFinite(value)) {
       throw new ExpressionError('range', node.at, '계산 결과가 숫자가 아닙니다');
@@ -135,6 +137,67 @@ export function evaluate(expression: Expression, environment: Environment): Valu
     }
   }
 
+  function buildMap(node: Extract<Expression, { kind: 'map' }>): Value {
+    const result = new Map<string, Value>();
+
+    for (const entry of node.entries) {
+      const key = visit(entry.key);
+
+      if (typeof key !== 'string') {
+        throw new ExpressionError('type', entry.key.at, '맵의 키는 텍스트여야 합니다');
+      }
+
+      result.set(key, visit(entry.value));
+    }
+
+    return result;
+  }
+
+  function lookup(node: Extract<Expression, { kind: 'index' }>): Value {
+    const target = visit(node.target);
+    const index = visit(node.index);
+
+    if (Array.isArray(target)) {
+      if (typeof index !== 'number' || !Number.isInteger(index)) {
+        throw new ExpressionError('type', node.at, '목록의 번호는 정수여야 합니다');
+      }
+
+      if (index < 0 || index >= target.length) {
+        throw new ExpressionError('range', node.at, `목록 범위 밖의 번호입니다: ${index}`);
+      }
+
+      return target[index];
+    }
+
+    if (target instanceof Map) {
+      if (typeof index !== 'string') {
+        throw new ExpressionError('type', node.at, '맵의 키는 텍스트여야 합니다');
+      }
+
+      return fromMap(target, index, node.at);
+    }
+
+    throw new ExpressionError('type', node.at, '목록이나 맵에만 번호를 쓸 수 있습니다');
+  }
+
+  function member(node: Extract<Expression, { kind: 'member' }>): Value {
+    const target = visit(node.target);
+
+    if (!(target instanceof Map)) {
+      throw new ExpressionError('type', node.at, '맵에만 .키를 쓸 수 있습니다');
+    }
+
+    return fromMap(target, node.name, node.at);
+  }
+
+  function fromMap(target: Map<string, Value>, key: string, at: number): Value {
+    if (!target.has(key)) {
+      throw new ExpressionError('range', at, `없는 키입니다: ${key}`);
+    }
+
+    return target.get(key) as Value;
+  }
+
   function compute(node: Expression): Value {
     switch (node.kind) {
       case 'number':
@@ -152,6 +215,14 @@ export function evaluate(expression: Expression, environment: Environment): Valu
       }
       case 'call':
         return call(node);
+      case 'list':
+        return node.items.map(visit);
+      case 'map':
+        return buildMap(node);
+      case 'index':
+        return lookup(node);
+      case 'member':
+        return member(node);
       case 'unary': {
         const operand = visit(node.operand);
         unaryType(node.operator, typeOf(operand), node.at);

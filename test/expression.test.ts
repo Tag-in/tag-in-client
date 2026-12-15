@@ -42,8 +42,8 @@ function failure(source: string): ExpressionError {
   throw new Error(`오류가 나야 합니다: ${source}`);
 }
 
-test('내장 함수는 26개다', () => {
-  assert.equal(Object.keys(FUNCTIONS).length, 26);
+test('내장 함수는 42개다', () => {
+  assert.equal(Object.keys(FUNCTIONS).length, 42);
 });
 
 test('연산자 우선순위와 결합을 따른다', () => {
@@ -258,4 +258,91 @@ test('정적 검사는 파일 없이 알 수 있는 오류를 잡는다', () => 
   assert.equal(templateProblem('${1 + "a"}', types)?.kind, 'type');
   assert.equal(templateProblem('${count +}', types)?.kind, 'syntax');
   assert.equal(templateProblem('$${missing}', types), undefined);
+});
+
+test('목록과 맵 리터럴을 만들고 인덱싱한다', () => {
+  assert.deepEqual(run('[1, 2, 3]'), [1, 2, 3]);
+  assert.equal(run('[10, 20, 30][1]'), 20);
+  assert.equal(run('{"a": 1, "b": 2}["b"]'), 2);
+  assert.equal(run('{"a": {"b": 7}}.a.b'), 7);
+  assert.deepEqual(run('[]'), []);
+  assert.equal((run('{}') as Map<string, Value>).size, 0);
+});
+
+test('목록과 맵은 값 전체로 비교한다', () => {
+  assert.equal(run('[1, [2]] == [1, [2]]'), true);
+  assert.equal(run('[1, 2] != [1, 3]'), true);
+  assert.equal(run('{"a": 1} == {"a": 1}'), true);
+  assert.equal(failure('[1] < [2]').kind, 'type');
+});
+
+test('범위 밖 번호와 없는 키는 오류다', () => {
+  assert.equal(failure('[1][1]').kind, 'range');
+  assert.equal(failure('[1][-1]').kind, 'range');
+  assert.equal(failure('{"a": 1}["b"]').kind, 'range');
+  assert.equal(failure('{"a": 1}.b').kind, 'range');
+  assert.equal(failure('[1]["a"]').kind, 'type');
+  assert.equal(failure('{1: 2}').kind, 'type');
+});
+
+test('목록을 글자로 바꾸려면 text()를 쓴다', () => {
+  assert.equal(run('text([1, "a"])'), '[1,"a"]');
+  assert.equal(run('text({"a": [true]})'), '{"a":[true]}');
+  assert.equal(failure('"x" + [1]').kind, 'type');
+});
+
+test('식 안의 맵 리터럴은 템플릿 중괄호와 겹치지 않는다', () => {
+  assert.equal(renderTemplate('값 ${{"a": 5}.a}', environment), '값 5');
+});
+
+test('목록 크기 상한을 넘으면 오류다', () => {
+  const big: Value = Array.from({ length: 10001 }, () => 0);
+  const crowded: Environment = { ...environment, variables: { big } };
+
+  assert.throws(() => evaluate(parseExpression('big'), crowded), ExpressionError);
+});
+
+test('목록 함수는 새 값을 돌려준다', () => {
+  assert.equal(run('len([1, 2, 3])'), 3);
+  assert.equal(run('len({"a": 1})'), 1);
+  assert.deepEqual(run('push([1], 2)'), [1, 2]);
+  assert.equal(run('get([5, 6], 3, 0)'), 0);
+  assert.equal(failure('get([5], 3)').kind, 'range');
+  assert.deepEqual(run('slice([1, 2, 3, 4], 1, 3)'), [2, 3]);
+  assert.deepEqual(run('slice([1, 2, 3, 4], -2)'), [3, 4]);
+  assert.deepEqual(run('sort([3, 1, 2])'), [1, 2, 3]);
+  assert.deepEqual(run('sort(["b", "a"])'), ['a', 'b']);
+  assert.equal(failure('sort([1, "a"])').kind, 'type');
+  assert.deepEqual(run('reverse([1, 2])'), [2, 1]);
+  assert.equal(run('indexOf([[1], [2]], [2])'), 1);
+  assert.equal(run('indexOf([1], 9)'), -1);
+  assert.equal(run('join([1, "a", true], "-")'), '1-a-true');
+  assert.deepEqual(run('range(0, 5, 2)'), [0, 2, 4]);
+  assert.deepEqual(run('range(3, 0, -1)'), [3, 2, 1]);
+  assert.equal(failure('range(0, 20000)').kind, 'limit');
+  assert.equal(failure('range(0, 3, 0)').kind, 'argument');
+});
+
+test('맵 함수는 새 값을 돌려준다', () => {
+  assert.deepEqual(run('keys({"a": 1, "b": 2})'), ['a', 'b']);
+  assert.deepEqual(run('values({"a": 1, "b": 2})'), [1, 2]);
+  assert.equal(run('has({"a": 1}, "a")'), true);
+  assert.equal(run('get({"a": 1}, "b", 9)'), 9);
+  assert.equal(run('put({"a": 1}, "b", 2)["b"]'), 2);
+  assert.equal(run('has(remove({"a": 1}, "a"), "a")'), false);
+});
+
+test('split과 난수 함수', () => {
+  assert.deepEqual(run('split("a,b,c", ",")'), ['a', 'b', 'c']);
+  assert.deepEqual(run('split("한글", "")'), ['한', '글']);
+
+  const fixed: Environment = { ...environment, random: () => 0.5 };
+
+  assert.equal(evaluate(parseExpression('random()'), fixed), 0.5);
+  assert.equal(evaluate(parseExpression('randomInt(1, 10)'), fixed), 6);
+  assert.equal(failure('randomInt(5, 1)').kind, 'argument');
+
+  const draw = run('random()') as number;
+
+  assert.ok(draw >= 0 && draw < 1);
 });

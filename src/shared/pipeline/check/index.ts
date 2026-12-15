@@ -2,6 +2,7 @@ import { expressionCheck } from './expression.ts';
 import { optionsCheck, reachCheck } from './options.ts';
 import { broadWatchCheck, outputLoopCheck, trashAllCheck } from './rules.ts';
 import { nameCheck, structureCheck } from './structure.ts';
+import { variableCheck } from './variables.ts';
 import type { CheckContext, CheckResult, PipelineCheck } from './types.ts';
 import type { Pipeline } from '../types.ts';
 
@@ -9,7 +10,7 @@ export type { CheckContext, CheckLevel, CheckResult, Finding, PipelineCheck } fr
 
 export const CHECK_STAGES: readonly (readonly PipelineCheck[])[] = [
   [nameCheck],
-  [optionsCheck, reachCheck, expressionCheck],
+  [optionsCheck, reachCheck, expressionCheck, variableCheck],
   [structureCheck],
   [outputLoopCheck, trashAllCheck, broadWatchCheck],
 ];

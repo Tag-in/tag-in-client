@@ -1,6 +1,6 @@
-export type Value = number | string | boolean | Date | null;
+export type Value = number | string | boolean | Date | null | Value[] | Map<string, Value>;
 
-export type ValueType = 'number' | 'text' | 'boolean' | 'date' | 'none';
+export type ValueType = 'number' | 'text' | 'boolean' | 'date' | 'none' | 'list' | 'map';
 
 export type StaticType = ValueType | 'any';
 
@@ -18,6 +18,10 @@ export type Expression =
   | { kind: 'boolean'; at: number; value: boolean }
   | { kind: 'none'; at: number }
   | { kind: 'variable'; at: number; name: string }
+  | { kind: 'list'; at: number; items: Expression[] }
+  | { kind: 'map'; at: number; entries: { key: Expression; value: Expression }[] }
+  | { kind: 'index'; at: number; target: Expression; index: Expression }
+  | { kind: 'member'; at: number; target: Expression; name: string }
   | { kind: 'call'; at: number; name: string; args: Expression[] }
   | { kind: 'unary'; at: number; operator: UnaryOperator; operand: Expression }
   | {
@@ -38,6 +42,7 @@ export type Expression =
 export interface Environment {
   variables: Record<string, Value>;
   now: Date;
+  random?: () => number;
 }
 
 export interface FunctionSpec {
@@ -71,6 +76,14 @@ export function typeOf(value: Value): ValueType {
 
   if (value instanceof Date) {
     return 'date';
+  }
+
+  if (Array.isArray(value)) {
+    return 'list';
+  }
+
+  if (value instanceof Map) {
+    return 'map';
   }
 
   if (typeof value === 'string') {

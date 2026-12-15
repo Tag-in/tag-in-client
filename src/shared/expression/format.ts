@@ -26,6 +26,32 @@ export function dateText(date: Date): string {
   return formatPattern(date, pattern);
 }
 
+function jsonShape(value: Value): unknown {
+  if (value instanceof Date) {
+    return dateText(value);
+  }
+
+  if (Array.isArray(value)) {
+    return value.map(jsonShape);
+  }
+
+  if (value instanceof Map) {
+    const shape: Record<string, unknown> = {};
+
+    for (const [key, item] of value) {
+      shape[key] = jsonShape(item);
+    }
+
+    return shape;
+  }
+
+  return value;
+}
+
+export function jsonText(value: Value): string {
+  return JSON.stringify(jsonShape(value));
+}
+
 export function toText(value: Value): string {
   const type = typeOf(value);
 
@@ -35,6 +61,10 @@ export function toText(value: Value): string {
 
   if (value instanceof Date) {
     return dateText(value);
+  }
+
+  if (type === 'list' || type === 'map') {
+    throw problem('type', '목록과 맵은 글자로 바꿀 수 없습니다. text()를 쓰세요');
   }
 
   return String(value);

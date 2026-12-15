@@ -9,6 +9,7 @@ export type TemplatePart =
 
 function closingBrace(source: string, from: number): number {
   let quote = '';
+  let depth = 0;
   let index = from;
 
   while (index < source.length) {
@@ -22,8 +23,14 @@ function closingBrace(source: string, from: number): number {
       }
     } else if (char === '"' || char === "'") {
       quote = char;
+    } else if (char === '{') {
+      depth += 1;
     } else if (char === '}') {
-      return index;
+      if (depth === 0) {
+        return index;
+      }
+
+      depth -= 1;
     }
 
     index += 1;

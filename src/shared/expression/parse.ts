@@ -94,6 +94,55 @@ function parseName(cursor: Cursor, token: Token, depth: number): Expression {
   return { kind: 'variable', at: token.at, name: token.text };
 }
 
+function parseList(cursor: Cursor, at: number, depth: number): Expression {
+  const items: Expression[] = [];
+
+  if (isSymbol(peek(cursor), ']')) {
+    advance(cursor);
+
+    return { kind: 'list', at, items };
+  }
+
+  while (true) {
+    items.push(parseConditional(cursor, depth + 1));
+
+    if (isSymbol(peek(cursor), ',')) {
+      advance(cursor);
+      continue;
+    }
+
+    expectSymbol(cursor, ']');
+
+    return { kind: 'list', at, items };
+  }
+}
+
+function parseMap(cursor: Cursor, at: number, depth: number): Expression {
+  const entries: { key: Expression; value: Expression }[] = [];
+
+  if (isSymbol(peek(cursor), '}')) {
+    advance(cursor);
+
+    return { kind: 'map', at, entries };
+  }
+
+  while (true) {
+    const key = parseBinary(cursor, 0, depth + 1);
+    expectSymbol(cursor, ':');
+    const value = parseConditional(cursor, depth + 1);
+    entries.push({ key, value });
+
+    if (isSymbol(peek(cursor), ',')) {
+      advance(cursor);
+      continue;
+    }
+
+    expectSymbol(cursor, '}');
+
+    return { kind: 'map', at, entries };
+  }
+}
+
 function parsePrimary(cursor: Cursor, depth: number): Expression {
   const token = advance(cursor);
 
@@ -109,6 +158,14 @@ function parsePrimary(cursor: Cursor, depth: number): Expression {
     return parseName(cursor, token, depth);
   }
 
+  if (isSymbol(token, '[')) {
+    return parseList(cursor, token.at, depth);
+  }
+
+  if (isSymbol(token, '{')) {
+    return parseMap(cursor, token.at, depth);
+  }
+
   if (isSymbol(token, '(')) {
     const inner = parseConditional(cursor, depth + 1);
     expectSymbol(cursor, ')');
@@ -117,6 +174,36 @@ function parsePrimary(cursor: Cursor, depth: number): Expression {
   }
 
   throw new ExpressionError('syntax', token.at, '값이 필요합니다');
+}
+
+function parsePostfix(cursor: Cursor, depth: number): Expression {
+  let target = parsePrimary(cursor, depth);
+
+  while (true) {
+    const token = peek(cursor);
+
+    if (isSymbol(token, '[')) {
+      advance(cursor);
+      const index = parseConditional(cursor, depth + 1);
+      expectSymbol(cursor, ']');
+      target = { kind: 'index', at: token.at, target, index };
+      continue;
+    }
+
+    if (isSymbol(token, '.')) {
+      advance(cursor);
+      const name = advance(cursor);
+
+      if (name.kind !== 'name') {
+        throw new ExpressionError('syntax', name.at, '키 이름이 필요합니다');
+      }
+
+      target = { kind: 'member', at: token.at, target, name: name.text };
+      continue;
+    }
+
+    return target;
+  }
 }
 
 function parseUnary(cursor: Cursor, depth: number): Expression {
@@ -130,7 +217,7 @@ function parseUnary(cursor: Cursor, depth: number): Expression {
     return { kind: 'unary', at: token.at, operator: token.text as UnaryOperator, operand };
   }
 
-  return parsePrimary(cursor, depth);
+  return parsePostfix(cursor, depth);
 }
 
 function parseBinary(cursor: Cursor, level: number, depth: number): Expression {

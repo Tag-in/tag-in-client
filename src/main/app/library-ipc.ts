@@ -61,6 +61,7 @@ import { handle } from './ipc.ts';
 import { readLoginItem, setLoginItem } from './login-item.ts';
 import { writeAppLog } from './app-log.ts';
 import { openMonitoring, type Monitoring } from './monitoring.ts';
+import { registerVariables } from './variables-ipc.ts';
 import { registerRuns } from './run-ipc.ts';
 
 const NAME = z.string().trim().min(1).max(100);
@@ -122,6 +123,7 @@ export async function registerLibrary(): Promise<Registered> {
 
   monitoring.start(library);
   registerRuns(library, monitoring);
+  registerVariables(library, dataDir);
 
   handle(ipcMain, SNAPSHOT_CHANNEL, z.tuple([]), () => {
     monitoring.sync().catch((error: unknown) => console.error(error));

@@ -200,6 +200,9 @@ export interface TagInApi {
   exportPipeline(id: string): Promise<boolean>;
   importPipeline(): Promise<boolean>;
   readPipeline(id: string): Promise<Pipeline>;
+  readVariables(pipelineId: string): Promise<Record<string, string>>;
+  writeVariable(pipelineId: string, name: string, json: string): Promise<void>;
+  resetVariable(pipelineId: string, name: string): Promise<void>;
   savePipeline(pipeline: Pipeline, isForced: boolean): Promise<void>;
   checkPipeline(pipeline: Pipeline): Promise<GateResult>;
   previewPipeline(pipeline: Pipeline): Promise<PreviewResult>;

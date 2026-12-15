@@ -1,11 +1,12 @@
 import { parseEdge } from './edge.ts';
 import { checkGraph } from './graph.ts';
 import { collectNodes } from './node.ts';
-import { undeclaredName } from './names.ts';
+import { declaredNames, undeclaredName } from './names.ts';
 import { isText } from './node-types/index.ts';
 import { settingsProblem } from './settings.ts';
 import type { Pipeline } from './types.ts';
 import { ensure, fields } from './validation.ts';
+import { variableTypesOf, variablesProblem } from './variables.ts';
 
 export function parsePipeline(value: unknown): Pipeline {
   const version = (value as { schemaVersion?: unknown } | null)?.schemaVersion;
@@ -31,20 +32,22 @@ export function parsePipeline(value: unknown): Pipeline {
     ensure(problem === undefined, `${problem}`);
   }
 
-  if (pipeline.variables !== undefined) {
-    const { variables } = pipeline;
-    const isObject =
-      typeof variables === 'object' && variables !== null && !Array.isArray(variables);
+  const variableProblem = variablesProblem(pipeline.variables);
 
-    ensure(isObject, 'variables는 객체여야 합니다');
-  }
+  ensure(variableProblem === undefined, `${variableProblem}`);
 
   const nodes = collectNodes(pipeline.nodes as unknown[]);
   const edges = (pipeline.edges as unknown[]).map(parseEdge);
 
   checkGraph(nodes, edges);
 
-  const undeclared = undeclaredName([...nodes.values()]);
+  const variableTypes = variableTypesOf(pipeline.variables as Pipeline['variables']);
+  const extracted = declaredNames([...nodes.values()]);
+  const clash = [...extracted].find((name) => Object.hasOwn(variableTypes, name));
+
+  ensure(clash === undefined, `변수 '${clash}'가 값 추출 노드가 만든 이름과 겹칩니다`);
+
+  const undeclared = undeclaredName([...nodes.values()], variableTypes);
 
   ensure(undeclared === undefined, `${undeclared}`);
 

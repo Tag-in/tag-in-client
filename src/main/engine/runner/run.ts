@@ -21,6 +21,14 @@ import { describeFile, type RunLog } from '../run-log/index.ts';
 import { currentRuntime } from '../runtime/index.ts';
 import { explainFailure, type Trash } from '../safe-fs/index.ts';
 import { TemplateError } from '../template/index.ts';
+import {
+  applySet,
+  initialVariables,
+  persistentNames,
+  serial,
+  withScope,
+  type RunScope,
+} from '../variables/index.ts';
 import { executeNode } from './action.ts';
 import { runCommandStep } from './command-step.ts';
 import { runDateStep } from './date-step.ts';
@@ -106,7 +114,21 @@ function limitHeavy<Result>(
   return task();
 }
 
-export async function runPipeline(
+export async function loadScope(pipeline: Pipeline, control: RunControl): Promise<RunScope> {
+  if (control.variables === undefined) {
+    return { variables: initialVariables(pipeline) };
+  }
+
+  const { values, notice } = await control.variables.load(pipeline);
+
+  if (notice !== undefined) {
+    control.notify?.(pipeline.name, notice);
+  }
+
+  return { variables: values };
+}
+
+export function runPipeline(
   pipeline: Pipeline,
   sourcePath: string,
   allowedDirs: readonly string[],
@@ -116,20 +138,51 @@ export async function runPipeline(
   control: RunControl = {},
 ): Promise<RunResult> {
   const snapshot = structuredClone(pipeline);
+  const start = () =>
+    startPipeline(snapshot, sourcePath, allowedDirs, log, trash, commands, control);
 
+  if (persistentNames(snapshot).length === 0) {
+    return start();
+  }
+
+  return serial(snapshot.id, start);
+}
+
+async function startPipeline(
+  snapshot: Pipeline,
+  sourcePath: string,
+  allowedDirs: readonly string[],
+  log: RunLog,
+  trash: Trash,
+  commands: CommandHost,
+  control: RunControl,
+): Promise<RunResult> {
   assertWithinLimit(snapshot.id, log);
   await authorizeCommands(snapshot, commands);
 
   const source = await describeFile(sourcePath).catch(() => undefined);
   const runId = log.startRun(snapshot.id, sourcePath, source);
-  const start = firstNode(snapshot);
+  const first = firstNode(snapshot);
+  const scope = await loadScope(snapshot, control);
 
   control.onStart?.(runId);
 
-  return runSteps(snapshot, start, runId, sourcePath, allowedDirs, log, trash, commands, control);
+  return runSteps(
+    snapshot,
+    first,
+    runId,
+    sourcePath,
+    allowedDirs,
+    log,
+    trash,
+    commands,
+    control,
+    {},
+    scope,
+  );
 }
 
-export async function runSteps(
+export function runSteps(
   pipeline: Pipeline,
   start: PipelineNode | undefined,
   runId: number,
@@ -138,8 +191,39 @@ export async function runSteps(
   log: RunLog,
   trash: Trash,
   commands: CommandHost,
-  control: RunControl = {},
-  extracted: Record<string, string> = {},
+  control: RunControl,
+  extracted: Record<string, string>,
+  scope: RunScope,
+): Promise<RunResult> {
+  return withScope(scope, () =>
+    walkSteps(
+      pipeline,
+      start,
+      runId,
+      startPath,
+      allowedDirs,
+      log,
+      trash,
+      commands,
+      control,
+      extracted,
+      scope,
+    ),
+  );
+}
+
+async function walkSteps(
+  pipeline: Pipeline,
+  start: PipelineNode | undefined,
+  runId: number,
+  startPath: string,
+  allowedDirs: readonly string[],
+  log: RunLog,
+  trash: Trash,
+  commands: CommandHost,
+  control: RunControl,
+  extracted: Record<string, string>,
+  scope: RunScope,
 ): Promise<RunResult> {
   let node = start;
   let currentPath = startPath;
@@ -184,6 +268,7 @@ export async function runSteps(
         if (values !== undefined) {
           log.saveExtracted(stepId, values);
           Object.assign(extracted, values);
+          Object.assign(scope.variables, values);
         }
 
         node = nextNode(pipeline, node, port);
@@ -192,6 +277,17 @@ export async function runSteps(
       }
 
       const resolved = resolveNode(node, extracted);
+
+      if (node.type === 'set') {
+        await applySet(pipeline, node, from, scope);
+
+        const file = await describeFile(from);
+
+        log.finishStep(stepId, { size: file?.size ?? 0, modifiedAt: file?.modifiedAt ?? 0 });
+        node = nextNode(pipeline, node);
+
+        continue;
+      }
 
       if (node.type === 'trash') {
         await runTrashStep(pipeline.id, stepId, from, allowedDirs, log, trash);
@@ -282,6 +378,17 @@ export async function runSteps(
   }
 
   finishTrace();
+
+  try {
+    await control.variables?.save(pipeline, scope.variables);
+  } catch (error) {
+    const reason = `변수를 저장하지 못했습니다: ${explainFailure(error as Error)}`;
+
+    log.finishRun(runId, 'failed');
+
+    return { status: 'failed', error: reason };
+  }
+
   log.finishRun(runId, 'succeeded');
 
   return { status: 'succeeded' };

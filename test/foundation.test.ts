@@ -51,7 +51,10 @@ test('settings와 variables가 없는 v1 파이프라인은 그대로 열린다'
 });
 
 test('settings는 범위 안의 정수만 받는다', () => {
-  const { pipeline } = build('${name}', { settings: { maxDepth: 8 }, variables: { limit: 3 } });
+  const { pipeline } = build('${name}', {
+    settings: { maxDepth: 8 },
+    variables: { limit: { type: 'number', initial: 3 } },
+  });
 
   assert.equal(settingsOf(pipeline).maxDepth, 8);
   assert.equal(settingsOf(pipeline).maxSeconds, SETTING_RANGES.maxSeconds.fallback);

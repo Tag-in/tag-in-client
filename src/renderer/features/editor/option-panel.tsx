@@ -47,6 +47,7 @@ export function OptionPanel(props: Props) {
   const targets = pipeline.nodes.filter((other) => !NODE_TYPES[other.type].trigger);
   const names = nodeNames(pipeline);
   const extractedNames = [...declaredNames(pipeline.nodes)];
+  const variableNames = Object.keys(pipeline.variables ?? {});
 
   const Icon = NODE_ICONS[node.type];
 
@@ -104,6 +105,7 @@ export function OptionPanel(props: Props) {
             key={key}
             extractedNames={extractedNames}
             field={field}
+            variableNames={variableNames}
             programs={programs}
             onChange={(value) => onChange((current) => setOption(current, id, key, value))}
             onExample={applyExample}

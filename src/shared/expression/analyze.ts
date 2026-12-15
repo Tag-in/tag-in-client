@@ -22,6 +22,36 @@ export function typeOfExpression(expression: Expression, variables: VariableType
 
       return variables[expression.name];
     }
+    case 'list':
+      expression.items.forEach((item) => typeOfExpression(item, variables));
+
+      return 'list';
+    case 'map':
+      expression.entries.forEach((entry) => {
+        typeOfExpression(entry.key, variables);
+        typeOfExpression(entry.value, variables);
+      });
+
+      return 'map';
+    case 'index': {
+      const target = typeOfExpression(expression.target, variables);
+      typeOfExpression(expression.index, variables);
+
+      if (target !== 'any' && target !== 'list' && target !== 'map') {
+        throw new ExpressionError('type', expression.at, '목록이나 맵에만 번호를 쓸 수 있습니다');
+      }
+
+      return 'any';
+    }
+    case 'member': {
+      const target = typeOfExpression(expression.target, variables);
+
+      if (target !== 'any' && target !== 'map') {
+        throw new ExpressionError('type', expression.at, '맵에만 .키를 쓸 수 있습니다');
+      }
+
+      return 'any';
+    }
     case 'call': {
       const spec = findFunction(expression.name);
 

@@ -1,5 +1,6 @@
 import { TYPE_NAMES } from '../operators.ts';
 import { ExpressionError, type FunctionSpec, type StaticType } from '../types.ts';
+import { COLLECTION_FUNCTIONS } from './collections.ts';
 import { CONVERT_FUNCTIONS } from './convert.ts';
 import { DATE_FUNCTIONS } from './dates.ts';
 import { MATH_FUNCTIONS } from './math.ts';
@@ -12,6 +13,7 @@ export const FUNCTIONS: Record<string, FunctionSpec> = {
   ...DATE_FUNCTIONS,
   ...PATTERN_FUNCTIONS,
   ...CONVERT_FUNCTIONS,
+  ...COLLECTION_FUNCTIONS,
 };
 
 export function findFunction(name: string): FunctionSpec | undefined {

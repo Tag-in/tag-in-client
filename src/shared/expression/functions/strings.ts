@@ -10,16 +10,6 @@ function normalized(text: unknown): string {
 }
 
 export const STRING_FUNCTIONS: Record<string, FunctionSpec> = {
-  len: {
-    params: ['text'],
-    optional: 0,
-    returns: 'number',
-    run: (args) => {
-      const [text] = args as string[];
-
-      return characters(text).length;
-    },
-  },
   upper: {
     params: ['text'],
     optional: 0,
