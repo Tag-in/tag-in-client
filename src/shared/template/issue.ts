@@ -9,10 +9,14 @@ import { VARIABLE_TYPES } from './types.ts';
 export interface TemplateScope {
   allowCounter: boolean;
   declared: ReadonlySet<string>;
+  variables?: Record<string, StaticType>;
 }
 
-function typesFor(allowCounter: boolean): Record<string, StaticType> {
-  const types: Record<string, StaticType> = { ...VARIABLE_TYPES };
+function typesFor(
+  allowCounter: boolean,
+  variables: Record<string, StaticType>,
+): Record<string, StaticType> {
+  const types: Record<string, StaticType> = { ...variables, ...VARIABLE_TYPES };
 
   if (!allowCounter) {
     delete types.counter;
@@ -22,7 +26,7 @@ function typesFor(allowCounter: boolean): Record<string, StaticType> {
 }
 
 export function templateIssue(value: string, scope: TemplateScope): ExpressionError | undefined {
-  const types = typesFor(scope.allowCounter);
+  const types = typesFor(scope.allowCounter, scope.variables ?? {});
 
   try {
     const parts = parseTemplate(value);

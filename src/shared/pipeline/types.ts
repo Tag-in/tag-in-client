@@ -19,6 +19,14 @@ export interface PipelineSettings {
   maxSeconds?: number;
 }
 
+export type VariableKind = 'number' | 'text' | 'bool' | 'list' | 'map';
+
+export interface VariableDeclaration {
+  type: VariableKind;
+  initial: unknown;
+  persistent?: boolean;
+}
+
 export interface Pipeline {
   schemaVersion: 1;
   id: string;
@@ -26,7 +34,7 @@ export interface Pipeline {
   nodes: PipelineNode[];
   edges: PipelineEdge[];
   settings?: PipelineSettings;
-  variables?: Record<string, unknown>;
+  variables?: Record<string, VariableDeclaration>;
 }
 
 export type Check = (value: unknown, field?: OptionField) => boolean;

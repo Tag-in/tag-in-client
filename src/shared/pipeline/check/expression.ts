@@ -1,5 +1,6 @@
 import { templateIssue } from '../../template/index.ts';
 import { declaredNames } from '../names.ts';
+import { variableTypesOf } from '../variables.ts';
 import { NODE_TYPES, OPTION_CHECKS } from '../node-types/index.ts';
 import type { Finding, PipelineCheck } from './types.ts';
 
@@ -18,6 +19,7 @@ export const expressionCheck: PipelineCheck = {
   level: 'block',
   run: (pipeline): Finding[] => {
     const declared = declaredNames(pipeline.nodes);
+    const variables = variableTypesOf(pipeline.variables);
 
     return pipeline.nodes.flatMap((node) => {
       const fields = Object.entries(NODE_TYPES[node.type].options);
@@ -33,7 +35,7 @@ export const expressionCheck: PipelineCheck = {
           return [];
         }
 
-        const scope = { allowCounter: field.input === 'template', declared };
+        const scope = { allowCounter: field.input === 'template', declared, variables };
         const issue = templateIssue(value, scope);
 
         if (issue === undefined) {
