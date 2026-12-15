@@ -384,6 +384,31 @@ export function OptionField(props: Props) {
     );
   }
 
+  if (input === 'integer') {
+    const [minimum, maximum] = field.range ?? [1, 1];
+
+    return (
+      <label className="flex flex-col gap-1">
+        {label}
+        <Input
+          max={maximum}
+          min={minimum}
+          onChange={(event) => {
+            const { value: text } = event.target;
+
+            onChange(text === '' ? undefined : Number(text));
+          }}
+          step={1}
+          type="number"
+          value={typeof value === 'number' ? value : ''}
+        />
+        <span className="text-xs text-muted-foreground">
+          {minimum}부터 {maximum}까지, 비우면 정하지 않습니다
+        </span>
+      </label>
+    );
+  }
+
   if (input === 'minutes') {
     return (
       <label className="flex flex-col gap-1">

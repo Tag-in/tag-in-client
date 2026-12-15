@@ -21,8 +21,19 @@ export function commandProblem(options: Record<string, unknown>): string | undef
 }
 
 export function imageResizeProblem(options: Record<string, unknown>): string | undefined {
-  if (options.longSide === undefined && options.rotate === undefined) {
+  const hasBox = options.width !== undefined || options.height !== undefined;
+  const methods = [options.longSide !== undefined, options.percent !== undefined, hasBox];
+
+  if (methods.filter(Boolean).length > 1) {
+    return '긴 변, 퍼센트, 가로·세로 중 한 가지 방식만 정해 주세요';
+  }
+
+  if (!methods.some(Boolean) && options.rotate === undefined) {
     return '줄일 크기나 회전 중 하나는 정해 주세요';
+  }
+
+  if (options.fit === 'cover' && (options.width === undefined || options.height === undefined)) {
+    return '정확한 크기로 자르려면 가로와 세로를 모두 정해 주세요';
   }
 
   return undefined;

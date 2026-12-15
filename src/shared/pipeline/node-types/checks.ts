@@ -70,6 +70,12 @@ const isExtension: Check = (value) => {
 
 export const TIMEOUT_MINUTES = { fallback: 30, limit: 1440 };
 
+const isInteger: Check = (value, field) => {
+  const [minimum, maximum] = field?.range ?? [1, 1];
+
+  return Number.isInteger(value) && Number(value) >= minimum && Number(value) <= maximum;
+};
+
 const isMinutes: Check = (value) => {
   return Number.isInteger(value) && Number(value) >= 1 && Number(value) <= TIMEOUT_MINUTES.limit;
 };
@@ -181,6 +187,7 @@ export const OPTION_CHECKS: Record<InputKind, Check> = {
   outputName: isOutputName,
   extension: isExtension,
   minutes: isMinutes,
+  integer: isInteger,
   depth: isDepth,
   time: isTime,
   interval: isInterval,

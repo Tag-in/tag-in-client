@@ -121,6 +121,12 @@ export const FILE_ACTION_TYPES: Record<string, NodeType> = {
         optional: true,
         choices: { high: '높음', normal: '보통', low: '낮음 (용량 작게)' },
       },
+      qualityValue: {
+        label: '품질 숫자 (정하면 위 선택보다 우선)',
+        input: 'integer',
+        optional: true,
+        range: [1, 100],
+      },
     },
   },
   imageResize: {
@@ -141,6 +147,21 @@ export const FILE_ACTION_TYPES: Record<string, NodeType> = {
           '800': '800px',
           '512': '512px',
         },
+      },
+      width: { label: '가로 px', input: 'integer', optional: true, range: [1, 16384] },
+      height: { label: '세로 px', input: 'integer', optional: true, range: [1, 16384] },
+      fit: {
+        label: '가로·세로가 모두 있을 때',
+        input: 'choice',
+        optional: true,
+        emptyLabel: '비율을 지켜 안에 맞춤',
+        choices: { cover: '정확한 크기로 자르기' },
+      },
+      percent: { label: '퍼센트로 줄이기', input: 'integer', optional: true, range: [1, 99] },
+      skipIfSmaller: {
+        label: '이미 작으면 건너뛰고 실행 종료',
+        input: 'toggle',
+        optional: true,
       },
       rotate: {
         label: '회전',
