@@ -43,6 +43,7 @@ export type {
   ConvertOptions,
   ImageConvertOptions,
   ImageResizeOptions,
+  StripMetadataOptions,
   ReplaceOptions,
   TransferOptions,
 } from './types.ts';

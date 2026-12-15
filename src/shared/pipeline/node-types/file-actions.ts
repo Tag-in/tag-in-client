@@ -172,7 +172,20 @@ export const FILE_ACTION_TYPES: Record<string, NodeType> = {
     },
     problem: imageResizeProblem,
   },
-  stripMetadata: { label: '사진 정보 지우기', outputs: ['out'], options: transfer },
+  stripMetadata: {
+    label: '사진 정보 지우기',
+    outputs: ['out'],
+    options: {
+      ...transfer,
+      erase: {
+        label: '지울 정보',
+        input: 'choice',
+        optional: true,
+        emptyLabel: '모두 지우기',
+        choices: { location: '위치 정보만' },
+      },
+    },
+  },
   unzip: { label: '해제', outputs: ['out'], options: archive },
   trash: {
     label: '휴지통',

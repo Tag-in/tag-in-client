@@ -10,11 +10,13 @@ import {
   writeTemporary,
   type OnPlace,
 } from '../safe-fs/index.ts';
+import { eraseLocation } from './exif-location.ts';
 import { planTransfer, TransferSkipped } from './transfer.ts';
 import type {
   ActionResult,
   ImageConvertOptions,
   ImageResizeOptions,
+  StripMetadataOptions,
   TransferOptions,
 } from './types.ts';
 
@@ -200,14 +202,16 @@ function encodeKeepingFormat(image: Sharp, format: string | undefined): Promise<
 
 export async function executeStripMetadata(
   source: string,
-  options: TransferOptions,
+  options: StripMetadataOptions,
   allowedDirs: readonly string[],
   onPlace?: OnPlace,
 ): Promise<ActionResult> {
   const image = await openResizable(source);
   const { format } = await image.metadata();
   const target = await planTransfer(source, options);
-  const rendered = await encodeKeepingFormat(image.rotate(), format);
+  const oriented = options.erase === 'location' ? image.rotate().keepExif() : image.rotate();
+  const encoded = await encodeKeepingFormat(oriented, format);
+  const rendered = options.erase === 'location' ? eraseLocation(encoded) : encoded;
 
   return placeImage('stripMetadata', source, target, options, rendered, allowedDirs, onPlace);
 }

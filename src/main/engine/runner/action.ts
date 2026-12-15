@@ -16,6 +16,7 @@ import {
   type ImageConvertOptions,
   type ImageResizeOptions,
   type ReplaceOptions,
+  type StripMetadataOptions,
   type TransferOptions,
 } from '../actions/index.ts';
 import type { PipelineNode } from '../pipeline/index.ts';
@@ -67,7 +68,7 @@ export async function executeNode(
   if (type === 'stripMetadata') {
     return executeStripMetadata(
       source,
-      options as unknown as TransferOptions,
+      options as unknown as StripMetadataOptions,
       allowedDirs,
       onPlace,
     );
