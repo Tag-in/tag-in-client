@@ -8,6 +8,8 @@ export const PIPELINE_CREATE_CHANNEL = 'pipelines:create';
 
 export const PIPELINE_DUPLICATE_CHANNEL = 'pipelines:duplicate';
 
+export const PIPELINE_EXAMPLE_CHANNEL = 'pipelines:createExample';
+
 export const PIPELINE_EXPORT_CHANNEL = 'pipelines:export';
 
 export const PIPELINE_IMPORT_CHANNEL = 'pipelines:import';

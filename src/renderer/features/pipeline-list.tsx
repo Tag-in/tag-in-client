@@ -1,8 +1,15 @@
 import { useState } from 'react';
-import { Braces, Plus, Upload, SearchX, Workflow } from 'lucide-react';
+import { Braces, ChevronDown, Plus, Upload, SearchX, Workflow } from 'lucide-react';
 import type { Snapshot } from '../../shared/ipc/index.ts';
+import { PIPELINE_EXAMPLES } from '../../shared/pipeline/index.ts';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Empty } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -82,6 +89,30 @@ export function PipelineList({ snapshot, run, onEdit, onShowHistory }: Props) {
             <Upload aria-hidden />
             가져오기
           </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline">
+                예시로 만들기
+                <ChevronDown aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {PIPELINE_EXAMPLES.map((example) => (
+                <DropdownMenuItem
+                  key={example.key}
+                  className="flex-col items-start gap-0.5"
+                  onSelect={() =>
+                    run(async () => {
+                      await window.tagIn.createExamplePipeline(example.key);
+                    })
+                  }
+                >
+                  <span>{example.pipeline.name}</span>
+                  <span className="text-xs text-muted-foreground">{example.description}</span>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
           <CreatePipeline run={run}>
             <Button>
               <Plus aria-hidden />새 파이프라인

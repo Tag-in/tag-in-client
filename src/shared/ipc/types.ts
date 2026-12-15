@@ -175,6 +175,7 @@ export interface TagInApi {
   onSnapshot(listener: (snapshot: Snapshot) => void): void;
   createPipeline(name: string): Promise<boolean>;
   duplicatePipeline(id: string): Promise<void>;
+  createExamplePipeline(key: string): Promise<void>;
   exportPipeline(id: string): Promise<boolean>;
   importPipeline(): Promise<boolean>;
   readPipeline(id: string): Promise<Pipeline>;
