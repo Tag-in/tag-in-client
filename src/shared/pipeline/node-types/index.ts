@@ -11,6 +11,15 @@ export {
 } from './checks.ts';
 export { ELSE_PORT } from './branches.ts';
 export {
+  isRetryOptions,
+  isWaitSeconds,
+  RETRY_LIMIT,
+  RETRY_DELAY_LIMIT,
+  WAIT_SECONDS_LIMIT,
+} from './control.ts';
+export {
+  ERROR_PORT,
+  portsOf,
   folderOptions,
   folderTrigger,
   isShown,

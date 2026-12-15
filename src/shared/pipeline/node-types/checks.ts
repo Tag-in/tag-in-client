@@ -3,6 +3,7 @@ import { isRule } from '../../condition/index.ts';
 import { parseExpression } from '../../expression/index.ts';
 import { isTemplate, usesCounter } from '../../template/index.ts';
 import type { Check, InputKind, SwitchCase } from '../types.ts';
+import { isRetryOptions } from './control.ts';
 
 const ABSOLUTE_PATH = /^([\\/]|[A-Za-z]:[\\/])/;
 
@@ -175,6 +176,7 @@ export const OPTION_CHECKS: Record<InputKind, Check> = {
   time: isTime,
   interval: isInterval,
   seconds: isSeconds,
+  retry: isRetryOptions,
   toggle: isToggle,
   cases: isCases,
   text: isShortText,

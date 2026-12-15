@@ -6,6 +6,8 @@ export interface PreviewStep {
   operation: string;
   to: string;
   arguments?: string[];
+  message?: string;
+  failedNodeId?: string;
 }
 
 export interface FilePreview {
@@ -150,6 +152,7 @@ export interface StepItem {
   size: number;
   status: 'running' | 'succeeded' | 'failed' | 'undone';
   error?: string;
+  message?: string;
   stdout?: string;
   stderr?: string;
 }

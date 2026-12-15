@@ -3,11 +3,14 @@ import {
   evaluate,
   parseExpression,
   renderTemplate,
+  variableNames,
   type Value,
 } from '../../../shared/expression/index.ts';
 import { scopeVariables } from '../variables/index.ts';
+import { isVariable } from '../../../shared/template/index.ts';
 import { TemplateError } from './error.ts';
 import type { TemplateValues } from './types.ts';
+import { fileValues } from './values.ts';
 
 const NUMBER_VARIABLES = ['width', 'height', 'counter'];
 
@@ -62,4 +65,16 @@ export function evaluateValue(
 
     throw error;
   }
+}
+
+export async function evaluateForFile(
+  source: string,
+  path: string,
+  label: string,
+  statPath = path,
+): Promise<Value> {
+  const usesFile = variableNames(parseExpression(source)).some(isVariable);
+  const values = usesFile ? await fileValues(path, statPath) : {};
+
+  return evaluateValue(source, values, label);
 }

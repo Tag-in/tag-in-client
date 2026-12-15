@@ -5,7 +5,7 @@ import {
   declaredNames,
   isShown,
   NODE_TYPES,
-  outputsOf,
+  portsOf,
   portLabel,
   type Pipeline,
 } from '../../../shared/pipeline/index.ts';
@@ -43,7 +43,7 @@ export function OptionPanel(props: Props) {
 
   const { id } = node;
   const { trigger, options } = NODE_TYPES[node.type];
-  const outputs = outputsOf(node);
+  const outputs = portsOf(node);
   const targets = pipeline.nodes.filter((other) => !NODE_TYPES[other.type].trigger);
   const names = nodeNames(pipeline);
   const extractedNames = [...declaredNames(pipeline.nodes)];
@@ -75,7 +75,11 @@ export function OptionPanel(props: Props) {
           <Icon aria-hidden className="size-4" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="font-semibold outline-none" data-node-heading tabIndex={-1}>
+          <h2
+            className="font-semibold focus-visible:ring-2 focus-visible:ring-ring"
+            data-node-heading
+            tabIndex={-1}
+          >
             {names.get(id)}
           </h2>
           <p className="truncate font-mono text-xs text-muted-foreground">{id}</p>

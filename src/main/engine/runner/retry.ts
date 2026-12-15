@@ -1,4 +1,4 @@
-import { keepsSource, outputsOf } from '../../../shared/pipeline/index.ts';
+import { ERROR_PORT, keepsSource, outputsOf } from '../../../shared/pipeline/index.ts';
 import { refuseCommand, type CommandHost } from '../actions/index.ts';
 import { conditionPort, isBranch } from '../condition/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
@@ -10,7 +10,7 @@ import {
   type StepRecord,
 } from '../run-log/index.ts';
 import type { Trash } from '../safe-fs/index.ts';
-import { authorizeCommands, loadScope, runSteps } from './run.ts';
+import { authorizeCommands, buildContext, loadScope, runSteps } from './run.ts';
 import { refuseTrash } from './trash-step.ts';
 import type { RunControl, RunResult } from './types.ts';
 
@@ -34,6 +34,7 @@ function findFailedRun(runId: number, pipelineId: string, log: RunLog): RunRecor
 
 interface Progress {
   next: PipelineNode | undefined;
+  caught?: { message: string; nodeId: string };
   previous?: StepRecord;
   path?: string;
 }
@@ -42,8 +43,20 @@ function followSteps(pipeline: Pipeline, finished: readonly StepRecord[]): Progr
   let node = firstNode(pipeline);
   let previous: StepRecord | undefined;
   let path: string | undefined;
+  let caught: Progress['caught'];
 
   for (const step of finished) {
+    if (step.status === 'failed') {
+      if (!node || node.id !== step.nodeId) {
+        throw new Error(`끝난 단계가 지금 파이프라인과 다릅니다: ${step.nodeId}`);
+      }
+
+      caught = { message: step.error ?? '', nodeId: step.nodeId };
+      node = nextNode(pipeline, node, ERROR_PORT);
+
+      continue;
+    }
+
     const isCondition = node !== undefined && isBranch(node);
     const port = isCondition ? conditionPort(step.operation) : undefined;
     const hasPort = port !== undefined && node !== undefined && outputsOf(node).includes(port);
@@ -61,7 +74,7 @@ function followSteps(pipeline: Pipeline, finished: readonly StepRecord[]): Progr
     node = nextNode(pipeline, node, port);
   }
 
-  return { next: node, previous, path };
+  return { next: node, previous, path, caught };
 }
 
 async function assertUnchanged(
@@ -99,9 +112,17 @@ export async function retryRun(
     throw new Error(`일부를 되돌린 실행은 재시도할 수 없습니다: ${runId}`);
   }
 
-  const finished = steps.filter((step) => step.status === 'succeeded');
+  const finished = steps.filter((step, index) => {
+    if (step.status === 'succeeded') {
+      return true;
+    }
+
+    const following = steps[index + 1];
+
+    return step.status === 'failed' && following !== undefined && following.nodeId !== step.nodeId;
+  });
   const progress = followSteps(snapshot, finished);
-  const { next, previous } = progress;
+  const { next, previous, caught } = progress;
   const path = progress.path ?? run.sourcePath;
   const lastStep = steps.at(-1);
   const planned = lastStep?.status === 'failed' ? lastStep.to : undefined;
@@ -115,11 +136,14 @@ export async function retryRun(
   const scope = await loadScope(snapshot, control);
   Object.assign(scope.variables, extracted);
 
-  return runSteps(
+  if (caught !== undefined) {
+    scope.variables.error = caught.message;
+    scope.variables.errorNode = caught.nodeId;
+  }
+
+  const context = buildContext(
     snapshot,
-    next,
     runId,
-    path,
     allowedDirs,
     log,
     trash,
@@ -128,4 +152,6 @@ export async function retryRun(
     extracted,
     scope,
   );
+
+  return runSteps(context, next, path);
 }

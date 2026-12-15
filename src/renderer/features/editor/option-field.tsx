@@ -4,6 +4,9 @@ import type { Rule } from '../../../shared/condition/index.ts';
 import type { ProgramSummary } from '../../../shared/ipc/index.ts';
 import {
   RECORD_COLUMNS,
+  isRetryOptions,
+  RETRY_DELAY_LIMIT,
+  RETRY_LIMIT,
   SCHEDULE_INTERVAL_LIMIT,
   SCHEDULE_SECONDS_LIMIT,
   TIMEOUT_MINUTES,
@@ -69,6 +72,52 @@ export function OptionField(props: Props) {
           {label} 선택
         </Button>
       </div>
+    );
+  }
+
+  if (input === 'retry') {
+    const settings = isRetryOptions(value) ? value : { attempts: 0, delaySeconds: 0 };
+    const { attempts, delaySeconds } = settings;
+
+    return (
+      <fieldset className="flex flex-col gap-2">
+        <legend className="font-medium">{label}</legend>
+        <p className="text-xs text-muted-foreground">파일 작업과 명령이 실패했을 때 적용됩니다.</p>
+        <label className="flex flex-col gap-1">
+          재시도 횟수
+          <Input
+            max={RETRY_LIMIT}
+            min={0}
+            onChange={(event) => {
+              const next = Number(event.target.value);
+
+              if (event.target.validity.valid) {
+                onChange(next === 0 ? undefined : { attempts: next, delaySeconds });
+              }
+            }}
+            step={1}
+            type="number"
+            value={attempts}
+          />
+        </label>
+        {attempts > 0 && (
+          <label className="flex flex-col gap-1">
+            재시도 전 대기(초)
+            <Input
+              max={RETRY_DELAY_LIMIT}
+              min={0}
+              onChange={(event) => {
+                if (event.target.validity.valid) {
+                  onChange({ attempts, delaySeconds: Number(event.target.value) });
+                }
+              }}
+              step="any"
+              type="number"
+              value={delaySeconds}
+            />
+          </label>
+        )}
+      </fieldset>
     );
   }
 

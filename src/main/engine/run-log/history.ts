@@ -82,6 +82,9 @@ function toSummary(row: Record<string, unknown>): RunSummary {
 }
 
 function toStep(row: Record<string, unknown>): StepRecord {
+  const detail = (row.error as string | null) ?? undefined;
+  const isStopMessage = row.operation === 'stop' && row.status === 'succeeded';
+
   return {
     id: Number(row.id),
     runId: Number(row.run_id),
@@ -92,7 +95,8 @@ function toStep(row: Record<string, unknown>): StepRecord {
     size: Number(row.result_size),
     modifiedAt: Number(row.result_modified_at),
     status: row.status as StoredStatus,
-    error: (row.error as string | null) ?? undefined,
+    error: isStopMessage ? undefined : detail,
+    message: isStopMessage ? detail : undefined,
     stdout: (row.stdout as string | null) || undefined,
     stderr: (row.stderr as string | null) || undefined,
   };

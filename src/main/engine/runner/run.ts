@@ -1,42 +1,26 @@
 import {
-  chooseBranch,
-  chooseDuplicateBranch,
-  chooseExtractBranch,
-  isBranch,
-  resolveNode,
-  readFactsFor,
-  type Branch,
-} from '../condition/index.ts';
-import { keepsSource, watchScope } from '../../../shared/pipeline/index.ts';
-import {
   CANCELLED,
   refuseCommand,
   type CommandHost,
   type CommandOptions,
-  type RecordOptions,
 } from '../actions/index.ts';
-import { assertAllowed, pathKey } from '../path-check/index.ts';
+import { ERROR_PORT } from '../../../shared/pipeline/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
 import { describeFile, type RunLog } from '../run-log/index.ts';
 import { currentRuntime } from '../runtime/index.ts';
 import { explainFailure, type Trash } from '../safe-fs/index.ts';
 import { TemplateError } from '../template/index.ts';
 import {
-  applySet,
   initialVariables,
   persistentNames,
   serial,
   withScope,
   type RunScope,
 } from '../variables/index.ts';
-import { executeNode } from './action.ts';
-import { runCommandStep } from './command-step.ts';
-import { runDateStep } from './date-step.ts';
-import { isHeavy, withHeavySlot } from './heavy-gate.ts';
-import { runNotifyStep } from './notify-step.ts';
-import { runRecordStep } from './record-step.ts';
+import type { Frame, RunContext } from './context.ts';
 import { RunLimitError } from './run-limit-error.ts';
-import { refuseTrash, runTrashStep } from './trash-step.ts';
+import { executeStep } from './step.ts';
+import { refuseTrash } from './trash-step.ts';
 import type { RunControl, RunResult, TraceEvent } from './types.ts';
 
 const RUN_WINDOW_MS = 10 * 60 * 1000;
@@ -56,62 +40,6 @@ export async function authorizeCommands(pipeline: Pipeline, commands: CommandHos
   for (const node of nodes) {
     await commands.authorize(node.options as unknown as CommandOptions);
   }
-}
-
-async function recordPlacement(
-  pipelineId: string,
-  stepId: number,
-  from: string,
-  to: string,
-  content: string,
-  log: RunLog,
-): Promise<void> {
-  const source = await describeFile(from);
-  const placed = content === from ? source : await describeFile(content);
-
-  if (!source || !placed) {
-    throw new Error(`원본이 없습니다: ${from}`);
-  }
-
-  const key = await pathKey(to);
-
-  const { size, modifiedAt } = placed;
-
-  log.recordOutput(pipelineId, source, { key, size, modifiedAt });
-  log.planStep(stepId, { to, size, modifiedAt });
-}
-
-async function testCondition(
-  node: PipelineNode,
-  path: string,
-  watchFolder: string,
-  allowedDirs: readonly string[],
-): Promise<Branch> {
-  await assertAllowed(path, allowedDirs);
-
-  if (node.type === 'extract') {
-    return chooseExtractBranch(node, path);
-  }
-
-  if (node.type === 'duplicate') {
-    return chooseDuplicateBranch(node, path, allowedDirs);
-  }
-
-  const facts = await readFactsFor(node, path, watchFolder);
-
-  return chooseBranch(node, facts);
-}
-
-function limitHeavy<Result>(
-  node: PipelineNode,
-  control: RunControl,
-  task: () => Promise<Result>,
-): Promise<Result> {
-  if (isHeavy(node.type)) {
-    return withHeavySlot(control.signal, task);
-  }
-
-  return task();
 }
 
 export async function loadScope(pipeline: Pipeline, control: RunControl): Promise<RunScope> {
@@ -167,11 +95,9 @@ async function startPipeline(
 
   control.onStart?.(runId);
 
-  return runSteps(
+  const context = buildContext(
     snapshot,
-    first,
     runId,
-    sourcePath,
     allowedDirs,
     log,
     trash,
@@ -180,52 +106,57 @@ async function startPipeline(
     {},
     scope,
   );
+
+  return runSteps(context, first, sourcePath);
+}
+
+export function buildContext(
+  pipeline: Pipeline,
+  runId: number,
+  allowedDirs: readonly string[],
+  log: RunLog,
+  trash: Trash,
+  commands: CommandHost,
+  control: RunControl,
+  extracted: Record<string, string>,
+  scope: RunScope,
+): RunContext {
+  return { pipeline, runId, allowedDirs, log, trash, commands, control, extracted, scope };
 }
 
 export function runSteps(
-  pipeline: Pipeline,
+  context: RunContext,
   start: PipelineNode | undefined,
-  runId: number,
   startPath: string,
-  allowedDirs: readonly string[],
-  log: RunLog,
-  trash: Trash,
-  commands: CommandHost,
-  control: RunControl,
-  extracted: Record<string, string>,
-  scope: RunScope,
 ): Promise<RunResult> {
-  return withScope(scope, () =>
-    walkSteps(
-      pipeline,
-      start,
-      runId,
-      startPath,
-      allowedDirs,
-      log,
-      trash,
-      commands,
-      control,
-      extracted,
-      scope,
-    ),
-  );
+  return withScope(context.scope, () => walkSteps(context, start, startPath));
+}
+
+function catchableTarget(
+  context: RunContext,
+  node: PipelineNode,
+  error: Error,
+): PipelineNode | undefined {
+  const isStopped =
+    context.control.signal?.aborted === true ||
+    context.commands.signal?.aborted === true ||
+    error.message === CANCELLED;
+  const reachedLimit = error instanceof TemplateError && error.kind === 'limit';
+
+  if (isStopped || reachedLimit || error instanceof RunLimitError) {
+    return undefined;
+  }
+
+  return nextNode(context.pipeline, node, ERROR_PORT);
 }
 
 async function walkSteps(
-  pipeline: Pipeline,
+  context: RunContext,
   start: PipelineNode | undefined,
-  runId: number,
   startPath: string,
-  allowedDirs: readonly string[],
-  log: RunLog,
-  trash: Trash,
-  commands: CommandHost,
-  control: RunControl,
-  extracted: Record<string, string>,
-  scope: RunScope,
 ): Promise<RunResult> {
-  let node = start;
+  const { pipeline, runId, log, control, scope } = context;
+  const stack: Frame[] = [{ node: start, path: startPath }];
   let currentPath = startPath;
   let pending: TraceEvent | undefined;
 
@@ -236,7 +167,16 @@ async function walkSteps(
     }
   }
 
-  while (node) {
+  while (stack.length > 0) {
+    const frame = stack[stack.length - 1];
+    const { node } = frame;
+
+    if (node === undefined) {
+      stack.pop();
+
+      continue;
+    }
+
     finishTrace();
 
     const nodeId = node.id;
@@ -253,124 +193,33 @@ async function walkSteps(
         throw new Error(CANCELLED);
       }
 
-      const from = currentPath;
+      const outcome = await executeStep(context, node, currentPath, stepId);
 
-      if (isBranch(node)) {
-        const { folder } = watchScope(pipeline);
-        const branch = node;
-        const { port, operation, values } = await limitHeavy(branch, control, () =>
-          testCondition(branch, from, folder, allowedDirs),
-        );
-
-        log.passStep(stepId, operation);
-        pending = { ...pending, port };
-
-        if (values !== undefined) {
-          log.saveExtracted(stepId, values);
-          Object.assign(extracted, values);
-          Object.assign(scope.variables, values);
-        }
-
-        node = nextNode(pipeline, node, port);
-
-        continue;
+      if (outcome.port !== undefined) {
+        pending = { ...pending, port: outcome.port };
       }
 
-      const resolved = resolveNode(node, extracted);
-
-      if (node.type === 'set') {
-        await applySet(pipeline, node, from, scope);
-
-        const file = await describeFile(from);
-
-        log.finishStep(stepId, { size: file?.size ?? 0, modifiedAt: file?.modifiedAt ?? 0 });
-        node = nextNode(pipeline, node);
-
-        continue;
-      }
-
-      if (node.type === 'trash') {
-        await runTrashStep(pipeline.id, stepId, from, allowedDirs, log, trash);
-        node = nextNode(pipeline, node);
-
-        continue;
-      }
-
-      if (node.type === 'setDate') {
-        const basis = node.options.basis as string;
-        const step = { pipelineId: pipeline.id, stepId, path: from, basis, allowedDirs, log };
-
-        await runDateStep(step);
-        node = nextNode(pipeline, node);
-
-        continue;
-      }
-
-      if (node.type === 'notify' || node.type === 'open') {
-        if (node.type === 'open') {
-          control.reveal?.(from);
-        } else {
-          await runNotifyStep(pipeline.name, from, resolved.options.message as string, control);
-        }
-
-        const file = await describeFile(from);
-
-        log.finishStep(stepId, { size: file?.size ?? 0, modifiedAt: file?.modifiedAt ?? 0 });
-        node = nextNode(pipeline, node);
-
-        continue;
-      }
-
-      if (node.type === 'appendRecord') {
-        const options = resolved.options as unknown as RecordOptions;
-        const step = { pipelineId: pipeline.id, stepId, path: from, options, allowedDirs, log };
-
-        await runRecordStep(step);
-        node = nextNode(pipeline, node);
-
-        continue;
-      }
-
-      if (node.type === 'command') {
-        const commandStep = {
-          pipelineId: pipeline.id,
-          stepId,
-          from,
-          options: resolved.options as unknown as CommandOptions,
-          allowedDirs,
-          log,
-          commands,
-        };
-
-        currentPath = await limitHeavy(node, control, () => runCommandStep(commandStep));
-        node = nextNode(pipeline, node);
-
-        continue;
-      }
-
-      const { to } = await limitHeavy(node, control, () =>
-        executeNode(resolved, from, allowedDirs, (path, content = from) =>
-          recordPlacement(pipeline.id, stepId, from, path, content, log),
-        ),
-      );
-      const result = await describeFile(to);
-
-      if (!result) {
-        throw new Error(`결과 파일이 없습니다: ${to}`);
-      }
-
-      const { size, modifiedAt } = result;
-
-      log.finishStep(stepId, { to, size, modifiedAt });
-      currentPath = keepsSource(node) ? from : to;
-      node = nextNode(pipeline, node);
+      currentPath = outcome.path;
+      frame.node = outcome.next;
+      frame.path = outcome.path;
     } catch (error) {
       const failure = explainFailure(error as Error);
       const reason = error instanceof TemplateError ? `노드 '${nodeId}': ${failure}` : failure;
+      const handler = catchableTarget(context, node, error as Error);
 
       control.onTrace?.({ ...pending, error: reason } as TraceEvent);
       pending = undefined;
       log.failStep(stepId, reason);
+
+      if (handler !== undefined) {
+        scope.variables.error = reason;
+        scope.variables.errorNode = nodeId;
+        frame.node = handler;
+        frame.path = currentPath;
+
+        continue;
+      }
+
       log.finishRun(runId, 'failed');
 
       return { status: 'failed', error: reason };

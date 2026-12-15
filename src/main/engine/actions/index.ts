@@ -1,5 +1,10 @@
 export { planCommand } from './command.ts';
-export { executeCommand, CANCELLED, refuseCommand } from './execute-command.ts';
+export {
+  executeCommand,
+  CANCELLED,
+  CommandExecutionError,
+  refuseCommand,
+} from './execute-command.ts';
 export { planModifiedTime } from './date.ts';
 export { executeConvert, readConverted } from './encoding.ts';
 export {

@@ -1,8 +1,9 @@
 import { templateIssue } from '../../template/index.ts';
 import { declaredNames } from '../names.ts';
-import { variableTypesOf } from '../variables.ts';
+import { scopeTypesOf } from '../variables.ts';
 import { NODE_TYPES, OPTION_CHECKS } from '../node-types/index.ts';
 import type { Finding, PipelineCheck } from './types.ts';
+import { waitProblem } from './wait.ts';
 
 const TEMPLATE_INPUTS = ['template', 'subfolder', 'outputName'];
 
@@ -19,13 +20,19 @@ export const expressionCheck: PipelineCheck = {
   level: 'block',
   run: (pipeline): Finding[] => {
     const declared = declaredNames(pipeline.nodes);
-    const variables = variableTypesOf(pipeline.variables);
+    const variables = scopeTypesOf(pipeline);
 
     return pipeline.nodes.flatMap((node) => {
       const fields = Object.entries(NODE_TYPES[node.type].options);
 
       return fields.flatMap(([key, field]) => {
         const value = node.options[key];
+
+        if (node.type === 'wait' && key === 'seconds' && typeof value === 'string') {
+          const message = waitProblem(value, { allowCounter: false, declared, variables });
+
+          return message === undefined ? [] : [{ nodeId: node.id, message }];
+        }
 
         if (!TEMPLATE_INPUTS.includes(field.input) || typeof value !== 'string') {
           return [];

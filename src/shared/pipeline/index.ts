@@ -1,15 +1,23 @@
 export { runChecks } from './check/index.ts';
+export { WAIT_RANGE_MESSAGE } from './check/wait.ts';
 export type { CheckContext, CheckLevel, CheckResult } from './check/index.ts';
 export { connectionProblem, reachedFrom } from './graph.ts';
 export {
   CASE_LIMIT,
   ELSE_PORT,
+  ERROR_PORT,
+  portsOf,
   outputsOf,
   portLabel,
   RECORD_COLUMNS,
   folderOptions,
   folderTrigger,
   isShown,
+  isRetryOptions,
+  isWaitSeconds,
+  RETRY_LIMIT,
+  RETRY_DELAY_LIMIT,
+  WAIT_SECONDS_LIMIT,
   SCHEDULE_INTERVAL_LIMIT,
   SCHEDULE_SECONDS_LIMIT,
   keepsSource,
@@ -26,6 +34,7 @@ export {
   RESERVED_NAMES,
   initialValue,
   persistedValue,
+  scopeTypesOf,
   variableTypesOf,
   variablesProblem,
 } from './variables.ts';

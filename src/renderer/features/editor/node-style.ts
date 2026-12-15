@@ -22,6 +22,8 @@ import {
   Split,
   Waypoints,
   SquareTerminal,
+  Square,
+  Timer,
   Trash2,
   Variable,
   type LucideIcon,
@@ -53,6 +55,8 @@ export const NODE_ICONS: Record<string, LucideIcon> = {
   open: SquareArrowOutUpRight,
   command: SquareTerminal,
   set: Variable,
+  stop: Square,
+  wait: Timer,
 };
 
 export const NODE_DESCRIPTIONS: Record<string, string> = {
@@ -80,4 +84,6 @@ export const NODE_DESCRIPTIONS: Record<string, string> = {
   open: 'Finder나 탐색기에서 파일을 보여 줍니다',
   command: '등록한 프로그램을 실행합니다',
   set: '변수에 값을 넣거나 더하거나 초기값으로 되돌립니다',
+  stop: '현재 파일의 실행을 성공 또는 실패로 끝냅니다',
+  wait: '식으로 계산한 시간만큼 기다렸다가 계속합니다',
 };

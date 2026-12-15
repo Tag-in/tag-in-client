@@ -1,6 +1,7 @@
 import { planModifiedTime } from '../actions/index.ts';
 import { describeFile, type RunLog } from '../run-log/index.ts';
 import { setModifiedTime } from '../safe-fs/index.ts';
+import { retryNode } from './node-retry.ts';
 
 interface DateStep {
   pipelineId: string;
@@ -9,6 +10,8 @@ interface DateStep {
   basis: string;
   allowedDirs: readonly string[];
   log: RunLog;
+  retry?: unknown;
+  signal?: AbortSignal;
 }
 
 export async function runDateStep(step: DateStep): Promise<void> {
@@ -26,7 +29,7 @@ export async function runDateStep(step: DateStep): Promise<void> {
   log.recordOutput(pipelineId, source, { ...source, modifiedAt });
   log.planStep(stepId, { to: path, size, modifiedAt });
 
-  await setModifiedTime(path, modifiedAt, allowedDirs);
+  await retryNode(step.retry, step.signal, () => setModifiedTime(path, modifiedAt, allowedDirs));
 
   log.finishStep(stepId, { to: path, size, modifiedAt });
 }

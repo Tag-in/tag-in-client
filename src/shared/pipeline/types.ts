@@ -55,6 +55,7 @@ export type InputKind =
   | 'time'
   | 'interval'
   | 'seconds'
+  | 'retry'
   | 'toggle'
   | 'cases'
   | 'text'

@@ -1,4 +1,5 @@
 import { parseEdge } from './edge.ts';
+import { waitProblem } from './check/wait.ts';
 import { checkGraph } from './graph.ts';
 import { collectNodes } from './node.ts';
 import { declaredNames, undeclaredName } from './names.ts';
@@ -6,7 +7,7 @@ import { isText } from './node-types/index.ts';
 import { settingsProblem } from './settings.ts';
 import type { Pipeline } from './types.ts';
 import { ensure, fields } from './validation.ts';
-import { variableTypesOf, variablesProblem } from './variables.ts';
+import { scopeTypesOf, variableTypesOf, variablesProblem } from './variables.ts';
 
 export function parsePipeline(value: unknown): Pipeline {
   const version = (value as { schemaVersion?: unknown } | null)?.schemaVersion;
@@ -42,14 +43,24 @@ export function parsePipeline(value: unknown): Pipeline {
   checkGraph(nodes, edges);
 
   const variableTypes = variableTypesOf(pipeline.variables as Pipeline['variables']);
+  const scopeTypes = scopeTypesOf(pipeline as unknown as Pipeline);
   const extracted = declaredNames([...nodes.values()]);
   const clash = [...extracted].find((name) => Object.hasOwn(variableTypes, name));
 
   ensure(clash === undefined, `변수 '${clash}'가 값 추출 노드가 만든 이름과 겹칩니다`);
 
-  const undeclared = undeclaredName([...nodes.values()], variableTypes);
+  const undeclared = undeclaredName([...nodes.values()], scopeTypes);
 
   ensure(undeclared === undefined, `${undeclared}`);
+
+  for (const node of nodes.values()) {
+    if (node.type === 'wait') {
+      const scope = { allowCounter: false, declared: extracted, variables: scopeTypes };
+      const problem = waitProblem(node.options.seconds as string, scope);
+
+      ensure(problem === undefined, `노드 '${node.id}': ${problem}`);
+    }
+  }
 
   return pipeline as unknown as Pipeline;
 }

@@ -2,7 +2,7 @@ import { expressionResult } from '../../template/index.ts';
 import type { StaticType } from '../../expression/index.ts';
 import { declaredNames } from '../names.ts';
 import type { PipelineNode } from '../types.ts';
-import { variableTypesOf } from '../variables.ts';
+import { scopeTypesOf } from '../variables.ts';
 import type { Finding, PipelineCheck } from './types.ts';
 
 function addProblem(declared: StaticType, given: StaticType): string | undefined {
@@ -73,7 +73,7 @@ export const variableCheck: PipelineCheck = {
   id: 'variable',
   level: 'block',
   run: (pipeline): Finding[] => {
-    const types = variableTypesOf(pipeline.variables);
+    const types = scopeTypesOf(pipeline);
     const names = declaredNames(pipeline.nodes);
     const sets = pipeline.nodes.filter((node) => node.type === 'set');
 
