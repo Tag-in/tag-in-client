@@ -1,4 +1,5 @@
-import { TriangleAlert } from 'lucide-react';
+import { OctagonX, TriangleAlert } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import type { Problem } from './problems.ts';
 
 interface Props {
@@ -9,10 +10,21 @@ interface Props {
 
 export function ProblemList({ problems, names, onShow }: Props) {
   return (
-    <ul className="max-h-28 overflow-y-auto border-b border-border py-1 text-warning">
-      {problems.map(({ nodeId, message }) => (
-        <li key={`${nodeId}:${message}`} className="flex items-center gap-2 px-4">
-          <TriangleAlert aria-hidden className="size-4 shrink-0" />
+    <ul className="max-h-28 overflow-y-auto border-b border-border py-1">
+      {problems.map(({ id, level, nodeId, message }) => (
+        <li
+          key={`${id}:${nodeId}:${message}`}
+          className={cn(
+            'flex items-center gap-2 px-4',
+            level === 'block' ? 'text-destructive' : 'text-warning',
+          )}
+        >
+          {level === 'block' ? (
+            <OctagonX aria-hidden className="size-4 shrink-0" />
+          ) : (
+            <TriangleAlert aria-hidden className="size-4 shrink-0" />
+          )}
+          <span className="sr-only">{level === 'block' ? '저장할 수 없음: ' : '주의: '}</span>
           {nodeId === undefined ? (
             message
           ) : (
