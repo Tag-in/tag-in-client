@@ -4,6 +4,7 @@ import {
   Copy,
   Eye,
   FolderInput,
+  MousePointerClick,
   PencilLine,
   Split,
   SquareTerminal,
@@ -13,6 +14,7 @@ import {
 
 export const NODE_ICONS: Record<string, LucideIcon> = {
   watch: Eye,
+  manual: MousePointerClick,
   condition: Split,
   rename: PencilLine,
   move: FolderInput,
@@ -24,6 +26,7 @@ export const NODE_ICONS: Record<string, LucideIcon> = {
 };
 
 export const NODE_DESCRIPTIONS: Record<string, string> = {
+  manual: '파일을 끌어다 놓거나 골라서만 실행합니다',
   condition: '파일 속성에 따라 참과 거짓으로 나눕니다',
   rename: '변수로 새 파일 이름을 만듭니다',
   move: '다른 폴더로 옮깁니다',

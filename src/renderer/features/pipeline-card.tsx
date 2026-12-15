@@ -31,7 +31,7 @@ import { NODE_ICONS } from './editor/node-style.ts';
 import { useFileDrop } from './file-drop.ts';
 import { StatusBadge } from './history/status-badge.tsx';
 import { STATUSES } from './history/status.ts';
-import { isBlocked, PIPELINE_STATES, pipelineState } from './pipeline-status.ts';
+import { isBlocked, isManual, PIPELINE_STATES, pipelineState } from './pipeline-status.ts';
 
 interface Props {
   pipeline: PipelineSummary;
@@ -105,10 +105,12 @@ function CardMenu({ pipeline, run, onEdit }: Omit<Props, 'onShowHistory'>) {
           <Copy aria-hidden />
           복제
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => run(() => navigator.clipboard.writeText(watchFolder))}>
-          <Copy aria-hidden />
-          폴더 경로 복사
-        </DropdownMenuItem>
+        {!isManual(pipeline) && (
+          <DropdownMenuItem onSelect={() => run(() => navigator.clipboard.writeText(watchFolder))}>
+            <Copy aria-hidden />
+            폴더 경로 복사
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem
           onSelect={() => run(() => window.tagIn.removePipeline(id))}
           variant="destructive"
@@ -155,16 +157,18 @@ export function PipelineCard({ pipeline, run, onEdit, onShowHistory }: Props) {
       <CardContent className="flex flex-1 flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
           <StatusBadge status={PIPELINE_STATES[pipelineState(pipeline)]} />
-          <Switch
-            aria-label={`${name} 켜기`}
-            checked={enabled}
-            disabled={isBlocked(pipeline) && !enabled}
-            onCheckedChange={(checked) => run(() => window.tagIn.setPipelineEnabled(id, checked))}
-          />
+          {!isManual(pipeline) && (
+            <Switch
+              aria-label={`${name} 켜기`}
+              checked={enabled}
+              disabled={isBlocked(pipeline) && !enabled}
+              onCheckedChange={(checked) => run(() => window.tagIn.setPipelineEnabled(id, checked))}
+            />
+          )}
         </div>
 
         <div className="flex min-w-0 flex-col gap-1 text-muted-foreground">
-          <PathText path={watchFolder} />
+          {!isManual(pipeline) && <PathText path={watchFolder} />}
           {otherMissing.map((folder) => (
             <PathText key={folder} path={folder} />
           ))}

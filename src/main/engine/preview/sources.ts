@@ -10,6 +10,10 @@ export async function listSources(
 ): Promise<string[]> {
   const scope = watchScope(pipeline);
 
+  if (scope.folder === '') {
+    return [];
+  }
+
   await assertAllowed(scope.folder, allowedDirs);
 
   const candidates = await listCandidates(scope.folder, scope);

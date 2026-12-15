@@ -246,14 +246,13 @@ export function createMonitor(options: MonitorOptions): Monitor {
       serial(async () => {
         allowedDirs = folders;
 
-        const wanted = new Map(
-          pipelines.map((pipeline) => [pipeline.id, JSON.stringify(pipeline)]),
-        );
+        const watching = pipelines.filter((pipeline) => watchScope(pipeline).folder !== '');
+        const wanted = new Map(watching.map((pipeline) => [pipeline.id, JSON.stringify(pipeline)]));
         const stale = [...sessions].filter(([id, { definition }]) => wanted.get(id) !== definition);
 
         await Promise.all(stale.map(([id]) => pause(id)));
 
-        const added = pipelines.filter((pipeline) => !sessions.has(pipeline.id));
+        const added = watching.filter((pipeline) => !sessions.has(pipeline.id));
 
         await Promise.all(added.map(start));
       }),

@@ -110,6 +110,12 @@ export const NODE_TYPES: Record<string, NodeType> = {
       depth: { label: '하위 폴더', input: 'depth', optional: true },
     },
   },
+  manual: {
+    label: '직접 실행',
+    trigger: true,
+    outputs: ['out'],
+    options: {},
+  },
   condition: {
     label: '조건',
     outputs: ['true', 'false'],
@@ -157,7 +163,7 @@ export function watchScope(pipeline: Pipeline): WatchScope {
   const trigger = pipeline.nodes.find((node) => node.type === 'watch');
 
   return {
-    folder: trigger?.options.folder as string,
+    folder: (trigger?.options.folder as string | undefined) ?? '',
     depth: (trigger?.options.depth as number | undefined) ?? 0,
     destinations: folderOptions(pipeline),
   };

@@ -13,7 +13,7 @@ export async function chooseFolder(title: string): Promise<string | undefined> {
   return canceled ? undefined : filePaths[0];
 }
 
-export async function chooseSample(folder: string): Promise<string | undefined> {
+export async function chooseSample(folder?: string): Promise<string | undefined> {
   const options: OpenDialogOptions = {
     title: '미리 볼 파일 선택',
     defaultPath: folder,

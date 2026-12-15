@@ -3,10 +3,14 @@ import type { ProgramSummary } from '../../../shared/ipc/index.ts';
 import { NODE_TYPES, type Pipeline } from '../../../shared/pipeline/index.ts';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
-import { connect, disconnect, reconnectProblem, setOption } from './draft.ts';
+import { connect, disconnect, reconnectProblem, setOption, setTrigger } from './draft.ts';
 import { nodeNames } from './names.ts';
 import { NODE_ICONS, PORT_LABELS } from './node-style.ts';
 import { OptionField } from './option-field.tsx';
+
+const TRIGGERS = Object.entries(NODE_TYPES)
+  .filter(([, nodeType]) => nodeType.trigger)
+  .map(([value, { label }]) => ({ value, label }));
 
 interface Props {
   pipeline: Pipeline;
@@ -55,6 +59,19 @@ export function OptionPanel(props: Props) {
           <X aria-hidden />
         </Button>
       </div>
+
+      {trigger && (
+        <div className="flex flex-col gap-2">
+          <span className="font-medium">시작 방법</span>
+          <Select
+            aria-label="시작 방법"
+            className="w-full"
+            onValueChange={(type) => onChange((current) => setTrigger(current, id, type))}
+            options={TRIGGERS}
+            value={node.type}
+          />
+        </div>
+      )}
 
       {Object.entries(options).map(([key, field]) => (
         <OptionField
