@@ -1,19 +1,25 @@
 import { settingsOf, type Pipeline } from '../../../shared/pipeline/index.ts';
 
 export class ExecutionLimitError extends Error {
-  constructor(limit: 'maxIterations' | 'maxSeconds', value: number) {
+  constructor(limit: 'maxIterations' | 'maxSeconds' | 'maxDepth', value: number) {
     super(`안전선에 닿았습니다: ${limit} (${value})`);
   }
 }
 
 export function executionBudget(pipeline: Pipeline, now = () => performance.now()) {
-  const { maxIterations, maxSeconds } = settingsOf(pipeline);
+  const { maxIterations, maxSeconds, maxDepth } = settingsOf(pipeline);
   let iterations = 0;
   let milliseconds = 0;
 
   return {
     get iterations() {
       return iterations;
+    },
+
+    checkDepth(depth: number): void {
+      if (depth > maxDepth) {
+        throw new ExecutionLimitError('maxDepth', maxDepth);
+      }
     },
 
     count(): void {

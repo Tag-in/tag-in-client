@@ -53,13 +53,14 @@ function textFieldOf(element: unknown): HTMLInputElement | undefined {
 interface Props {
   id: string;
   summary?: PipelineSummary;
+  pipelines: readonly PipelineSummary[];
   programs: readonly ProgramSummary[];
   run: (command: () => Promise<void>) => void;
   onClose: () => void;
   onDirty: (isDirty: boolean) => void;
 }
 
-export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) {
+export function Editor({ id, summary, pipelines, programs, run, onClose, onDirty }: Props) {
   const [saved, setSaved] = useState<Pipeline>();
   const [history, setHistory] = useState<History>();
   const [selected, setSelected] = useState<string>();
@@ -416,7 +417,12 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
             JSON
           </Button>
           <Button
-            disabled={hasProblems}
+            disabled={hasProblems || draft.nodes.some((node) => node.type === 'function')}
+            title={
+              draft.nodes.some((node) => node.type === 'function')
+                ? '호출하는 파이프라인에서 미리보기 하세요'
+                : undefined
+            }
             onClick={() => run(async () => setPreview(await window.tagIn.previewPipeline(draft)))}
             ref={previewButton}
             variant="outline"
@@ -516,6 +522,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
             onDuplicate={duplicate}
             duplicateShortcut={SHORTCUTS.duplicate}
             pipeline={draft}
+            pipelines={pipelines}
             programs={programs}
             run={run}
           />

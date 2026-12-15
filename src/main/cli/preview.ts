@@ -1,3 +1,5 @@
+import { relatedPipeline } from './related-pipeline.ts';
+import { loadCalls } from '../engine/functions/index.ts';
 import { conditionPort } from '../engine/condition/index.ts';
 import { readPipeline } from '../engine/pipeline/index.ts';
 import { listSources, previewPipeline, type FilePreview } from '../engine/preview/index.ts';
@@ -54,7 +56,8 @@ export async function previewCli(options: PreviewOptions): Promise<void> {
     return;
   }
 
-  const previews = await previewPipeline(pipeline, sources, allowedDirs);
+  const catalog = await loadCalls(pipeline, relatedPipeline(pipelinePath));
+  const previews = await previewPipeline(pipeline, sources, allowedDirs, undefined, catalog);
 
   previews.forEach(print);
 

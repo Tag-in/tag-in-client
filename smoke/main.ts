@@ -14,12 +14,39 @@ const TIMEOUT_MS = 60_000;
 
 const RAW_PRELOAD = join(import.meta.dirname, 'raw-preload.cjs');
 
+const FUNCTION_PIPELINE = {
+  schemaVersion: 1,
+  id: 'function',
+  name: '함수 예제',
+  nodes: [
+    {
+      id: 'function',
+      type: 'function',
+      options: { parameters: { greeting: 'text' } },
+      position: { x: 0, y: 0 },
+    },
+    {
+      id: 'return',
+      type: 'return',
+      options: { value: 'greeting' },
+      position: { x: 240, y: 0 },
+    },
+  ],
+  edges: [{ from: 'function', fromPort: 'out', to: 'return' }],
+};
+
 const CONTROL_PIPELINE = {
   schemaVersion: 1,
   id: 'control',
   name: '제어 노드',
   nodes: [
     { id: 'manual', type: 'manual', options: {}, position: { x: 0, y: 0 } },
+    {
+      id: 'call',
+      type: 'call',
+      options: { pipeline: 'function', arguments: { greeting: '"안녕"' } },
+      position: { x: 240, y: 130 },
+    },
     {
       id: 'loop',
       type: 'forEach',
@@ -40,7 +67,8 @@ const CONTROL_PIPELINE = {
     },
   ],
   edges: [
-    { from: 'manual', fromPort: 'out', to: 'loop' },
+    { from: 'manual', fromPort: 'out', to: 'call' },
+    { from: 'call', fromPort: 'out', to: 'loop' },
     { from: 'loop', fromPort: 'body', to: 'wait' },
     { from: 'loop', fromPort: 'done', to: 'stop' },
     { from: 'wait', fromPort: 'error', to: 'stop' },
@@ -81,15 +109,25 @@ async function checkControlNodes(window: BrowserWindow): Promise<void> {
         (label) => label.textContent.includes('대기 시간(초)'),
       )?.querySelector('input'));
       const themes = [];
+      const call = await until(() => document.querySelector('.react-flow__node[data-id="call"]'));
+
+      call.click();
+      const argument = await until(() => [...document.querySelectorAll('label')].find(
+        (label) => label.textContent.includes('greeting'),
+      )?.querySelector('input'));
+
+      const target = document.querySelector('[aria-label="함수 파이프라인"]');
+      const visibleArgument = argument.value === '"안녕"' && target?.textContent.includes('함수 예제');
 
       for (const theme of ['light', 'dark']) {
         await window.tagIn.changePreferences({ theme });
         await until(() => document.documentElement.classList.contains('dark') === (theme === 'dark'));
-        themes.push(delayInput.value === '3600' && delayInput.getBoundingClientRect().width > 0);
+        themes.push(delayInput.value === '3600' && argument.getBoundingClientRect().width > 0);
       }
 
       return [
         ...themes,
+        visibleArgument,
         loop.querySelector('[data-handleid="body"]') !== null,
         loop.querySelector('[data-handleid="done"]') !== null,
         wait.querySelector('[data-handleid="error"]') !== null,
@@ -98,7 +136,7 @@ async function checkControlNodes(window: BrowserWindow): Promise<void> {
     })()`,
   );
 
-  assert.deepEqual(checked, [true, true, true, true, true, true]);
+  assert.deepEqual(checked, [true, true, true, true, true, true, true]);
 }
 
 async function checkRunningLoop(window: BrowserWindow): Promise<void> {
@@ -238,6 +276,7 @@ const sample = join(sampleDir, 'sample.txt');
 mkdirSync(pipelines);
 writeFileSync(sample, '반복 실행 시험');
 writeFileSync(join(pipelines, 'control.json'), JSON.stringify(CONTROL_PIPELINE));
+writeFileSync(join(pipelines, 'function.json'), JSON.stringify(FUNCTION_PIPELINE));
 
 app.setPath('userData', userData);
 registerAppScheme();

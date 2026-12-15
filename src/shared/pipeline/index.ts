@@ -1,3 +1,12 @@
+export {
+  argumentsOf,
+  callIds,
+  functionTrigger,
+  parametersOf,
+  PARAMETER_TYPES,
+} from './functions.ts';
+export { STATIC_TYPES } from './variables.ts';
+export { functionCheck, recursionCheck } from './check/functions.ts';
 export { runChecks } from './check/index.ts';
 export { WAIT_RANGE_MESSAGE } from './check/wait.ts';
 export type { CheckContext, CheckLevel, CheckResult } from './check/index.ts';

@@ -1,5 +1,8 @@
 import {
   AlarmClock,
+  FunctionSquare,
+  LogIn,
+  Undo2,
   Bell,
   ClipboardList,
   CalendarClock,
@@ -37,6 +40,9 @@ export const NODE_ICONS: Record<string, LucideIcon> = {
   watch: Eye,
   schedule: AlarmClock,
   manual: MousePointerClick,
+  function: FunctionSquare,
+  call: LogIn,
+  return: Undo2,
   condition: Split,
   switch: Waypoints,
   duplicate: CopyCheck,
@@ -69,6 +75,9 @@ export const NODE_ICONS: Record<string, LucideIcon> = {
 
 export const NODE_DESCRIPTIONS: Record<string, string> = {
   schedule: '정해진 시각이나 간격마다 폴더의 새 파일을 처리합니다',
+  function: '호출 노드가 넘긴 인자로 실행합니다',
+  call: '다른 파이프라인을 함수로 호출합니다',
+  return: '함수의 반환값을 돌려줍니다',
   manual: '파일을 끌어다 놓거나 골라서만 실행합니다',
   condition: '파일 속성에 따라 참과 거짓으로 나눕니다',
   switch: '위에서부터 처음 맞는 갈래로 보냅니다',

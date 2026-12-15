@@ -214,6 +214,7 @@ export function App() {
               onClose={leaveEditor}
               onDirty={markDirty}
               programs={snapshot.programs}
+              pipelines={snapshot.pipelines}
               run={run}
               summary={snapshot.pipelines.find((pipeline) => pipeline.id === editing)}
             />

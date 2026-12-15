@@ -95,6 +95,7 @@ export interface PipelineSummary {
   watchFolder: string;
   enabled: boolean;
   nodeTypes: string[];
+  parameters?: Record<string, import('../pipeline/index.ts').VariableKind>;
   missingFolders: string[];
   deniedFolders: string[];
   unallowedFolders: string[];

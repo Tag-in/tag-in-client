@@ -1,3 +1,4 @@
+import { functionProblems } from './check/functions.ts';
 import { parseEdge } from './edge.ts';
 import { loopProblems } from './check/loops.ts';
 import { loopBodies, loopTypesAt } from './loops.ts';
@@ -53,6 +54,13 @@ export function parsePipeline(value: unknown): Pipeline {
   const clash = [...extracted].find((name) => Object.hasOwn(variableTypes, name));
 
   ensure(clash === undefined, `변수 '${clash}'가 값 추출 노드가 만든 이름과 겹칩니다`);
+
+  const functionProblem = functionProblems(parsed)[0];
+
+  ensure(
+    functionProblem === undefined,
+    `노드 '${functionProblem?.nodeId}': ${functionProblem?.message}`,
+  );
 
   const loopProblem = loopProblems(parsed)[0];
 
