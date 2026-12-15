@@ -4,6 +4,8 @@ export { connectionProblem, reachedFrom } from './graph.ts';
 export {
   CASE_LIMIT,
   ELSE_PORT,
+  ERROR_PORT,
+  portsOf,
   outputsOf,
   portLabel,
   RECORD_COLUMNS,
@@ -26,6 +28,7 @@ export {
   RESERVED_NAMES,
   initialValue,
   persistedValue,
+  scopeTypesOf,
   variableTypesOf,
   variablesProblem,
 } from './variables.ts';

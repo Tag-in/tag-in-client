@@ -4,7 +4,8 @@ import {
   type CommandHost,
   type CommandOptions,
 } from '../actions/index.ts';
-import { firstNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
+import { ERROR_PORT } from '../../../shared/pipeline/index.ts';
+import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
 import { describeFile, type RunLog } from '../run-log/index.ts';
 import { currentRuntime } from '../runtime/index.ts';
 import { explainFailure, type Trash } from '../safe-fs/index.ts';
@@ -131,6 +132,20 @@ export function runSteps(
   return withScope(context.scope, () => walkSteps(context, start, startPath));
 }
 
+function catchableTarget(
+  context: RunContext,
+  node: PipelineNode,
+  error: Error,
+): PipelineNode | undefined {
+  const isStopped = context.control.signal?.aborted === true || error.message === CANCELLED;
+
+  if (isStopped || error instanceof RunLimitError) {
+    return undefined;
+  }
+
+  return nextNode(context.pipeline, node, ERROR_PORT);
+}
+
 async function walkSteps(
   context: RunContext,
   start: PipelineNode | undefined,
@@ -186,10 +201,21 @@ async function walkSteps(
     } catch (error) {
       const failure = explainFailure(error as Error);
       const reason = error instanceof TemplateError ? `노드 '${nodeId}': ${failure}` : failure;
+      const handler = catchableTarget(context, node, error as Error);
 
       control.onTrace?.({ ...pending, error: reason } as TraceEvent);
       pending = undefined;
       log.failStep(stepId, reason);
+
+      if (handler !== undefined) {
+        scope.variables.error = reason;
+        scope.variables.errorNode = nodeId;
+        frame.node = handler;
+        frame.path = currentPath;
+
+        continue;
+      }
+
       log.finishRun(runId, 'failed');
 
       return { status: 'failed', error: reason };

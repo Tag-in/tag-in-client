@@ -2,6 +2,7 @@ import {
   connectionProblem,
   NODE_TYPES,
   outputsOf,
+  portsOf,
   reachedFrom,
   type Pipeline,
   type PipelineNode,
@@ -218,7 +219,7 @@ export function setOption(pipeline: Pipeline, id: string, key: string, value: un
     delete options[key];
   }
 
-  const ports = outputsOf({ ...node, options });
+  const ports = portsOf({ ...node, options });
   const edges = pipeline.edges.filter(
     ({ from, fromPort }) => from !== id || ports.includes(fromPort),
   );

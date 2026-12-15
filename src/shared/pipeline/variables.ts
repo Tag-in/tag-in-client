@@ -1,6 +1,7 @@
 import { VARIABLE_TYPES } from '../template/index.ts';
 import { checkValue, type StaticType, type Value } from '../expression/index.ts';
-import type { VariableDeclaration, VariableKind } from './types.ts';
+import { ERROR_PORT } from './node-types/index.ts';
+import type { Pipeline, VariableDeclaration, VariableKind } from './types.ts';
 
 const KINDS: readonly VariableKind[] = ['number', 'text', 'bool', 'list', 'map'];
 
@@ -160,6 +161,18 @@ export function variableTypesOf(
 
   for (const [name, declaration] of Object.entries(variables ?? {})) {
     types[name] = STATIC_TYPES[declaration.type];
+  }
+
+  return types;
+}
+
+export function scopeTypesOf(pipeline: Pipeline): Record<string, StaticType> {
+  const types = variableTypesOf(pipeline.variables);
+  const hasErrorEdge = pipeline.edges.some((edge) => edge.fromPort === ERROR_PORT);
+
+  if (hasErrorEdge) {
+    types.error = 'text';
+    types.errorNode = 'text';
   }
 
   return types;

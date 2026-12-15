@@ -11,6 +11,8 @@ export {
 } from './checks.ts';
 export { ELSE_PORT } from './branches.ts';
 export {
+  ERROR_PORT,
+  portsOf,
   folderOptions,
   folderTrigger,
   isShown,

@@ -8,7 +8,20 @@ export function outputsOf({ type, options }: PipelineNode): readonly string[] {
   return outputsFrom?.(options) ?? outputs;
 }
 
+export const ERROR_PORT = 'error';
+
+export function portsOf(node: PipelineNode): readonly string[] {
+  const outputs = outputsOf(node);
+
+  if (NODE_TYPES[node.type].trigger) {
+    return outputs;
+  }
+
+  return [...outputs, ERROR_PORT];
+}
+
 const PORT_LABELS: Record<string, string> = {
+  [ERROR_PORT]: '실패',
   out: '다음',
   true: '참',
   false: '거짓',

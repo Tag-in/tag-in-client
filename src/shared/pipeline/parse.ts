@@ -6,7 +6,7 @@ import { isText } from './node-types/index.ts';
 import { settingsProblem } from './settings.ts';
 import type { Pipeline } from './types.ts';
 import { ensure, fields } from './validation.ts';
-import { variableTypesOf, variablesProblem } from './variables.ts';
+import { scopeTypesOf, variableTypesOf, variablesProblem } from './variables.ts';
 
 export function parsePipeline(value: unknown): Pipeline {
   const version = (value as { schemaVersion?: unknown } | null)?.schemaVersion;
@@ -42,12 +42,13 @@ export function parsePipeline(value: unknown): Pipeline {
   checkGraph(nodes, edges);
 
   const variableTypes = variableTypesOf(pipeline.variables as Pipeline['variables']);
+  const scopeTypes = scopeTypesOf(pipeline as unknown as Pipeline);
   const extracted = declaredNames([...nodes.values()]);
   const clash = [...extracted].find((name) => Object.hasOwn(variableTypes, name));
 
   ensure(clash === undefined, `변수 '${clash}'가 값 추출 노드가 만든 이름과 겹칩니다`);
 
-  const undeclared = undeclaredName([...nodes.values()], variableTypes);
+  const undeclared = undeclaredName([...nodes.values()], scopeTypes);
 
   ensure(undeclared === undefined, `${undeclared}`);
 
