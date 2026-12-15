@@ -1,5 +1,6 @@
 import type { DashboardCard, SavedCard } from '../dashboard/index.ts';
 import type { Pipeline } from '../pipeline/index.ts';
+import type { RuntimeSettings } from '../runtime/index.ts';
 
 export interface PreviewStep {
   operation: string;
@@ -45,10 +46,14 @@ export interface Preferences {
   startView: StartView;
   rememberWindowSize: boolean;
   dashboard: DashboardCard[];
+  execution: RuntimeSettings;
 }
 
 export type PreferencesChange = Partial<
-  Omit<Preferences, 'dashboard'> & { dashboard: SavedCard[] }
+  Omit<Preferences, 'dashboard' | 'execution'> & {
+    dashboard: SavedCard[];
+    execution: Partial<RuntimeSettings>;
+  }
 >;
 
 export interface LoginItem {

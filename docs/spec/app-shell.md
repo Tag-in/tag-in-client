@@ -62,7 +62,7 @@ Electron 프로세스 구성, 보안 설정, 화면, 트레이, 저장소, 패�
 - 자동 시작은 `app.setLoginItemSettings`를 쓴다. 값은 OS에만 두고 따로 저장하지 않는다. 패키징하지 않은 앱은 Electron 실행 파일이 등록되므로 설정 화면에서 끈 채로 막는다. 중복 실행은 `requestSingleInstanceLock`으로 막는다.
 
 **설정 화면**
-- "일반"("화면" 카드의 테마와 시작 화면, "시작과 창" 카드의 로그인할 때 시작과 창 크기 기억), "폴더와 프로그램"(허용 폴더, 등록 프로그램), "데이터와 정보"(설정 파일·프로그램 목록 직접 편집, 데이터 폴더 열기, 버전 복사)의 세 탭이다. 폴더에 문제가 있거나 `programs.json`을 읽지 못하면 "폴더와 프로그램" 탭에, `settings.json`을 읽지 못하면 "데이터와 정보" 탭에 경고 표시를 붙인다.
+- "일반"("화면" 카드의 테마와 시작 화면, "시작과 창" 카드의 로그인할 때 시작과 창 크기 기억, "실행" 카드의 실행 설정), "폴더와 프로그램"(허용 폴더, 등록 프로그램), "데이터와 정보"(설정 파일·프로그램 목록 직접 편집, 데이터 폴더 열기, 버전 복사)의 세 탭이다. 폴더에 문제가 있거나 `programs.json`을 읽지 못하면 "폴더와 프로그램" 탭에, `settings.json`을 읽지 못하면 "데이터와 정보" 탭에 경고 표시를 붙인다.
 - 테마는 시스템, 밝게, 어둡게 중 고르고(`THEME_MODES`), 상단 바의 테마 버튼으로도 순서대로 바꾼다. 시작 화면은 `START_VIEWS`(대시보드, 파이프라인, 실행 기록, 설정) 중 하나다.
 - 허용 폴더는 사용 가능, 읽기 권한 없음, 찾을 수 없음 중 하나를 보여 주고, 뒤의 두 경우에는 다음에 할 일을 함께 적는다.
 - 폴더와 프로그램에는 사용하는 파이프라인 수를 보여 준다. 폴더는 파이프라인의 감시 폴더나 대상 폴더가 그 안에 있으면 사용하는 것으로 센다.
@@ -75,9 +75,29 @@ Electron 프로세스 구성, 보안 설정, 화면, 트레이, 저장소, 패�
 - 실행 기록은 위에 대기열(있을 때만), 아래에 날짜별로 묶은 표를 보여 준다. 파일 이름 검색, 상태 탭(전체, 실행 중, 성공, 실패, 되돌림), 파이프라인·기간 필터를 쓰고, 100건씩 더 불러온다. 줄을 누르면 단계별 결과를 보는 상세 창이 열린다.
 - 되돌릴 수 있는 줄(실행 중이 아니고 되돌림도 아니며 바뀐 것이 있는 줄)은 선택해 한꺼번에 되돌리고, 선택한 실패 실행은 한꺼번에 재시도한다. 일부만 되돌린 실행은 재시도할 수 없다. 취소한 실행은 "실패"에 원인 "사용자가 취소했습니다"로 남는다.
 
+**실행 설정**
+- 설정 "일반" 탭의 "실행" 카드에서 바꾸고, 바꾸는 즉시 `preferences.json`의 `execution`에 저장한다. 값은 모두 생략할 수 있고, 없으면 기본값을 쓴다. "기본값으로" 버튼이 모두 되돌린다.
+- 바뀐 값은 엔진이 다음에 읽을 때부터 쓴다. 이미 기다리는 파일의 완료 판단 시간은 바뀌지 않는다.
+
+| 항목 | 키 | 기본 | 범위 |
+| --- | --- | --- | --- |
+| 파일 완료 판단 시간 | `stableMs` | 2000ms | 500~60,000 |
+| 10분당 실행 수 | `runLimit` | 1000 | 1~10,000 |
+| 파일 잠금 재시도 | `lockRetries` | 5 | 0~8 |
+| ZIP 항목 수 한도 | `zipEntryLimit` | 10,000 | 1~50,000 |
+| ZIP 풀린 크기 한도 | `zipSizeLimitGb` | 4GB | 1~16 |
+| 미리보기 파일 수 | `previewLimit` | 100 | 1~500 |
+| 임시 파일 확장자 추가 | `extraTemporaryExtensions` | 없음 | 50개까지, `.`으로 시작 |
+| 무시할 파일 이름 추가 | `extraIgnoredNames` | 없음 | 50개까지, 이름 전체 |
+
+- 임시 확장자와 시스템 파일 이름의 내장 목록은 바꿀 수 없고, 추가한 항목이 더해진다. 대소문자는 구분하지 않으며 소문자로 저장한다.
+- 엔진은 `engine/runtime`의 현재 값을 읽는다. 메인의 라이브러리가 `preferences.json`을 읽거나 저장할 때 갱신하고, 터미널 실행은 `--preferences <preferences.json>`으로 같은 파일을 읽는다. 지정하지 않으면 기본값이다.
+- 저장하는 값은 IPC에서 범위와 형식을 검사한다. 한도를 올릴 수 있는 폭은 안전을 위해 제한한다.
+
 **저장소**
 - `userData` 아래에 `pipelines/*.json`, `settings.json`, `programs.json`, `preferences.json`, `logs.db`를 둔다.
-- 화면 설정은 `preferences.json`에 `{ schemaVersion: 1, theme, window: { rememberSize, startView, size }, dashboard: [{ id, size, hidden }] }`로 저장한다. 값은 모두 생략할 수 있다. 읽지 못하면 기본값으로 켜고 덮어쓰지 않는다.
+- 화면 설정은 `preferences.json`에 `{ schemaVersion: 1, theme, window: { rememberSize, startView, size }, dashboard: [{ id, size, hidden }], execution: { stableMs, extraTemporaryExtensions, extraIgnoredNames, runLimit, lockRetries, zipEntryLimit, zipSizeLimitGb, previewLimit } }`로 저장한다. 값은 모두 생략할 수 있다. 읽지 못하면 기본값으로 켜고 덮어쓰지 않는다.
+- `execution`은 아래 "실행 설정"의 값이다. `schemaVersion`은 올리지 않는다. 옛 파일은 그대로 읽히고, 이 필드를 모르는 옛 앱은 파일을 읽지 못해 기본값으로 연다.
 - 테마는 메인이 시작할 때와 바꿀 때 `nativeTheme.themeSource`에 적용하고, 화면은 `prefers-color-scheme`을 따라 `.dark`를 붙인다. `rememberSize`가 꺼져 있으면 `size`는 저장하지 않는다.
 - `settings.json`은 `{ schemaVersion: 1, allowedFolders, enabledPipelines }`다. 모르는 필드는 거부한다.
 - 두 파일 모두 옆의 `.tmp` 파일에 쓰고 `fsync`한 뒤 이름을 바꾼다. 읽지 못하는 파일은 덮어쓰지 않고 화면에 알린다.

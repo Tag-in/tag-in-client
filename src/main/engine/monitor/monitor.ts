@@ -6,10 +6,10 @@ import type { Pipeline } from '../pipeline/index.ts';
 import { ApprovalError } from '../program/index.ts';
 import { createQueue, logStore, resumeQueued, type Job } from '../queue/index.ts';
 import { describeFile } from '../run-log/index.ts';
+import { currentRuntime } from '../runtime/index.ts';
 import {
   CANCELLED,
   retryRun,
-  RUN_LIMIT,
   RunLimitError,
   runPipeline,
   type RunResult,
@@ -293,8 +293,10 @@ export function createMonitor(options: MonitorOptions): Monitor {
 
     run: (pipeline, paths) =>
       serial(async () => {
-        if (paths.length > RUN_LIMIT) {
-          throw new Error(`한 번에 ${RUN_LIMIT}개까지 실행할 수 있습니다: ${paths.length}개`);
+        const { runLimit } = currentRuntime();
+
+        if (paths.length > runLimit) {
+          throw new Error(`한 번에 ${runLimit}개까지 실행할 수 있습니다: ${paths.length}개`);
         }
 
         const folders = new Set(paths.map((path) => dirname(path)));

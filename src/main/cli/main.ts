@@ -1,3 +1,4 @@
+import { applyRuntimeFile } from '../engine/library/index.ts';
 import { parseCliArgs } from './args.ts';
 import { historyCli } from './history.ts';
 import { previewCli } from './preview.ts';
@@ -7,6 +8,10 @@ import { undoCli } from './undo.ts';
 
 try {
   const options = parseCliArgs(process.argv.slice(2));
+
+  if (options.command !== 'history' && options.preferencesPath !== undefined) {
+    await applyRuntimeFile(options.preferencesPath);
+  }
 
   if (options.command === 'preview') {
     await previewCli(options);

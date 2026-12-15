@@ -36,6 +36,7 @@ import { assertAllowed, realpathNative } from '../engine/path-check/index.ts';
 import { folderTrigger, PIPELINE_EXAMPLES } from '../../shared/pipeline/index.ts';
 import { parsePipeline } from '../engine/pipeline/index.ts';
 import { listSources, previewPipeline } from '../engine/preview/index.ts';
+import { currentRuntime, RUNTIME } from '../engine/runtime/index.ts';
 import { writeAtomic } from '../engine/safe-fs/index.ts';
 import { inspectProgram, isInterpreter } from '../engine/program/index.ts';
 import {
@@ -63,8 +64,6 @@ const ID = z.string().min(1);
 
 const PIPELINE = z.record(z.string(), z.unknown());
 
-const PREVIEW_LIMIT = 100;
-
 const IMPORT_SIZE_LIMIT = 1_000_000;
 
 const JSON_TARGET = z.discriminatedUnion('kind', [
@@ -82,6 +81,7 @@ const PREFERENCES = z
     startView: z.enum(START_VIEWS),
     rememberWindowSize: z.boolean(),
     dashboard: DASHBOARD,
+    execution: RUNTIME.partial(),
   })
   .partial();
 
@@ -267,7 +267,7 @@ export async function registerLibrary(): Promise<Registered> {
     const pipeline = parsePipeline(value);
     const { allowedFolders } = await library.active();
     const sources = await listSources(pipeline, allowedFolders);
-    const shown = sources.slice(0, PREVIEW_LIMIT);
+    const shown = sources.slice(0, currentRuntime().previewLimit);
     const files = await previewPipeline(pipeline, shown, allowedFolders);
 
     return { total: sources.length, files };

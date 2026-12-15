@@ -9,6 +9,7 @@ import {
 import type { AuthorizedProgram, CommandOptions } from '../actions/index.ts';
 import { parsePipeline, type Pipeline } from '../pipeline/index.ts';
 import { ApprovalError, approvalHash, inspectProgram, type Program } from '../program/index.ts';
+import { applyRuntime } from '../runtime/index.ts';
 import { accessGuide, assertDirectory, writeAtomic } from '../safe-fs/index.ts';
 import { commandsOf, usesProgram } from './commands.ts';
 import { openJsonEditor } from './json-edit.ts';
@@ -50,6 +51,9 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
   const preferencesPath = join(dataDir, 'preferences.json');
 
   let state = await loadState(settingsPath, pipelineFolder, programsPath, preferencesPath);
+
+  applyRuntime(resolvePreferences(state.preferences).execution);
+
   const earlierFolders = new Map<string, string[]>();
   let version = 0;
   let tail: Promise<unknown> = Promise.resolve();
@@ -64,6 +68,10 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
 
   function dispatch(action: LibraryAction): void {
     state = reduce(state, action);
+
+    if (action.type === 'preferencesSaved') {
+      applyRuntime(resolvePreferences(state.preferences).execution);
+    }
   }
 
   async function nextSnapshot() {

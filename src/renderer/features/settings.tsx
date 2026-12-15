@@ -7,6 +7,7 @@ import { FolderSettings } from './settings-folders.tsx';
 import { InfoSettings } from './settings-info.tsx';
 import { StartSettings, ThemeSettings } from './settings-preferences.tsx';
 import { ProgramSettings } from './settings-programs.tsx';
+import { RuntimeSettings } from './settings-runtime.tsx';
 
 interface Props {
   snapshot: Snapshot;
@@ -69,6 +70,7 @@ export function Settings({ snapshot, run }: Props) {
         <Tabs.Content className={PANEL} value="general">
           <ThemeSettings preferences={snapshot.preferences} run={run} />
           <StartSettings preferences={snapshot.preferences} run={run} />
+          <RuntimeSettings preferences={snapshot.preferences} run={run} />
         </Tabs.Content>
 
         <Tabs.Content className={PANEL} value="access">

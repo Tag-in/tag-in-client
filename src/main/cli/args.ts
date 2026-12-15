@@ -4,11 +4,11 @@ import type { CliOptions } from './types.ts';
 
 const USAGE = [
   '사용법:',
-  '  node src/main/cli/main.ts <pipeline.json> --allow <폴더> [--allow <폴더>...] --db <로그 파일>',
-  '  node src/main/cli/main.ts preview <pipeline.json> --allow <폴더> [--allow <폴더>...] [파일...]',
+  '  node src/main/cli/main.ts <pipeline.json> --allow <폴더> [--allow <폴더>...] --db <로그 파일> [--preferences <preferences.json>]',
+  '  node src/main/cli/main.ts preview <pipeline.json> --allow <폴더> [--allow <폴더>...] [--preferences <preferences.json>] [파일...]',
   '  node src/main/cli/main.ts history --db <로그 파일>',
-  '  node src/main/cli/main.ts undo <실행 번호> --allow <폴더> [--allow <폴더>...] --db <로그 파일>',
-  '  node src/main/cli/main.ts retry <실행 번호> <pipeline.json> --allow <폴더> [--allow <폴더>...] --db <로그 파일>',
+  '  node src/main/cli/main.ts undo <실행 번호> --allow <폴더> [--allow <폴더>...] --db <로그 파일> [--preferences <preferences.json>]',
+  '  node src/main/cli/main.ts retry <실행 번호> <pipeline.json> --allow <폴더> [--allow <폴더>...] --db <로그 파일> [--preferences <preferences.json>]',
 ].join('\n');
 
 function parseRunId(text: string | undefined): number {
@@ -28,12 +28,14 @@ export function parseCliArgs(args: string[]): CliOptions {
     options: {
       allow: { type: 'string', multiple: true },
       db: { type: 'string' },
+      preferences: { type: 'string' },
     },
   });
-  const { allow, db } = values;
+  const { allow, db, preferences } = values;
+  const preferencesPath = preferences === undefined ? undefined : resolve(preferences);
 
   if (positionals[0] === 'history') {
-    if (positionals.length > 1 || allow || !db) {
+    if (positionals.length > 1 || allow || !db || preferences !== undefined) {
       throw new Error(USAGE);
     }
 
@@ -50,7 +52,7 @@ export function parseCliArgs(args: string[]): CliOptions {
 
     const allowedDirs = allow.map((folder) => resolve(folder));
 
-    return { command: 'undo', runId, allowedDirs, databasePath: resolve(db) };
+    return { command: 'undo', runId, allowedDirs, databasePath: resolve(db), preferencesPath };
   }
 
   if (positionals[0] === 'retry') {
@@ -67,6 +69,7 @@ export function parseCliArgs(args: string[]): CliOptions {
       pipelinePath: resolve(pipelinePath),
       allowedDirs: allow.map((folder) => resolve(folder)),
       databasePath: resolve(db),
+      preferencesPath,
     };
   }
 
@@ -80,6 +83,7 @@ export function parseCliArgs(args: string[]): CliOptions {
   const paths = {
     pipelinePath: resolve(pipelinePath),
     allowedDirs: allow.map((folder) => resolve(folder)),
+    preferencesPath,
   };
 
   if (isPreview) {

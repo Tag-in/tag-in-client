@@ -8,3 +8,4 @@ export type {
   PreparedJson,
 } from './types.ts';
 export { DASHBOARD } from './preferences.ts';
+export { applyRuntimeFile } from './runtime-file.ts';
