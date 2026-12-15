@@ -3,7 +3,7 @@ import {
   chooseBranch,
   chooseDuplicateBranch,
   isBranch,
-  readFacts,
+  readFactsFor,
   type Branch,
 } from '../condition/index.ts';
 import { keepsSource, watchScope } from '../../../shared/pipeline/index.ts';
@@ -46,7 +46,7 @@ async function previewCondition(
     return chooseDuplicateBranch(node, original, allowedDirs);
   }
 
-  const facts = await readFacts(current, watchFolder, original);
+  const facts = await readFactsFor(node, current, watchFolder, original);
   const createdAt = isCopy ? new Date() : facts.createdAt;
 
   return chooseBranch(node, { ...facts, createdAt });

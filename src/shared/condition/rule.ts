@@ -2,6 +2,7 @@ import { KINDS } from '../template/index.ts';
 import { isDay } from './day.ts';
 import { expressionProblem } from './expression.ts';
 import { regexPattern } from './pattern.ts';
+import { tokenize } from './tokens.ts';
 import type { Comparator, Field, Rule } from './types.ts';
 
 type ValueCheck = (value: unknown) => boolean;
@@ -110,4 +111,20 @@ export const FIELDS = Object.keys(COMPARATORS) as Field[];
 
 export function comparatorsOf(field: Field): Comparator[] {
   return Object.keys(COMPARATORS[field]) as Comparator[];
+}
+
+export function usesContent(rule: Rule): boolean {
+  if (rule.op === 'and' || rule.op === 'or') {
+    return rule.rules.some(usesContent);
+  }
+
+  if (rule.op === 'not') {
+    return usesContent(rule.rule);
+  }
+
+  if (rule.op === 'expression') {
+    return tokenize(rule.source).some(({ kind, text }) => kind === 'word' && text === 'content');
+  }
+
+  return false;
 }

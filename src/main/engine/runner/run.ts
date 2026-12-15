@@ -2,7 +2,7 @@ import {
   chooseBranch,
   chooseDuplicateBranch,
   isBranch,
-  readFacts,
+  readFactsFor,
   type Branch,
 } from '../condition/index.ts';
 import { keepsSource, watchScope } from '../../../shared/pipeline/index.ts';
@@ -80,7 +80,7 @@ async function testCondition(
     return chooseDuplicateBranch(node, path, allowedDirs);
   }
 
-  const facts = await readFacts(path, watchFolder);
+  const facts = await readFactsFor(node, path, watchFolder);
 
   return chooseBranch(node, facts);
 }

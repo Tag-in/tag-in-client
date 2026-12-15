@@ -13,6 +13,7 @@ const HELP: [string, string][] = [
   ['ext in ["jpg", "png"]', '목록 중 하나'],
   ['name contains "영수증"', 'startsWith, endsWith도 됩니다'],
   ['name matches /\\d{4}/', '정규식'],
+  ['content contains "합계"', '텍스트·PDF 안의 글. 앞쪽 1MB까지 읽습니다'],
 ];
 
 interface Props {

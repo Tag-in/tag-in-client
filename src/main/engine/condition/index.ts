@@ -1,6 +1,6 @@
 export { chooseBranch, isBranch } from './branch.ts';
 export { evaluate } from './evaluate.ts';
-export { readFacts } from './facts.ts';
+export { readFacts, readFactsFor } from './facts.ts';
 export { chooseDuplicateBranch } from './duplicate.ts';
 export { conditionOperation, conditionPort } from './operation.ts';
 export { isRule } from '../../../shared/condition/index.ts';
