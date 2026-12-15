@@ -1,19 +1,13 @@
 import { parse } from 'node:path';
-import { regexPattern, wildcardPattern } from '../../../shared/condition/index.ts';
+import {
+  localDay,
+  parseExpression,
+  regexPattern,
+  wildcardPattern,
+} from '../../../shared/condition/index.ts';
 import type { FileFacts, MatchRule, Rule } from './types.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-function twoDigits(number: number): string {
-  return String(number).padStart(2, '0');
-}
-
-function localDay(date: Date): string {
-  const month = twoDigits(date.getMonth() + 1);
-  const day = twoDigits(date.getDate());
-
-  return `${date.getFullYear()}-${month}-${day}`;
-}
 
 function matchDate({ cmp, value }: MatchRule, date: Date, now: Date): boolean {
   if (cmp === 'withinDays') {
@@ -80,6 +74,12 @@ export function evaluate(rule: Rule, facts: FileFacts, now = new Date()): boolea
 
   if (rule.op === 'not') {
     return !evaluate(rule.rule, facts, now);
+  }
+
+  if (rule.op === 'expression') {
+    const check = parseExpression(rule.source);
+
+    return check(facts, now);
   }
 
   return match(rule, facts, now);

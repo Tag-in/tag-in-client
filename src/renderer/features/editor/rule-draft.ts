@@ -45,12 +45,21 @@ export function changeOp(rule: Rule, op: Rule['op']): Rule {
   }
 
   if (op === 'not') {
-    const inner = rule.op === 'match' ? rule : changeOp(rule, 'and');
+    const isSingle = rule.op === 'match' || rule.op === 'expression';
+    const inner = isSingle ? rule : changeOp(rule, 'and');
 
     return { op, rule: inner };
   }
 
+  if (op === 'expression') {
+    return { op, source: 'kind == "문서"' };
+  }
+
   const [first] = childrenOf(rule);
+
+  if (first.op === 'expression') {
+    return matchRule('name');
+  }
 
   return first.op === 'match' ? first : changeOp(first, 'match');
 }

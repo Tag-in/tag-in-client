@@ -1,4 +1,6 @@
 import { KINDS } from '../template/index.ts';
+import { isDay } from './day.ts';
+import { expressionProblem } from './expression.ts';
 import { regexPattern } from './pattern.ts';
 import type { Comparator, Field, Rule } from './types.ts';
 
@@ -38,20 +40,10 @@ const isDayCount: ValueCheck = (value) => {
   return Number.isInteger(value) && (value as number) > 0;
 };
 
-const isDate: ValueCheck = (value) => {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return false;
-  }
-
-  const date = new Date(`${value}T00:00:00Z`);
-
-  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
-};
-
 const DATE_COMPARATORS: Partial<Record<Comparator, ValueCheck>> = {
   withinDays: isDayCount,
-  before: isDate,
-  after: isDate,
+  before: isDay,
+  after: isDay,
 };
 
 const COMPARATORS: Record<Field, Partial<Record<Comparator, ValueCheck>>> = {
@@ -102,6 +94,13 @@ export function isRule(value: unknown): value is Rule {
 
   if (rule.op === 'not') {
     return hasOnly(rule, ['op', 'rule']) && isRule(rule.rule);
+  }
+
+  if (rule.op === 'expression') {
+    const { source } = rule;
+    const isValid = isFilledText(source) && expressionProblem(source as string) === undefined;
+
+    return hasOnly(rule, ['op', 'source']) && isValid;
   }
 
   return rule.op === 'match' && hasOnly(rule, ['op', 'field', 'cmp', 'value']) && isMatch(rule);

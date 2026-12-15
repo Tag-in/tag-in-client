@@ -14,7 +14,7 @@
 
 ## 개발 방법
 
-CD-1부터 CD-3까지 구현했다. CD-4(내용 검색)와 CD-5(중복 판별)는 아직 없다.
+CD-1부터 CD-3까지와 조건식 입력을 구현했다. CD-4(내용 검색)와 CD-5(중복 판별)는 아직 없다.
 
 **노드 구조 (CD-2)**
 - AND·OR·NOT을 별도 노드로 만들지 않고, 조건 노드 하나 안에 규칙 묶음으로 넣는다. 캔버스가 단순해지고 실행 엔진도 분기만 알면 된다.
@@ -25,6 +25,7 @@ type Rule =
   | { op: "and"; rules: Rule[] }
   | { op: "or"; rules: Rule[] }
   | { op: "not"; rule: Rule }
+  | { op: "expression"; source: string }
   | { op: "match"; field: Field; cmp: Comparator; value: string | number };
 ```
 
@@ -39,6 +40,29 @@ type Rule =
 | `size` | `atLeast`, `atMost` | 바이트(0 이상). 기준값과 같아도 참이다 |
 | `createdAt`, `modifiedAt` | `withinDays` | 1 이상의 정수 일수. 지금부터 일수×24시간 안이면 참이다 |
 | `createdAt`, `modifiedAt` | `before`, `after` | `YYYY-MM-DD`. 그날은 포함하지 않는다 (로컬 시각) |
+
+**조건식**
+
+규칙 종류 `expression`은 글로 쓴 식 하나다. 다른 규칙과 섞어 쓸 수 있다. 파서는 `shared/condition`에 직접 만들었고, `eval`과 외부 라이브러리를 쓰지 않는다. 가져온 파이프라인 파일이 코드를 실행하지 못하게 하기 위해서다.
+
+```
+kind == "문서" && (name matches /영수증|invoice/ || size > 10MB)
+ext in ["jpg", "png"] && age(modified) < 7 && !name.startsWith("임시")
+```
+
+| 항목 | 내용 |
+| --- | --- |
+| 값 | `name`(전체 이름), `stem`(확장자를 뺀 이름), `ext`, `kind`, `size`(바이트), `created`, `modified` |
+| 연산 | `&&`, `\|\|`, `!`, `()`, `==`, `!=`, `>`, `>=`, `<`, `<=`, `in [ ]` |
+| 글자 | `contains`, `startsWith`, `endsWith`, `matches /정규식/`. `name contains "a"`와 `name.contains("a")`는 같다 |
+| 함수 | `age(created)`, `age(modified)`: 지난 일수(소수 포함) |
+| 단위 | `KB`, `MB`, `GB` (1024 기준) |
+
+- 글자는 따옴표(`"` 또는 `'`)로 감싼다. 비교 전에 NFC로 맞추고 대소문자를 구분하지 않는다. `ext`와 비교하는 글자의 앞 점은 무시한다.
+- 날짜는 `"2026-01-31"`과 비교하거나 날짜끼리 비교한다. 로컬 시각의 날짜만 본다.
+- `name matches`는 전체 이름만 본다. 상자 방식의 이름 규칙처럼 확장자를 뺀 이름을 따로 보지 않으므로, 그럴 때는 `stem`을 쓴다.
+- 종류가 다른 값의 비교, 모르는 이름, 문법 오류는 읽고 저장할 때 거부한다. 오류에는 몇 번째 글자인지 붙인다.
+- 식은 1,000자, 괄호와 `!`는 20단계까지다.
 
 **분기와 기록**
 - 조건 검사는 `steps`에 `condition-true`, `condition-false` 단계로 남긴다. 결과 경로는 비워 두어 되돌리기가 건너뛴다. 표 형식은 바꾸지 않았다.

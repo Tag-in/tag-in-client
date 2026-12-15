@@ -5,6 +5,7 @@ import { KINDS } from '../../../shared/template/index.ts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
+import { ExpressionField } from './expression-field.tsx';
 import { changeOp, matchRule } from './rule-draft.ts';
 import { FIELD_LABELS } from './rule-summary.ts';
 
@@ -15,6 +16,7 @@ const OP_LABELS: Record<Rule['op'], string> = {
   and: '모두 맞음',
   or: '하나라도 맞음',
   not: '맞지 않음',
+  expression: '조건식',
 };
 
 const COMPARATOR_LABELS: Record<Comparator, string> = {
@@ -129,6 +131,13 @@ export function RuleEditor({ rule, onChange, onRemove }: Props) {
       </div>
 
       {rule.op === 'match' && <MatchEditor rule={rule} onChange={onChange} />}
+
+      {rule.op === 'expression' && (
+        <ExpressionField
+          source={rule.source}
+          onChange={(source) => onChange({ ...rule, source })}
+        />
+      )}
 
       {rule.op === 'not' && (
         <RuleEditor rule={rule.rule} onChange={(inner) => onChange({ ...rule, rule: inner })} />
