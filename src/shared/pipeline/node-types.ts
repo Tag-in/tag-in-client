@@ -1,5 +1,6 @@
 import { parseArguments, usesVariable } from '../command/index.ts';
 import { isRule } from '../condition/index.ts';
+import { extractProblem } from '../extract/index.ts';
 import { isTemplate } from '../template/index.ts';
 import type {
   Check,
@@ -232,6 +233,19 @@ export const NODE_TYPES: Record<string, NodeType> = {
       subfolders: { label: '하위 폴더도 비교', input: 'toggle', optional: true },
     },
   },
+  extract: {
+    label: '값 추출',
+    outputs: ['found', 'missing'],
+    options: {
+      source: {
+        label: '찾을 곳',
+        input: 'choice',
+        choices: { name: '파일 이름', content: '파일 내용' },
+      },
+      pattern: { label: '정규식', input: 'text' },
+    },
+    problem: extractProblem,
+  },
   rename: {
     label: '이름 변경',
     outputs: ['out'],
@@ -344,6 +358,8 @@ const PORT_LABELS: Record<string, string> = {
   [ELSE_PORT]: '그 외',
   duplicate: '중복',
   new: '새 파일',
+  found: '찾음',
+  missing: '못 찾음',
 };
 
 export function portLabel({ options }: PipelineNode, port: string): string {

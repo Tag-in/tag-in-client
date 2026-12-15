@@ -101,6 +101,12 @@ export function openRunLog(databasePath: string): RunLog {
   const insertDate = db.prepare(
     'INSERT OR REPLACE INTO previous_dates (step_id, modified_at) VALUES (?, ?)',
   );
+  const insertValue = db.prepare(
+    'INSERT OR REPLACE INTO extracted_values (step_id, name, value) VALUES (?, ?, ?)',
+  );
+  const findValues = db.prepare(
+    "SELECT name, value FROM extracted_values JOIN steps ON steps.id = extracted_values.step_id WHERE steps.run_id = ? AND steps.status = 'succeeded' ORDER BY steps.id",
+  );
   const findDate = db.prepare('SELECT modified_at FROM previous_dates WHERE step_id = ?');
   const endRun = db.prepare('UPDATE runs SET status = ?, finished_at = ? WHERE id = ?');
 
@@ -244,6 +250,22 @@ export function openRunLog(databasePath: string): RunLog {
 
     savePreviousDate(stepId: number, modifiedAt: number): void {
       insertDate.run(stepId, modifiedAt);
+    },
+
+    saveExtracted(stepId: number, values: Readonly<Record<string, string>>): void {
+      for (const [name, value] of Object.entries(values)) {
+        insertValue.run(stepId, name, value);
+      }
+    },
+
+    extractedOf(runId: number): Record<string, string> {
+      const values: Record<string, string> = {};
+
+      for (const row of findValues.all(runId)) {
+        values[String(row.name)] = String(row.value);
+      }
+
+      return values;
     },
 
     previousDate(stepId: number): number | undefined {

@@ -111,5 +111,18 @@ export async function retryRun(
   log.resumeRun(runId);
   control.onStart?.(runId);
 
-  return runSteps(snapshot, next, runId, path, allowedDirs, log, trash, commands, control);
+  const extracted = log.extractedOf(runId);
+
+  return runSteps(
+    snapshot,
+    next,
+    runId,
+    path,
+    allowedDirs,
+    log,
+    trash,
+    commands,
+    control,
+    extracted,
+  );
 }

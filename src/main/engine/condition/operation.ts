@@ -1,4 +1,4 @@
-const OPERATION = /^condition-(true|false|else|duplicate|new|case-[0-9]+)(?::|$)/;
+const OPERATION = /^condition-(true|false|else|duplicate|new|found|missing|case-[0-9]+)(?::|$)/;
 
 export function conditionOperation(port: string, name?: string): string {
   return name === undefined ? `condition-${port}` : `condition-${port}:${name}`;

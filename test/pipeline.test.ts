@@ -47,7 +47,7 @@ const invalid: [string, (draft: Draft) => unknown, RegExp][] = [
   [
     '모르는 변수',
     (draft) => Object.assign(draft.nodes[1].options, { template: '${nmae}' }),
-    /options\.template/,
+    /모르는 변수/,
   ],
   [
     '닫지 않은 변수',
@@ -57,7 +57,7 @@ const invalid: [string, (draft: Draft) => unknown, RegExp][] = [
   [
     '하위 폴더의 모르는 변수',
     (draft) => Object.assign(draft.nodes[2].options, { subfolder: '${yaer}' }),
-    /options\.subfolder/,
+    /모르는 변수/,
   ],
   [
     '하위 폴더의 counter',

@@ -567,3 +567,82 @@ test('사진 정보는 조건식과 폴더 이름과 수정일 바꾸기에서 �
   assert.ok(existsSync(recent));
   assert.ok(existsSync(plain));
 });
+
+test('값 추출은 이름이나 내용에서 값을 뽑아 뒤 단계의 변수로 쓰고, 못 찾으면 다른 갈래로 보낸다', async () => {
+  const { root, input, output, log } = setup();
+  const pipeline = parsePipeline({
+    schemaVersion: 1,
+    id: 'p',
+    name: 'test',
+    nodes: [
+      node('watch', 'watch', { folder: input }),
+      node('e', 'extract', { source: 'name', pattern: '^(?<회사>[^_]+)_청구서_(?<금액>[0-9]+)$' }),
+      node('m', 'move', { folder: output, subfolder: '${회사}/${금액}' }),
+      node('r', 'rename', { template: '${회사}-${name}' }),
+    ],
+    edges: [
+      { from: 'watch', fromPort: 'out', to: 'e' },
+      { from: 'e', fromPort: 'found', to: 'r' },
+      { from: 'r', fromPort: 'out', to: 'm' },
+    ],
+  });
+  const matched = join(input, '삼성_청구서_5000.pdf');
+  const other = join(input, '메모.txt');
+
+  writeFileSync(matched, 'x');
+  writeFileSync(other, 'y');
+
+  const [preview] = await previewPipeline(pipeline, [matched], [root]);
+
+  assert.equal(preview.error, undefined);
+  assert.equal(preview.steps.at(-1)?.to, join(output, '삼성', '5000', '삼성-삼성_청구서_5000.pdf'));
+
+  await runPipeline(pipeline, matched, [root], log);
+  await runPipeline(pipeline, other, [root], log);
+
+  assert.ok(existsSync(join(output, '삼성', '5000', '삼성-삼성_청구서_5000.pdf')));
+  assert.ok(existsSync(other));
+
+  const [failed] = log.listRuns(2);
+  const values = log.extractedOf(failed.id);
+
+  assert.deepEqual(values, {});
+
+  log.close();
+});
+
+test('값 추출은 파일 내용에서도 뽑고, 경로 문자는 바꾸고, 정규식은 저장할 때 검사한다', async () => {
+  const { root, input, output, log } = setup();
+  const pipeline = parsePipeline({
+    schemaVersion: 1,
+    id: 'p',
+    name: 'test',
+    nodes: [
+      node('watch', 'watch', { folder: input }),
+      node('e', 'extract', { source: 'content', pattern: '거래처: (?<거래처>.+)' }),
+      node('m', 'move', { folder: output, subfolder: '${거래처}' }),
+    ],
+    edges: [
+      { from: 'watch', fromPort: 'out', to: 'e' },
+      { from: 'e', fromPort: 'found', to: 'm' },
+    ],
+  });
+  const source = join(input, 'a.txt');
+
+  writeFileSync(source, '거래처: ../위험/이름\n끝');
+  await runPipeline(pipeline, source, [root], log);
+
+  assert.ok(existsSync(join(output, '.._위험_이름', 'a.txt')));
+
+  log.close();
+
+  const base = { schemaVersion: 1, id: 'p', name: 't', edges: [] };
+  const extract = (pattern: string) => node('e', 'extract', { source: 'name', pattern });
+  const parse = (pattern: string) => {
+    return () => parsePipeline({ ...base, nodes: [node('w', 'manual'), extract(pattern)] });
+  };
+
+  assert.throws(parse('(?<a'), /정규식/);
+  assert.throws(parse('abc'), /묶음/);
+  assert.throws(parse('(?<name>a)'), /이미 쓰는/);
+});

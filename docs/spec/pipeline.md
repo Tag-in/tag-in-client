@@ -54,7 +54,7 @@ interface Pipeline {
 | `trash` | 없음 | 마지막 노드. 출력 포트가 없다 |
 | `command` | `program`, `arguments`, `folder`·`name`·`extension`·`timeout`(모두 선택) | 등록한 프로그램을 실행한다. `timeout`은 분 단위(1~1440, 기본 30). [명령 노드](command-node.md) |
 
-- 출력 포트 이름은 조건 노드가 `true`, `false`, 여러 갈래 노드가 갈래 ID와 `else`, 중복 확인 노드가 `duplicate`, `new`이고 나머지는 `out`이다. `position`은 편집기가 쓰는 값이며 모든 노드에 `x`, `y` 숫자로 반드시 적는다.
+- 출력 포트 이름은 조건 노드가 `true`, `false`, 여러 갈래 노드가 갈래 ID와 `else`, 중복 확인 노드가 `duplicate`, `new`, 값 추출 노드가 `found`, `missing`이고 나머지는 `out`이다. `position`은 편집기가 쓰는 값이며 모든 노드에 `x`, `y` 숫자로 반드시 적는다.
 
 파일 이름 앞에 수정일을 붙여 종류별 폴더로 옮기는 예시다. 폴더는 미리 만들어 두고, 실행할 때 두 폴더를 `--allow`로 지정한다. Windows에서는 `"C:\\Users\\me\\inbox"`처럼 `\`를 두 번 적는다.
 

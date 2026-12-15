@@ -79,6 +79,13 @@ const CREATE_ADDED_TABLES = `
     step_id INTEGER PRIMARY KEY REFERENCES steps (id),
     modified_at REAL NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS extracted_values (
+    step_id INTEGER NOT NULL REFERENCES steps (id),
+    name TEXT NOT NULL,
+    value TEXT NOT NULL,
+    PRIMARY KEY (step_id, name)
+  );
 `;
 
 const MIGRATIONS = [

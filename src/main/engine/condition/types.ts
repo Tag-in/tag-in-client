@@ -10,4 +10,5 @@ export type {
 export interface Branch {
   port: string;
   operation: string;
+  values?: Record<string, string>;
 }
