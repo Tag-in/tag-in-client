@@ -12,7 +12,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { watchScope } from '../src/shared/pipeline/index.ts';
-import { createBatcher, summarizeNotices } from '../src/main/engine/notification/index.ts';
+import {
+  createBatcher,
+  createNotificationHealth,
+  summarizeNotices,
+} from '../src/main/engine/notification/index.ts';
 import { createMonitor } from '../src/main/engine/monitor/index.ts';
 import { parsePipeline } from '../src/main/engine/pipeline/index.ts';
 import { listSources } from '../src/main/engine/preview/index.ts';
@@ -315,6 +319,19 @@ test('짧은 시간의 알림은 하나로 묶는다', async () => {
 
   assert.deepEqual(shown, ['a,b']);
   assert.deepEqual(summarizeNotices(notices), { title: 't', message: 'm1\nm2\nm3\n외 2개' });
+});
+
+test('알림 실패는 바뀔 때만 한 번 알리고 표시되면 지운다', () => {
+  const changes: (string | undefined)[] = [];
+  const health = createNotificationHealth((problem) => changes.push(problem));
+
+  health.shown();
+  health.failed('거부됨');
+  health.failed('거부됨');
+  health.shown();
+  health.shown();
+
+  assert.deepEqual(changes, ['거부됨', undefined]);
 });
 
 test('열기 노드는 지금 파일 경로를 넘긴다', async () => {

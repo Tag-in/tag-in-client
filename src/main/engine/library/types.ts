@@ -56,6 +56,7 @@ export interface LibraryOptions {
   activityOf?: (pipelineId: string) => Activity | undefined;
   queueOf?: () => QueuedJob[];
   isPaused?: () => boolean;
+  notificationProblem?: () => string | undefined;
   monitorError?: string;
 }
 

@@ -17,6 +17,7 @@ export interface Monitoring {
   sync(): Promise<void>;
   disable(pipelineId: string): Promise<void>;
   isPaused(): boolean;
+  notificationProblem(): string | undefined;
   setPaused(paused: boolean): Promise<void>;
   onPauseChange(listener: () => void): void;
   queued(): QueuedJob[];
@@ -56,6 +57,7 @@ function unavailable(error: string): Monitoring {
     sync: async () => undefined,
     disable: async () => undefined,
     isPaused: () => false,
+    notificationProblem: () => undefined,
     setPaused: async () => undefined,
     onPauseChange: () => undefined,
     queued: () => [],
@@ -77,6 +79,7 @@ export async function openMonitoring(dataDir: string): Promise<Monitoring> {
   let library: Library | undefined;
   let refreshing = false;
   let paused = false;
+  let notificationProblem: string | undefined;
   const pauseListeners = new Set<() => void>();
 
   function scheduleRefresh(): void {
@@ -112,7 +115,10 @@ export async function openMonitoring(dataDir: string): Promise<Monitoring> {
     dataDir,
     trash: (path) => shell.trashItem(path),
     onChange: scheduleRefresh,
-    effects: createEffects(),
+    effects: createEffects((problem) => {
+      notificationProblem = problem;
+      scheduleRefresh();
+    }),
     onBlocked: (pipelineId) => {
       turnOff(pipelineId).catch((error: unknown) => console.error(error));
     },
@@ -148,6 +154,8 @@ export async function openMonitoring(dataDir: string): Promise<Monitoring> {
     disable: (pipelineId) => monitor.disable(pipelineId),
 
     isPaused: () => paused,
+
+    notificationProblem: () => notificationProblem,
 
     async setPaused(next: boolean): Promise<void> {
       paused = next;

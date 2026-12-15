@@ -17,7 +17,7 @@ interface Item {
   detail: string;
   Icon: LucideIcon;
   color: string;
-  open: () => void;
+  open?: () => void;
 }
 
 function itemsOf({ snapshot, failed, nameOf, onOpen }: Props): Item[] {
@@ -83,7 +83,20 @@ function itemsOf({ snapshot, failed, nameOf, onOpen }: Props): Item[] {
     open: () => onOpen('history', run.pipelineId),
   }));
 
-  return [...setup, ...commands, ...problems, ...broken, ...failures];
+  const notification =
+    snapshot.notificationProblem === undefined
+      ? []
+      : [
+          {
+            key: 'notification',
+            title: '알림을 표시하지 못했습니다',
+            detail: `${snapshot.notificationProblem} 시스템 설정의 알림에서 Tag-in을 허용해 주세요. 개발 빌드는 알림을 보낼 수 없습니다.`,
+            Icon: TriangleAlert,
+            color: 'text-warning',
+          },
+        ];
+
+  return [...notification, ...setup, ...commands, ...problems, ...broken, ...failures];
 }
 
 export function Attention(props: Props) {
@@ -112,9 +125,11 @@ export function Attention(props: Props) {
                   {detail}
                 </p>
               </div>
-              <Button aria-label={`${title} 보기`} onClick={open} size="sm" variant="outline">
-                보기
-              </Button>
+              {open !== undefined && (
+                <Button aria-label={`${title} 보기`} onClick={open} size="sm" variant="outline">
+                  보기
+                </Button>
+              )}
             </li>
           ))}
         </ul>
