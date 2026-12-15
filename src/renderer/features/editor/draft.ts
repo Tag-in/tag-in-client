@@ -20,6 +20,7 @@ const DEFAULT_OPTIONS: Record<string, Record<string, unknown>> = {
   appendRecord: { name: '처리 목록', columns: ['name', 'size', 'processed'] },
   notify: { message: '${name} 처리를 마쳤습니다' },
   convertEncoding: { encoding: 'auto' },
+  imageConvert: { format: 'jpeg' },
   switch: {
     cases: [
       {

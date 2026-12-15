@@ -12,6 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
+import sharp from 'sharp';
 import { watchScope } from '../src/shared/pipeline/index.ts';
 import {
   createBatcher,
@@ -286,6 +287,48 @@ test('인코딩 변환은 텍스트가 아닌 파일을 거절한다', async () 
   log.close();
 
   assert.equal(result.status, 'failed');
+});
+
+test('이미지 변환은 새 형식의 파일을 만들고 원본을 둔다', async () => {
+  const { root, input, output, log } = setup();
+  const action = node('i', 'imageConvert', { folder: output, format: 'webp', quality: 'low' });
+  const pipeline = pipelineOf(node('watch', 'watch', { folder: input }), action);
+  const source = join(input, 'a.png');
+  const background = { r: 255, g: 0, b: 0 };
+
+  await sharp({ create: { width: 40, height: 20, channels: 3, background } })
+    .png()
+    .toFile(source);
+
+  const result = await runPipeline(pipeline, source, [root], log);
+  const [{ id }] = log.listRuns(1);
+  const converted = await sharp(join(output, 'a.webp')).metadata();
+
+  assert.equal(result.status, 'succeeded');
+  assert.equal(converted.format, 'webp');
+  assert.equal(converted.width, 40);
+  assert.equal(existsSync(source), true);
+
+  await undoRun(id, [root], log, async (path) => rmSync(path));
+  log.close();
+
+  assert.equal(existsSync(join(output, 'a.webp')), false);
+});
+
+test('이미지 변환은 이미지가 아닌 파일을 거절한다', async () => {
+  const { root, input, output, log } = setup();
+  const action = node('i', 'imageConvert', { folder: output, format: 'jpeg' });
+  const pipeline = pipelineOf(node('watch', 'watch', { folder: input }), action);
+  const source = join(input, 'a.png');
+
+  writeFileSync(source, 'not an image');
+
+  const result = await runPipeline(pipeline, source, [root], log);
+
+  log.close();
+
+  assert.equal(result.status, 'failed');
+  assert.equal(existsSync(join(output, 'a.jpg')), false);
 });
 
 test('알림 노드는 문구를 만들어 넘기고 파일은 바꾸지 않는다', async () => {

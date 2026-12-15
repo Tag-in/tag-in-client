@@ -313,6 +313,24 @@ export const NODE_TYPES: Record<string, NodeType> = {
       },
     },
   },
+  imageConvert: {
+    label: '이미지 변환',
+    outputs: ['out'],
+    options: {
+      ...transfer,
+      format: {
+        label: '형식',
+        input: 'choice',
+        choices: { jpeg: 'JPG', png: 'PNG', webp: 'WebP' },
+      },
+      quality: {
+        label: '품질',
+        input: 'choice',
+        optional: true,
+        choices: { high: '높음', normal: '보통', low: '낮음 (용량 작게)' },
+      },
+    },
+  },
   unzip: { label: '해제', outputs: [], options: transfer },
   trash: { label: '휴지통', outputs: [], options: {} },
   notify: {

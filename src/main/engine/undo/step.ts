@@ -3,7 +3,14 @@ import { describeFile, isSameContent, type RunLog, type StepRecord } from '../ru
 import { moveFile, setModifiedTime, trashFile, trashFolder, type Trash } from '../safe-fs/index.ts';
 import type { UndoResult } from './types.ts';
 
-const KEEPS_SOURCE = new Set(['command', 'convertEncoding', 'copy', 'zip', 'unzip']);
+const KEEPS_SOURCE = new Set([
+  'command',
+  'convertEncoding',
+  'imageConvert',
+  'copy',
+  'zip',
+  'unzip',
+]);
 
 export interface UndoContext {
   pipelineId: string;

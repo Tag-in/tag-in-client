@@ -4,6 +4,7 @@ export interface ActionResult {
     | 'replaceName'
     | 'fixExtension'
     | 'convertEncoding'
+    | 'imageConvert'
     | 'move'
     | 'copy'
     | 'zip'
@@ -20,6 +21,11 @@ export interface TransferOptions {
 export interface ConvertOptions extends TransferOptions {
   encoding: string;
   newline?: 'lf' | 'crlf';
+}
+
+export interface ImageConvertOptions extends TransferOptions {
+  format: 'jpeg' | 'png' | 'webp';
+  quality?: 'high' | 'normal' | 'low';
 }
 
 export interface RecordOptions {
