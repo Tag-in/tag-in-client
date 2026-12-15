@@ -57,8 +57,13 @@ const RELAY_URL = process.env.TAGIN_AI_URL ?? 'http://localhost:3000/api/ai';
 async function readStored(file: string): Promise<Stored | undefined> {
   try {
     const text = await readFile(file, 'utf8');
+    const stored = STORED.parse(JSON.parse(text));
 
-    return STORED.parse(JSON.parse(text));
+    if (stored.key === undefined) {
+      return DEFAULT_STORED;
+    }
+
+    return stored;
   } catch {
     return undefined;
   }
