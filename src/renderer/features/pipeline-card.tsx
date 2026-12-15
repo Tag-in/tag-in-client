@@ -7,6 +7,7 @@ import {
   Folder,
   Pencil,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import type { PipelineSummary } from '../../shared/ipc/index.ts';
 import { NODE_TYPES } from '../../shared/pipeline/index.ts';
@@ -29,12 +30,14 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import { NODE_ICONS } from './editor/node-style.ts';
+import { DropZone } from './drop-zone.tsx';
 import { useFileDrop } from './file-drop.ts';
 import { StatusBadge } from './history/status-badge.tsx';
 import { STATUSES } from './history/status.ts';
 import {
   hasAction,
   isBlocked,
+  isFunction,
   isManual,
   PIPELINE_STATES,
   pipelineState,
@@ -82,7 +85,8 @@ function NodeFlow({ nodeTypes }: { nodeTypes: string[] }) {
 
 function CardMenu({ pipeline, run, onEdit }: Omit<Props, 'onShowHistory' | 'sharedWith'>) {
   const { id, name, watchFolder } = pipeline;
-  const blocked = isBlocked(pipeline) || pipeline.parameters !== undefined;
+  const blocked = isBlocked(pipeline);
+  const canRun = !isFunction(pipeline);
 
   return (
     <DropdownMenu modal={false}>
@@ -96,20 +100,24 @@ function CardMenu({ pipeline, run, onEdit }: Omit<Props, 'onShowHistory' | 'shar
           <Pencil aria-hidden />
           편집
         </DropdownMenuItem>
-        <DropdownMenuItem
-          disabled={blocked}
-          onSelect={() => run(() => window.tagIn.chooseAndRun(id, 'file'))}
-        >
-          <FileIcon aria-hidden />
-          파일 실행…
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          disabled={blocked}
-          onSelect={() => run(() => window.tagIn.chooseAndRun(id, 'folder'))}
-        >
-          <Folder aria-hidden />
-          폴더 실행…
-        </DropdownMenuItem>
+        {canRun && (
+          <>
+            <DropdownMenuItem
+              disabled={blocked}
+              onSelect={() => run(() => window.tagIn.chooseAndRun(id, 'file'))}
+            >
+              <FileIcon aria-hidden />
+              파일 실행…
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={blocked}
+              onSelect={() => run(() => window.tagIn.chooseAndRun(id, 'folder'))}
+            >
+              <Folder aria-hidden />
+              폴더 실행…
+            </DropdownMenuItem>
+          </>
+        )}
         <DropdownMenuItem onSelect={() => run(() => window.tagIn.duplicatePipeline(id))}>
           <Copy aria-hidden />
           복제
@@ -124,7 +132,7 @@ function CardMenu({ pipeline, run, onEdit }: Omit<Props, 'onShowHistory' | 'shar
           <Download aria-hidden />
           내보내기
         </DropdownMenuItem>
-        {!isManual(pipeline) && (
+        {!isManual(pipeline) && !isFunction(pipeline) && (
           <DropdownMenuItem onSelect={() => run(() => navigator.clipboard.writeText(watchFolder))}>
             <Copy aria-hidden />
             폴더 경로 복사
@@ -145,14 +153,20 @@ function CardMenu({ pipeline, run, onEdit }: Omit<Props, 'onShowHistory' | 'shar
 export function PipelineCard({ pipeline, sharedWith, run, onEdit, onShowHistory }: Props) {
   const { id, name, watchFolder, enabled, missingFolders, unallowedFolders } = pipeline;
   const { commandState, nodeTypes, activity } = pipeline;
-  const { isDropTarget, handlers } = useFileDrop(pipeline, run);
+  const { isDropTarget, isReadyToDrop, canDrop, handlers } = useFileDrop(pipeline, run);
+  const isFunctionPipeline = isFunction(pipeline);
+  const isManualPipeline = isManual(pipeline) && !isFunctionPipeline;
   const problems = setupProblems(pipeline);
   const otherMissing = missingFolders.filter((folder) => folder !== watchFolder);
   const lastRun = activity?.lastRun;
 
   return (
     <Card
-      className={cn('shadow-xs', isDropTarget && 'bg-muted ring-2 ring-ring')}
+      className={cn(
+        'relative shadow-xs',
+        isReadyToDrop && !isManualPipeline && 'border-dashed border-ring/60',
+        isDropTarget && 'bg-muted ring-2 ring-ring',
+      )}
       data-slot="pipeline-card"
       {...handlers}
     >
@@ -176,7 +190,7 @@ export function PipelineCard({ pipeline, sharedWith, run, onEdit, onShowHistory 
       <CardContent className="flex flex-1 flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
           <StatusBadge status={PIPELINE_STATES[pipelineState(pipeline)]} />
-          {!isManual(pipeline) && (
+          {!isManual(pipeline) && !isFunctionPipeline && (
             <Switch
               aria-label={`${name} 켜기`}
               checked={enabled}
@@ -187,7 +201,7 @@ export function PipelineCard({ pipeline, sharedWith, run, onEdit, onShowHistory 
         </div>
 
         <div className="flex min-w-0 flex-col gap-1 text-muted-foreground">
-          {!isManual(pipeline) && <PathText path={watchFolder} />}
+          {!isManual(pipeline) && !isFunctionPipeline && <PathText path={watchFolder} />}
           {otherMissing.map((folder) => (
             <PathText key={folder} path={folder} />
           ))}
@@ -201,7 +215,10 @@ export function PipelineCard({ pipeline, sharedWith, run, onEdit, onShowHistory 
               명령 노드의 프로그램이 등록되어 있지 않습니다. 편집에서 골라 주세요.
             </p>
           )}
-          {!hasAction(pipeline) && (
+          {isFunctionPipeline && (
+            <p className="text-xs">다른 파이프라인의 호출 노드에서만 실행됩니다.</p>
+          )}
+          {!hasAction(pipeline) && !isFunctionPipeline && (
             <p className="text-xs text-warning">
               파일을 바꾸는 노드가 없어 켜도 아무 일도 하지 않습니다.
             </p>
@@ -236,6 +253,17 @@ export function PipelineCard({ pipeline, sharedWith, run, onEdit, onShowHistory 
               명령 승인…
             </Button>
           </div>
+        )}
+
+        {isManualPipeline && (
+          <DropZone
+            canDrop={canDrop}
+            isDropTarget={isDropTarget}
+            isReadyToDrop={isReadyToDrop}
+            name={name}
+            pipelineId={id}
+            run={run}
+          />
         )}
 
         <NodeFlow nodeTypes={nodeTypes} />
@@ -279,6 +307,16 @@ export function PipelineCard({ pipeline, sharedWith, run, onEdit, onShowHistory 
           기록
         </Button>
       </CardFooter>
+
+      {isDropTarget && !isManualPipeline && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 rounded-xl bg-background/80 font-medium"
+        >
+          <Upload className="size-5" />
+          놓으면 바로 실행합니다
+        </div>
+      )}
     </Card>
   );
 }

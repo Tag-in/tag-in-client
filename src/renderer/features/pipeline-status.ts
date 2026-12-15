@@ -21,8 +21,26 @@ export const PIPELINE_STATES: Record<PipelineState, Status> = {
   manual: { label: '직접 실행', Icon: MousePointerClick, color: 'text-muted-foreground' },
 };
 
+export type PipelineGroup = 'auto' | 'manual' | 'function';
+
+export function isFunction({ parameters }: PipelineSummary): boolean {
+  return parameters !== undefined;
+}
+
 export function isManual({ watchFolder }: PipelineSummary): boolean {
   return watchFolder === '';
+}
+
+export function pipelineGroup(pipeline: PipelineSummary): PipelineGroup {
+  if (isFunction(pipeline)) {
+    return 'function';
+  }
+
+  if (isManual(pipeline)) {
+    return 'manual';
+  }
+
+  return 'auto';
 }
 
 export function needsSetup({ missingFolders, commandState }: PipelineSummary): boolean {
@@ -44,7 +62,7 @@ export function pipelineState(pipeline: PipelineSummary): PipelineState {
     return 'needsApproval';
   }
 
-  if (pipeline.parameters !== undefined) {
+  if (isFunction(pipeline)) {
     return 'function';
   }
 
