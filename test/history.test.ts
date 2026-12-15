@@ -95,3 +95,23 @@ test('파이프라인마다 마지막 실행 하나를 로그를 다시 열어�
 
   reopened.close();
 });
+
+test('실패 원인과 변경 없음을 목록에 담는다', () => {
+  const unchanged = addRun('c', 'unchanged.txt');
+  const changed = addRun('c', 'changed.txt', 'changed-renamed.txt');
+  const broken = log.startRun('c', join(base, 'broken.txt'));
+  const stepId = log.startStep({ runId: broken, nodeId: 'move', operation: 'move', from: 'a' });
+
+  log.failStep(stepId, '원인');
+  log.finishRun(broken, 'failed');
+
+  const [failedRun] = log.listRuns(1, { id: broken });
+  const [unchangedRun] = log.listRuns(1, { id: unchanged });
+  const [changedRun] = log.listRuns(1, { id: changed });
+
+  assert.equal(failedRun.error, '원인');
+  assert.equal(failedRun.failedStep, 'move');
+  assert.equal(failedRun.isUnchanged, false);
+  assert.equal(unchangedRun.isUnchanged, true);
+  assert.equal(changedRun.isUnchanged, false);
+});

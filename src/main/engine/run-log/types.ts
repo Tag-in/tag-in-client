@@ -37,6 +37,9 @@ export interface RunSummary extends RunRecord {
   currentPath: string;
   isPartlyUndone: boolean;
   runningStep?: string;
+  error?: string;
+  failedStep?: string;
+  isUnchanged: boolean;
 }
 
 export type LastRun = Pick<RunSummary, 'status' | 'startedAt'>;

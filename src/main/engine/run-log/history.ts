@@ -16,7 +16,10 @@ const LIST_RUNS = `
       source_path
     ) AS current_path,
     EXISTS (SELECT 1 FROM steps WHERE run_id = runs.id AND status = 'undone') AS has_undone,
-    (SELECT operation FROM steps WHERE run_id = runs.id AND status = 'running' ORDER BY id DESC LIMIT 1) AS running_step
+    (SELECT operation FROM steps WHERE run_id = runs.id AND status = 'running' ORDER BY id DESC LIMIT 1) AS running_step,
+    (SELECT error FROM steps WHERE run_id = runs.id AND status = 'failed' ORDER BY id DESC LIMIT 1) AS error,
+    (SELECT operation FROM steps WHERE run_id = runs.id AND status = 'failed' ORDER BY id DESC LIMIT 1) AS failed_step,
+    EXISTS (SELECT 1 FROM steps WHERE run_id = runs.id AND (to_path IS NOT NULL OR operation IN ('trash', 'command'))) AS has_change
   FROM runs
 `;
 
@@ -62,6 +65,9 @@ function toRun(row: Record<string, unknown>): RunRecord {
 
 function toSummary(row: Record<string, unknown>): RunSummary {
   const run = toRun(row);
+  const isFailed = run.status === 'failed';
+  const error = isFailed ? (row.error as string | null) : null;
+  const failedStep = isFailed ? (row.failed_step as string | null) : null;
 
   return {
     ...run,
@@ -69,6 +75,9 @@ function toSummary(row: Record<string, unknown>): RunSummary {
     currentPath: row.current_path as string,
     isPartlyUndone: run.status !== 'undone' && Number(row.has_undone) === 1,
     runningStep: (row.running_step as string | null) ?? undefined,
+    error: error ?? undefined,
+    failedStep: failedStep ?? undefined,
+    isUnchanged: run.status === 'succeeded' && Number(row.has_change) === 0,
   };
 }
 
