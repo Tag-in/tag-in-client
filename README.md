@@ -111,7 +111,7 @@ npm run check     # 타입 검사, 린트, 형식 검사, 테스트, smoke를 �
 - preload는 `sandbox: true`에서 CommonJS여야 하므로 Vite로 묶는다. `smoke/raw-preload.cjs`는 잘못된 인자를 보내 보는 검사 전용이다.
 - smoke는 `test/` 밖에 둔다. `node --test`가 `test/` 안의 모든 파일을 테스트로 실행하기 때문이다.
 - 화면 빌드의 `MODULE_LEVEL_DIRECTIVE` 경고(`radix-ui`의 `"use client"`)는 서버 렌더링용 지시어라 숨긴다.
-- CI의 `pull_request` 실행은 포크 PR만 검사한다. 같은 저장소 브랜치의 PR은 `push` 실행이 이미 검사한다.
-- CI는 `main`, `release/**`, `hotfix/**`에 push할 때 돈다. `feature`와 `develop`은 push해도 돌지 않으므로 병합 전에 로컬에서 `npm run check`를 실행한다. Windows 확인은 릴리스 단계에서 한다.
+- CI는 `v*` 태그 push와 `main` 대상 포크 PR에서만 돈다. `main` push와 같은 저장소 브랜치의 PR에서는 돌지 않으므로 병합 전에 로컬에서 `npm run check`를 실행한다. Windows 확인은 릴리스 태그 단계에서 한다.
+- 설치 파일 패키징은 `v*` 태그 push에서 검사가 통과한 뒤에만 한다.
 - CI는 `windows-latest`(Windows x64)와 `macos-latest`(macOS arm64)에서 돈다.
 - `.gitattributes`는 Windows 체크아웃에서도 LF를 유지한다. 줄바꿈 때문에 린트·테스트 결과가 OS마다 달라지지 않게 하기 위해서다.
