@@ -4,6 +4,7 @@ import {
   lstatSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   readdirSync,
   rmSync,
   utimesSync,
@@ -188,4 +189,81 @@ test('임시·시스템·빈 파일은 목록에서 뺀다', async () => {
   const sources = await listSources(pipelineOf(input), [root]);
 
   assert.deepEqual(sources, [join(input, 'a.txt'), join(input, 'b.txt')]);
+});
+
+test('대상 자동 생성과 감시 폴더 기준 경로 보존은 미리보기와 실행이 일치한다', async () => {
+  const { input, output, database } = folders();
+  const nested = join(input, '2026', '12');
+  const source = join(nested, 'a.txt');
+  const folder = join(output, 'backup');
+  const target = join(folder, 'files', '2026', '12', 'a.txt');
+  const allowed = [input, output];
+
+  mkdirSync(nested, { recursive: true });
+  writeFileSync(source, 'original');
+
+  const pipeline = pipelineOf(input, [
+    'copy',
+    { folder, createFolder: true, preservePath: true, subfolder: 'files' },
+  ]);
+  const [preview] = await previewPipeline(pipeline, [source], allowed);
+
+  assert.equal(preview.steps[0].to, target);
+  assert.equal(existsSync(folder), false);
+
+  const [outside] = await previewPipeline(pipeline, [source], [input, folder]);
+
+  assert.match(outside.error!, /허용 폴더 밖/);
+  assert.deepEqual(await runAll(pipeline, [source], allowed, database), [target]);
+  assert.ok(existsSync(target));
+  assert.ok(existsSync(source));
+});
+
+test('이동 충돌을 건너뛰면 뒤의 이름 변경도 실행하지 않는다', async () => {
+  const { input, output, root, database } = folders('a.txt');
+  const source = join(input, 'a.txt');
+  const target = join(output, 'a.txt');
+
+  writeFileSync(target, 'existing');
+
+  const pipeline = pipelineOf(
+    input,
+    ['move', { folder: output, collision: 'skip' }],
+    ['rename', { template: 'changed' }],
+  );
+  const [preview] = await previewPipeline(pipeline, [source], [root]);
+
+  assert.equal(preview.collided, true);
+  assert.deepEqual(
+    preview.steps.map((step) => step.operation),
+    ['stop'],
+  );
+
+  const log = openRunLog(database);
+  const result = await runPipeline(pipeline, source, [root], log);
+
+  log.close();
+
+  assert.equal(result.status, 'succeeded');
+  assert.equal(readFileSync(target, 'utf8'), 'existing');
+  assert.ok(existsSync(source));
+  assert.deepEqual(readdirSync(output), ['a.txt']);
+});
+
+test('복사 충돌을 오류로 처리하면 번호가 붙은 복사본을 만들지 않는다', async () => {
+  const { input, output, root, database } = folders('a.txt');
+  const source = join(input, 'a.txt');
+
+  writeFileSync(join(output, 'a.txt'), 'existing');
+
+  const pipeline = pipelineOf(input, ['copy', { folder: output, collision: 'error' }]);
+  const [preview] = await previewPipeline(pipeline, [source], [root]);
+  const log = openRunLog(database);
+  const result = await runPipeline(pipeline, source, [root], log);
+
+  log.close();
+
+  assert.match(preview.error!, /같은 이름/);
+  assert.equal(result.status, 'failed');
+  assert.deepEqual(readdirSync(output), ['a.txt']);
 });

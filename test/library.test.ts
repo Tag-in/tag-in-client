@@ -352,3 +352,39 @@ test('설정 필요 원인을 허용 안 됨과 폴더 없음으로 나눈다', 
   assert.deepEqual(missing?.unallowedFolders, []);
   assert.deepEqual(missing?.missingFolders, [gone]);
 });
+
+test('자동 생성할 이동 대상만 없어도 허용 폴더 안이면 감시를 켤 수 있다', async (context) => {
+  const { root, inbox, open } = await prepare(context);
+  const library = await open();
+  const folder = join(root, 'backup');
+
+  await mkdir(folder);
+  await library.create('백업', inbox);
+  await library.addFolder(root);
+
+  const snapshot = await library.snapshot();
+  const { id } = snapshot.pipelines[0];
+  const pipeline = await library.read(id);
+  const move = {
+    id: 'move',
+    type: 'move',
+    options: { folder, createFolder: true },
+    position: { x: 200, y: 0 },
+  };
+
+  await library.save(
+    {
+      ...pipeline,
+      nodes: [...pipeline.nodes, move],
+      edges: [{ from: 'watch', fromPort: 'out', to: 'move' }],
+    },
+    new Set([folder]),
+  );
+  await rmdir(folder);
+  await library.setEnabled(id, true);
+
+  const active = await library.active();
+
+  assert.equal(active.pipelines.length, 1);
+  await assert.rejects(readdir(folder), { code: 'ENOENT' });
+});

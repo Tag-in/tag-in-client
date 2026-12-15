@@ -11,6 +11,7 @@ import {
   planRename,
   planReplaceName,
   planTransfer,
+  transferCandidate,
   planUnzip,
   planZip,
   readConverted,
@@ -37,6 +38,7 @@ async function planCandidate(
   node: PipelineNode,
   current: string,
   original: string,
+  preserved: string,
 ): Promise<Candidate> {
   const { type, options } = node;
 
@@ -64,9 +66,9 @@ async function planCandidate(
     type === 'stripMetadata'
   ) {
     const transfer = options as unknown as TransferOptions;
-    const target = await planTransfer(current, transfer, original);
+    const target = await planTransfer(current, transfer, original, preserved);
 
-    return (number) => numberedPath(target, number);
+    return transferCandidate(target, transfer.collision);
   }
 
   if (type === 'imageConvert') {
@@ -120,6 +122,7 @@ export async function previewNode(
   original: string,
   allowedDirs: readonly string[],
   files: VirtualFiles,
+  preserved: string,
 ): Promise<string> {
   if (node.type === 'trash') {
     await assertAllowed(current, allowedDirs);
@@ -151,7 +154,7 @@ export async function previewNode(
     return current;
   }
 
-  const candidate = await planCandidate(node, current, original);
+  const candidate = await planCandidate(node, current, original, preserved);
   const keepsSource = [
     'convertEncoding',
     'imageConvert',
@@ -166,7 +169,10 @@ export async function previewNode(
   await assertAllowed(candidate(0), allowedDirs);
 
   if (node.options.folder !== undefined) {
-    await assertDirectory(node.options.folder as string);
+    if (node.options.createFolder !== true) {
+      await assertDirectory(node.options.folder as string);
+    }
+
     await assertCreatable(dirname(candidate(0)));
   }
 

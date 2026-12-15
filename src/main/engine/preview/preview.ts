@@ -28,7 +28,7 @@ import {
   type CallCatalog,
   type PendingVariables,
 } from '../functions/index.ts';
-import { CANCELLED } from '../actions/index.ts';
+import { CANCELLED, relativeFolder, TransferSkipped } from '../actions/index.ts';
 import { createLoops, executionBudget, ExecutionLimitError } from '../loops/index.ts';
 import { assertAllowed } from '../path-check/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
@@ -315,7 +315,18 @@ export async function previewPipeline(
               continue;
             }
 
-            const to = await previewNode(resolved, current, file.original, allowedDirs, files);
+            const preserved =
+              resolved.options.preservePath === true
+                ? relativeFolder(watchScope(pipeline).folder, source)
+                : '';
+            const to = await previewNode(
+              resolved,
+              current,
+              file.original,
+              allowedDirs,
+              files,
+              preserved,
+            );
 
             steps.push({ operation: node.type, to });
             changed ||= to !== current || node.type === 'trash' || node.type === 'setDate';
@@ -339,6 +350,13 @@ export async function previewPipeline(
 
             node = nextNode(activePipeline, node);
           } catch (error) {
+            if (error instanceof TransferSkipped) {
+              steps.push({ operation: 'stop', to: current, message: error.message });
+              result = { stopped: true };
+
+              break;
+            }
+
             loops.fail(active);
 
             const handler = nextNode(activePipeline, active, ERROR_PORT);

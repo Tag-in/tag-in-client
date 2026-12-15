@@ -19,10 +19,13 @@ export async function prepareDirectory(
   target: string,
   base: string,
   allowedDirs: readonly string[],
+  createFolder = false,
 ): Promise<void> {
   await check(source, target, allowedDirs);
 
-  await assertDirectory(base);
+  if (!createFolder) {
+    await assertDirectory(base);
+  }
 
   await mkdir(dirname(target), { recursive: true });
 }

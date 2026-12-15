@@ -35,6 +35,8 @@ const FUNCTION_PIPELINE = {
   edges: [{ from: 'function', fromPort: 'out', to: 'return' }],
 };
 
+const sampleDir = mkdtempSync(join(tmpdir(), 'tag-in-smoke-input-'));
+
 const CONTROL_PIPELINE = {
   schemaVersion: 1,
   id: 'control',
@@ -60,6 +62,12 @@ const CONTROL_PIPELINE = {
       position: { x: 480, y: 0 },
     },
     {
+      id: 'copy',
+      type: 'copy',
+      options: { folder: sampleDir },
+      position: { x: 480, y: 150 },
+    },
+    {
       id: 'stop',
       type: 'stop',
       options: { status: 'success' },
@@ -70,7 +78,8 @@ const CONTROL_PIPELINE = {
     { from: 'manual', fromPort: 'out', to: 'call' },
     { from: 'call', fromPort: 'out', to: 'loop' },
     { from: 'loop', fromPort: 'body', to: 'wait' },
-    { from: 'loop', fromPort: 'done', to: 'stop' },
+    { from: 'loop', fromPort: 'done', to: 'copy' },
+    { from: 'copy', fromPort: 'out', to: 'stop' },
     { from: 'wait', fromPort: 'error', to: 'stop' },
   ],
 };
@@ -125,7 +134,18 @@ async function checkControlNodes(window: BrowserWindow): Promise<void> {
         themes.push(delayInput.value === '3600' && argument.getBoundingClientRect().width > 0);
       }
 
+      const copy = await until(() => document.querySelector('.react-flow__node[data-id="copy"]'));
+
+      copy.click();
+
+      const collision = await until(() => document.querySelector('[aria-label="같은 이름이 있을 때"]'));
+      const createFolder = document.querySelector('[aria-label="대상 폴더 자동 생성"]');
+      const preservePath = document.querySelector('[aria-label="감시 폴더 기준 상대 경로 보존"]');
+
       return [
+        collision.textContent.includes('자동 번호 추가'),
+        createFolder?.getAttribute('aria-checked') === 'false',
+        preservePath?.getAttribute('aria-checked') === 'false',
         ...themes,
         visibleArgument,
         loop.querySelector('[data-handleid="body"]') !== null,
@@ -136,7 +156,7 @@ async function checkControlNodes(window: BrowserWindow): Promise<void> {
     })()`,
   );
 
-  assert.deepEqual(checked, [true, true, true, true, true, true, true]);
+  assert.deepEqual(checked, Array(10).fill(true));
 }
 
 async function checkRunningLoop(window: BrowserWindow): Promise<void> {
@@ -270,7 +290,6 @@ async function run(): Promise<void> {
 
 const userData = mkdtempSync(join(tmpdir(), 'tag-in-smoke-'));
 const pipelines = join(userData, 'pipelines');
-const sampleDir = mkdtempSync(join(tmpdir(), 'tag-in-smoke-input-'));
 const sample = join(sampleDir, 'sample.txt');
 
 mkdirSync(pipelines);
