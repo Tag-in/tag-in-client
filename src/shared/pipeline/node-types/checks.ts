@@ -1,6 +1,6 @@
 import { parseArguments } from '../../command/index.ts';
 import { isRule } from '../../condition/index.ts';
-import { isTemplate } from '../../template/index.ts';
+import { isTemplate, usesCounter } from '../../template/index.ts';
 import type { Check, InputKind, SwitchCase } from '../types.ts';
 
 const ABSOLUTE_PATH = /^([\\/]|[A-Za-z]:[\\/])/;
@@ -28,7 +28,7 @@ const isSubfolder: Check = (value) => {
     return false;
   }
 
-  return isTemplate(value) && !value.includes('${counter}');
+  return isTemplate(value) && !usesCounter(value);
 };
 
 const isArguments: Check = (value) => {
@@ -44,7 +44,7 @@ const isArguments: Check = (value) => {
 };
 
 const isOutputName: Check = (value) => {
-  return typeof value === 'string' && isTemplate(value) && !value.includes('${counter}');
+  return typeof value === 'string' && isTemplate(value) && !usesCounter(value);
 };
 
 const isExtension: Check = (value) => {

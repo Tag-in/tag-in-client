@@ -1,6 +1,6 @@
 import { COMMAND_VARIABLES } from '../command/index.ts';
 import { groupNames } from '../extract/index.ts';
-import { isVariable, placeholderNames } from '../template/index.ts';
+import { isVariable, placeholderNames, templateIssue } from '../template/index.ts';
 import { NODE_TYPES } from './node-types/index.ts';
 import type { PipelineNode } from './types.ts';
 
@@ -12,6 +12,22 @@ function isBuiltIn(name: string, input: string): boolean {
   }
 
   return isVariable(name);
+}
+
+function unknownName(value: string, input: string, declared: Set<string>): string | undefined {
+  if (input === 'arguments') {
+    const names = placeholderNames(value);
+
+    return names.find((name) => !isBuiltIn(name, input) && !declared.has(name));
+  }
+
+  const issue = templateIssue(value, { allowCounter: true, declared });
+
+  if (issue?.kind !== 'variable') {
+    return undefined;
+  }
+
+  return issue.message.replace('모르는 변수입니다: ', '');
 }
 
 export function declaredNames(nodes: readonly PipelineNode[]): Set<string> {
@@ -33,8 +49,7 @@ export function undeclaredName(nodes: readonly PipelineNode[]): string | undefin
         continue;
       }
 
-      const names = placeholderNames(value);
-      const unknown = names.find((name) => !isBuiltIn(name, input) && !declared.has(name));
+      const unknown = unknownName(value, input, declared);
 
       if (unknown !== undefined) {
         return `노드 '${node.id}': \${${unknown}}은 모르는 변수입니다. 값 추출 노드에서 만든 이름만 쓸 수 있습니다`;

@@ -20,6 +20,7 @@ import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeli
 import { describeFile, type RunLog } from '../run-log/index.ts';
 import { currentRuntime } from '../runtime/index.ts';
 import { explainFailure, type Trash } from '../safe-fs/index.ts';
+import { TemplateError } from '../template/index.ts';
 import { executeNode } from './action.ts';
 import { runCommandStep } from './command-step.ts';
 import { runDateStep } from './date-step.ts';
@@ -144,6 +145,7 @@ export async function runSteps(
   let currentPath = startPath;
 
   while (node) {
+    const nodeId = node.id;
     const stepId = log.startStep({
       runId,
       nodeId: node.id,
@@ -255,7 +257,8 @@ export async function runSteps(
       currentPath = keepsSource(node) ? from : to;
       node = nextNode(pipeline, node);
     } catch (error) {
-      const reason = explainFailure(error as Error);
+      const failure = explainFailure(error as Error);
+      const reason = error instanceof TemplateError ? `노드 '${nodeId}': ${failure}` : failure;
 
       log.failStep(stepId, reason);
       log.finishRun(runId, 'failed');

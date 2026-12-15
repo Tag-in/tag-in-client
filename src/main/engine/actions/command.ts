@@ -18,7 +18,7 @@ export async function planCommand(
   let target: string | undefined;
 
   if (usesVariable(parsed, 'output')) {
-    const stem = render(name, { ...values, counter: '' });
+    const stem = render(name, { ...values, counter: '' }, '출력 이름');
 
     target = join(folder, cleanName(stem, `.${extension}`));
   }

@@ -12,4 +12,5 @@ export {
   type TemplatePart,
 } from './template.ts';
 export { ExpressionError } from './types.ts';
+export { variableNames } from './variables.ts';
 export type { Environment, ErrorKind, Expression, StaticType, Value, ValueType } from './types.ts';

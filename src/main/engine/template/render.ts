@@ -1,8 +1,36 @@
-import { isVariable, PLACEHOLDER } from '../../../shared/template/index.ts';
+import { ExpressionError, renderTemplate, type Value } from '../../../shared/expression/index.ts';
+import { TemplateError } from './error.ts';
 import type { TemplateValues } from './types.ts';
 
-export function render(template: string, values: TemplateValues): string {
-  return template.replace(PLACEHOLDER, (placeholder, name: string) => {
-    return isVariable(name) ? values[name] : placeholder;
-  });
+const NUMBER_VARIABLES = ['width', 'height', 'counter'];
+
+function variablesOf(values: TemplateValues): Record<string, Value> {
+  const variables: Record<string, Value> = {};
+
+  for (const [name, text] of Object.entries(values)) {
+    if (!NUMBER_VARIABLES.includes(name)) {
+      variables[name] = text;
+    } else if (text !== '') {
+      variables[name] = Number(text);
+    }
+  }
+
+  return variables;
+}
+
+export function render(
+  template: string,
+  values: TemplateValues,
+  input = '입력칸',
+  now = new Date(),
+): string {
+  try {
+    return renderTemplate(template, { variables: variablesOf(values), now });
+  } catch (error) {
+    if (error instanceof ExpressionError) {
+      throw new TemplateError(input, error);
+    }
+
+    throw error;
+  }
 }
