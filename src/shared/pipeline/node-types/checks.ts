@@ -27,6 +27,16 @@ const isFolder: Check = (value) => {
   return isPathWithoutParent(value) && ABSOLUTE_PATH.test(value);
 };
 
+export const FOLDER_LIST_LIMIT = 10;
+
+const isFolderList: Check = (value) => {
+  if (!Array.isArray(value) || value.length === 0 || value.length > FOLDER_LIST_LIMIT) {
+    return false;
+  }
+
+  return value.every((folder) => isFolder(folder));
+};
+
 const isSubfolder: Check = (value) => {
   if (!isPathWithoutParent(value) || ABSOLUTE_PATH.test(value)) {
     return false;
@@ -178,6 +188,7 @@ function isMapOf(value: unknown, check: Check): boolean {
 
 export const OPTION_CHECKS: Record<InputKind, Check> = {
   folder: isFolder,
+  folders: isFolderList,
   subfolder: isSubfolder,
   template: isTemplate,
   expression: isExpression,

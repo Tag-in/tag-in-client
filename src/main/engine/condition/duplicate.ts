@@ -1,7 +1,12 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { lstat } from 'node:fs/promises';
-import { WATCH_DEPTH_LIMIT, type PipelineNode } from '../../../shared/pipeline/index.ts';
+import { basename } from 'node:path';
+import {
+  folderValues,
+  WATCH_DEPTH_LIMIT,
+  type PipelineNode,
+} from '../../../shared/pipeline/index.ts';
 import { assertAllowed, pathKey } from '../path-check/index.ts';
 import { listCandidates } from '../watcher/index.ts';
 import { conditionOperation } from './operation.ts';
@@ -49,14 +54,23 @@ async function sameSizeFiles(
   return found;
 }
 
-export async function hasDuplicate(
+export type DuplicateCriterion = 'content' | 'nameSize';
+
+async function hasDuplicateIn(
   target: string,
   folder: string,
   includeSubfolders: boolean,
+  criterion: DuplicateCriterion,
 ): Promise<boolean> {
   const { size } = await lstat(target);
   const depth = includeSubfolders ? WATCH_DEPTH_LIMIT : 0;
   const candidates = await sameSizeFiles(target, size, folder, depth);
+
+  if (criterion === 'nameSize') {
+    const targetName = basename(target);
+
+    return candidates.some((candidate) => basename(candidate) === targetName);
+  }
 
   if (candidates.length === 0) {
     return false;
@@ -75,16 +89,34 @@ export async function hasDuplicate(
   return false;
 }
 
+export async function hasDuplicate(
+  target: string,
+  folders: readonly string[],
+  includeSubfolders: boolean,
+  criterion: DuplicateCriterion = 'content',
+): Promise<boolean> {
+  for (const folder of folders) {
+    if (await hasDuplicateIn(target, folder, includeSubfolders, criterion)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 export async function chooseDuplicateBranch(
   { options }: PipelineNode,
   target: string,
   allowedDirs: readonly string[],
 ): Promise<Branch> {
-  const folder = options.folder as string;
+  const folders = [...folderValues(options.folder), ...folderValues(options.moreFolders)];
 
-  await assertAllowed(folder, allowedDirs);
+  for (const folder of folders) {
+    await assertAllowed(folder, allowedDirs);
+  }
 
-  const isDuplicate = await hasDuplicate(target, folder, options.subfolders === true);
+  const criterion = options.criterion === 'nameSize' ? 'nameSize' : 'content';
+  const isDuplicate = await hasDuplicate(target, folders, options.subfolders === true, criterion);
   const port = isDuplicate ? 'duplicate' : 'new';
 
   return { port, operation: conditionOperation(port) };

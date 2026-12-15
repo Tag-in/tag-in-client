@@ -30,7 +30,15 @@ export const BRANCH_TYPES: Record<string, NodeType> = {
     outputs: ['duplicate', 'new'],
     options: {
       folder: { label: '비교할 폴더', input: 'folder' },
+      moreFolders: { label: '비교할 폴더 더 추가', input: 'folders', optional: true },
       subfolders: { label: '하위 폴더도 비교', input: 'toggle', optional: true },
+      criterion: {
+        label: '같은 파일로 보는 기준',
+        input: 'choice',
+        optional: true,
+        choices: { nameSize: '이름과 크기가 같은 파일' },
+        emptyLabel: '내용이 같은 파일',
+      },
     },
   },
   extract: {

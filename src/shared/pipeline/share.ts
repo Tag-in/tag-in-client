@@ -12,7 +12,7 @@ function withoutLocalPaths(node: PipelineNode): PipelineNode {
   const options = { ...node.options };
 
   for (const [key, field] of Object.entries(NODE_TYPES[node.type].options)) {
-    if (field.input === 'folder' && field.optional) {
+    if ((field.input === 'folder' || field.input === 'folders') && field.optional) {
       delete options[key];
     }
 
