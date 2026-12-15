@@ -14,7 +14,7 @@ export interface Clock {
   tickMs: number;
 }
 
-const TICK_MS = 30_000;
+const TICK_MS = 1000;
 
 export const SYSTEM_CLOCK: Clock = { now: () => new Date(), tickMs: TICK_MS };
 
@@ -79,19 +79,18 @@ export async function startSchedule(
     try {
       const now = clock.now();
       const saved = log.scheduleOf(id);
+
+      if (saved?.definition === definition && saved.nextRun > now.getTime()) {
+        return;
+      }
+
       const next = nextRun(schedule, now).getTime();
 
-      if (saved?.definition !== definition) {
-        log.saveSchedule(id, { definition, nextRun: next });
-
-        return;
-      }
-
-      if (saved.nextRun > now.getTime()) {
-        return;
-      }
-
       log.saveSchedule(id, { definition, nextRun: next });
+
+      if (saved?.definition !== definition) {
+        return;
+      }
 
       await collect();
     } finally {

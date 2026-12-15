@@ -69,6 +69,14 @@ const isInterval: Check = (value) => {
   return Number.isInteger(value) && Number(value) >= 1 && Number(value) <= limit;
 };
 
+export const SCHEDULE_SECONDS_LIMIT = 3600;
+
+const isSeconds: Check = (value) => {
+  const limit = SCHEDULE_SECONDS_LIMIT;
+
+  return Number.isInteger(value) && Number(value) >= 1 && Number(value) <= limit;
+};
+
 export const WATCH_DEPTH_LIMIT = 5;
 
 const isDepth: Check = (value) => {
@@ -149,6 +157,7 @@ export const OPTION_CHECKS: Record<InputKind, Check> = {
   depth: isDepth,
   time: isTime,
   interval: isInterval,
+  seconds: isSeconds,
   toggle: isToggle,
   cases: isCases,
   text: isShortText,

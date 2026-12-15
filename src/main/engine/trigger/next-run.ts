@@ -1,22 +1,34 @@
+import { nextCronTime, parseCron } from '../../../shared/cron/index.ts';
 import type { PipelineNode } from '../../../shared/pipeline/index.ts';
 
 export interface ScheduleOptions {
-  repeat: 'daily' | 'weekly' | 'interval';
+  repeat: 'daily' | 'weekly' | 'interval' | 'seconds' | 'cron';
   time?: string;
   weekday?: string;
   every?: number;
+  seconds?: number;
+  cron?: string;
 }
 
+const SECOND_MS = 1000;
 const MINUTE_MS = 60_000;
 const DAYS_IN_WEEK = 7;
 
 export function scheduleOptions({ options }: PipelineNode): ScheduleOptions {
-  const { repeat, time, weekday, every } = options;
+  const { repeat, time, weekday, every, seconds, cron } = options;
 
-  return { repeat, time, weekday, every } as ScheduleOptions;
+  return { repeat, time, weekday, every, seconds, cron } as ScheduleOptions;
 }
 
 export function nextRun(schedule: ScheduleOptions, after: Date): Date {
+  if (schedule.repeat === 'seconds') {
+    return new Date(after.getTime() + (schedule.seconds ?? 1) * SECOND_MS);
+  }
+
+  if (schedule.repeat === 'cron') {
+    return nextCronTime(parseCron(schedule.cron ?? ''), after);
+  }
+
   if (schedule.repeat === 'interval') {
     const minutes = schedule.every ?? 1;
 

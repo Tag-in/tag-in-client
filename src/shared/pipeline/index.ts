@@ -11,6 +11,7 @@ export {
   folderTrigger,
   isShown,
   SCHEDULE_INTERVAL_LIMIT,
+  SCHEDULE_SECONDS_LIMIT,
   keepsSource,
   NODE_TYPES,
   OPTION_CHECKS,
