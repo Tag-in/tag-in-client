@@ -224,6 +224,14 @@ export const NODE_TYPES: Record<string, NodeType> = {
     },
     options: { cases: { label: '갈래', input: 'cases' } },
   },
+  duplicate: {
+    label: '중복 확인',
+    outputs: ['duplicate', 'new'],
+    options: {
+      folder: { label: '비교할 폴더', input: 'folder' },
+      subfolders: { label: '하위 폴더도 비교', input: 'toggle', optional: true },
+    },
+  },
   rename: {
     label: '이름 변경',
     outputs: ['out'],
@@ -334,6 +342,8 @@ const PORT_LABELS: Record<string, string> = {
   true: '참',
   false: '거짓',
   [ELSE_PORT]: '그 외',
+  duplicate: '중복',
+  new: '새 파일',
 };
 
 export function portLabel({ options }: PipelineNode, port: string): string {

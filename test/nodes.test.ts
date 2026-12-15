@@ -375,3 +375,52 @@ test('목록에 기록은 CSV에 한 줄씩 덧붙이고, 수식처럼 보이는
 
   log.close();
 });
+
+test('중복 확인은 같은 내용의 파일이 있으면 중복으로, 아니면 새 파일로 보낸다', async () => {
+  const { root, input, output, log } = setup();
+  const library = join(root, 'library');
+  const nested = join(library, 'nested');
+  const duplicates = join(root, 'duplicates');
+  const nodes = [
+    node('watch', 'watch', { folder: input }),
+    node('d', 'duplicate', { folder: library, subfolders: true }),
+    node('x', 'move', { folder: duplicates }),
+    node('n', 'move', { folder: output }),
+  ];
+  const edges = [
+    { from: 'watch', fromPort: 'out', to: 'd' },
+    { from: 'd', fromPort: 'duplicate', to: 'x' },
+    { from: 'd', fromPort: 'new', to: 'n' },
+  ];
+  const pipeline = parsePipeline({ schemaVersion: 1, id: 'p', name: 'test', nodes, edges });
+
+  for (const folder of [library, nested, duplicates]) {
+    mkdirSync(folder);
+  }
+
+  writeFileSync(join(nested, 'old.txt'), 'same');
+  writeFileSync(join(input, 'copy.txt'), 'same');
+  writeFileSync(join(input, 'other.txt'), 'diff');
+
+  const [preview] = await previewPipeline(pipeline, [join(input, 'copy.txt')], [root]);
+
+  assert.equal(preview.steps[0].operation, 'condition-duplicate');
+
+  for (const name of ['copy.txt', 'other.txt']) {
+    await runPipeline(pipeline, join(input, name), [root], log);
+  }
+
+  log.close();
+
+  assert.ok(existsSync(join(duplicates, 'copy.txt')));
+  assert.ok(existsSync(join(output, 'other.txt')));
+  assert.throws(() => {
+    return parsePipeline({
+      schemaVersion: 1,
+      id: 'p',
+      name: 'test',
+      nodes,
+      edges: [{ from: 'd', fromPort: 'true', to: 'x' }],
+    });
+  }, /없는 출력/);
+});
