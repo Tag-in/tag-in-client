@@ -16,4 +16,14 @@ export type Rule =
   | { op: 'and'; rules: Rule[] }
   | { op: 'or'; rules: Rule[] }
   | { op: 'not'; rule: Rule }
+  | { op: 'expression'; source: string }
   | MatchRule;
+
+export interface FileFacts {
+  name: string;
+  extension: string;
+  kind: string;
+  size: number;
+  createdAt: Date;
+  modifiedAt: Date;
+}

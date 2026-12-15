@@ -36,7 +36,7 @@ function describeMatch({ field, cmp, value }: MatchRule): string {
 }
 
 function wrapped(rule: Rule): string {
-  const isGroup = rule.op === 'and' || rule.op === 'or';
+  const isGroup = rule.op === 'and' || rule.op === 'or' || rule.op === 'expression';
 
   return isGroup ? `(${describeRule(rule)})` : describeRule(rule);
 }
@@ -44,6 +44,10 @@ function wrapped(rule: Rule): string {
 export function describeRule(rule: Rule): string {
   if (rule.op === 'match') {
     return describeMatch(rule);
+  }
+
+  if (rule.op === 'expression') {
+    return rule.source;
   }
 
   if (rule.op === 'not') {

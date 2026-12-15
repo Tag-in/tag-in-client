@@ -82,6 +82,14 @@ test('규칙 종류를 바꿔도 검증을 통과한다', () => {
   }
 
   assert.deepEqual(changeOp(negated, 'match'), match);
+
+  const written = changeOp(all, 'expression');
+
+  for (const rule of [written, changeOp(written, 'and'), changeOp(written, 'not')]) {
+    assert.equal(isRule(rule), true);
+  }
+
+  assert.equal(isRule(changeOp(written, 'match')), true);
 });
 
 function named(name: string): Pipeline {
