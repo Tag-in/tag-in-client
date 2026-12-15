@@ -21,7 +21,13 @@ export const TRIGGER_TYPES: Record<string, NodeType> = {
       repeat: {
         label: '반복',
         input: 'choice',
-        choices: { daily: '매일', weekly: '매주', interval: '일정한 간격' },
+        choices: {
+          daily: '매일',
+          weekly: '매주',
+          interval: '일정한 간격',
+          seconds: '초 단위 간격',
+          cron: 'cron식',
+        },
       },
       weekday: {
         label: '요일',
@@ -50,6 +56,18 @@ export const TRIGGER_TYPES: Record<string, NodeType> = {
         input: 'interval',
         optional: true,
         shownWhen: { key: 'repeat', values: ['interval'] },
+      },
+      seconds: {
+        label: '간격(초)',
+        input: 'seconds',
+        optional: true,
+        shownWhen: { key: 'repeat', values: ['seconds'] },
+      },
+      cron: {
+        label: 'cron식',
+        input: 'text',
+        optional: true,
+        shownWhen: { key: 'repeat', values: ['cron'] },
       },
     },
     problem: scheduleProblem,

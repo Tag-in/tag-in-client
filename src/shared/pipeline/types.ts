@@ -44,6 +44,7 @@ export type InputKind =
   | 'depth'
   | 'time'
   | 'interval'
+  | 'seconds'
   | 'toggle'
   | 'cases'
   | 'text'

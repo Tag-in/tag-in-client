@@ -1,3 +1,4 @@
+import { cronProblem } from '../../cron/index.ts';
 import { parseArguments, usesVariable } from '../../command/index.ts';
 
 export function commandProblem(options: Record<string, unknown>): string | undefined {
@@ -46,7 +47,15 @@ export function replaceNameProblem(options: Record<string, unknown>): string | u
 }
 
 export function scheduleProblem(options: Record<string, unknown>): string | undefined {
-  const { repeat, time, weekday, every } = options;
+  const { repeat, time, weekday, every, seconds, cron } = options;
+
+  if (repeat === 'seconds') {
+    return seconds === undefined ? '간격(초)을 정해 주세요' : undefined;
+  }
+
+  if (repeat === 'cron') {
+    return typeof cron === 'string' ? cronProblem(cron) : 'cron식을 적어 주세요';
+  }
 
   if (repeat === 'interval') {
     return every === undefined ? '간격(분)을 정해 주세요' : undefined;

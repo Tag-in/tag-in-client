@@ -5,6 +5,7 @@ import type { ProgramSummary } from '../../../shared/ipc/index.ts';
 import {
   RECORD_COLUMNS,
   SCHEDULE_INTERVAL_LIMIT,
+  SCHEDULE_SECONDS_LIMIT,
   TIMEOUT_MINUTES,
   type SwitchCase,
   WATCH_DEPTH_LIMIT,
@@ -208,6 +209,29 @@ export function OptionField(props: Props) {
         />
         <span className="text-xs text-muted-foreground">
           1분부터 {SCHEDULE_INTERVAL_LIMIT}분까지 정할 수 있습니다
+        </span>
+      </label>
+    );
+  }
+
+  if (input === 'seconds') {
+    return (
+      <label className="flex flex-col gap-1">
+        {label}
+        <Input
+          max={SCHEDULE_SECONDS_LIMIT}
+          min={1}
+          onChange={(event) => {
+            const { value: text } = event.target;
+
+            onChange(text === '' ? undefined : Number(text));
+          }}
+          step={1}
+          type="number"
+          value={typeof value === 'number' ? value : ''}
+        />
+        <span className="text-xs text-muted-foreground">
+          1초부터 {SCHEDULE_SECONDS_LIMIT}초까지 정할 수 있습니다
         </span>
       </label>
     );
