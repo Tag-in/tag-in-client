@@ -2,7 +2,9 @@ import {
   chooseBranch,
   chooseDuplicateBranch,
   chooseExtractBranch,
+  hasTrashCondition,
   isBranch,
+  matchesTrashCondition,
   resolveNode,
   readFactsFor,
   stopMessage,
@@ -10,7 +12,12 @@ import {
   type Branch,
 } from '../condition/index.ts';
 import { keepsSource, watchScope } from '../../../shared/pipeline/index.ts';
-import { relativeFolder, type CommandOptions, type RecordOptions } from '../actions/index.ts';
+import {
+  relativeFolder,
+  unmatchedTrash,
+  type CommandOptions,
+  type RecordOptions,
+} from '../actions/index.ts';
 import { assertAllowed, pathKey } from '../path-check/index.ts';
 import { nextNode, type PipelineNode } from '../pipeline/index.ts';
 import { describeFile, type RunLog } from '../run-log/index.ts';
@@ -127,6 +134,18 @@ async function runPlainStep(
   }
 
   if (node.type === 'trash') {
+    if (hasTrashCondition(node)) {
+      const { folder } = watchScope(pipeline);
+
+      await assertAllowed(from, allowedDirs);
+
+      const facts = await readFactsFor(node, from, folder);
+
+      if (!matchesTrashCondition(node, facts)) {
+        throw unmatchedTrash(node, from);
+      }
+    }
+
     const step = {
       pipelineId: context.outputPipelineId,
       stepId,

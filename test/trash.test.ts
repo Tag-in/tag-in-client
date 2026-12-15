@@ -123,3 +123,85 @@ test('미리보기는 파일을 바꾸지 않고, 휴지통 뒤에는 연결할 
 
   log.close();
 });
+
+function conditionalSetup(otherwise?: string) {
+  const root = mkdtempSync(join(base, 'only-'));
+  const input = join(root, 'in');
+  const bin = join(root, 'bin');
+
+  mkdirSync(input);
+  mkdirSync(bin);
+
+  const matching = join(input, 'old.tmp');
+  const other = join(input, 'keep.txt');
+
+  writeFileSync(matching, 'content');
+  writeFileSync(other, 'content');
+
+  const only = { op: 'expression', source: 'ext == "tmp"' };
+  const options = otherwise === undefined ? { only } : { only, otherwise };
+  const nodes = [
+    { id: 'watch', type: 'watch', options: { folder: input }, position },
+    { id: 'trash', type: 'trash', options, position },
+  ];
+  const edges = [{ from: 'watch', fromPort: 'out', to: 'trash' }];
+  const pipeline = parsePipeline({ schemaVersion: 1, id: 'p', name: 'test', nodes, edges });
+  const log = openRunLog(join(root, 'log.db'));
+
+  async function trash(path: string): Promise<void> {
+    renameSync(path, join(bin, basename(path)));
+  }
+
+  return { input, matching, other, bin, pipeline, log, trash };
+}
+
+test('조건에 맞는 파일만 휴지통으로 보낸다', async () => {
+  const { input, matching, other, bin, pipeline, log, trash } = conditionalSetup();
+
+  const trashed = await runPipeline(pipeline, matching, [input], log, trash);
+
+  assert.equal(trashed.status, 'succeeded');
+  assert.ok(existsSync(join(bin, 'old.tmp')));
+
+  const skipped = await runPipeline(pipeline, other, [input], log, trash);
+
+  assert.equal(skipped.status, 'succeeded');
+  assert.ok(existsSync(other));
+  assert.ok(!existsSync(join(bin, 'keep.txt')));
+
+  log.close();
+});
+
+test('조건에 맞지 않을 때 오류 처리를 고르면 실패하고 파일을 둔다', async () => {
+  const { input, other, bin, pipeline, log, trash } = conditionalSetup('error');
+
+  const failed = await runPipeline(pipeline, other, [input], log, trash);
+
+  assert.equal(failed.status, 'failed');
+  assert.ok(existsSync(other));
+  assert.ok(!existsSync(join(bin, 'keep.txt')));
+
+  log.close();
+});
+
+test('미리보기도 조건에 맞지 않는 파일은 그대로 둔다', async () => {
+  const { input, matching, other, pipeline, log } = conditionalSetup();
+
+  const [matched, unmatched] = await previewPipeline(pipeline, [matching, other], [input]);
+
+  assert.deepEqual(matched.steps.at(-1), { operation: 'trash', to: matching });
+  assert.equal(unmatched.steps.at(-1)?.operation, 'stop');
+  assert.ok(!unmatched.steps.some(({ operation }) => operation === 'trash'));
+
+  log.close();
+});
+
+test('조건을 잘못 쓴 휴지통 옵션은 파이프라인을 읽을 때 거부한다', () => {
+  const nodes = [
+    { id: 'watch', type: 'watch', options: { folder: '/in' }, position },
+    { id: 'trash', type: 'trash', options: { only: { op: 'nope' } }, position },
+  ];
+  const edges = [{ from: 'watch', fromPort: 'out', to: 'trash' }];
+
+  assert.throws(() => parsePipeline({ schemaVersion: 1, id: 'p', name: 't', nodes, edges }));
+});

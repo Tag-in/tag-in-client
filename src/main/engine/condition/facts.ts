@@ -51,6 +51,10 @@ function rulesOf({ type, options }: PipelineNode): Rule[] {
     return (options.cases as SwitchCase[]).map(({ rule }) => rule);
   }
 
+  if (type === 'trash' && options.only !== undefined) {
+    return [options.only as Rule];
+  }
+
   return [];
 }
 

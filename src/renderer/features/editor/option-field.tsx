@@ -22,6 +22,7 @@ import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { CasesEditor } from './cases-editor.tsx';
 import { ArgumentsField, ProgramField } from './command-field.tsx';
+import { matchRule } from './rule-draft.ts';
 import { RuleEditor } from './rule-editor.tsx';
 import { VariableField } from './variable-field.tsx';
 import { extractedVariables, VARIABLES } from './variables.ts';
@@ -160,6 +161,32 @@ export function OptionField(props: Props) {
             />
           </label>
         )}
+      </fieldset>
+    );
+  }
+
+  if (input === 'rule' && optional) {
+    if (value === undefined) {
+      return (
+        <div className="flex flex-col gap-1">
+          <span>{label} (선택)</span>
+          <span className="text-xs text-muted-foreground">
+            조건이 없으면 들어온 파일을 모두 버립니다
+          </span>
+          <Button variant="outline" onClick={() => onChange(matchRule('kind'))}>
+            조건 추가
+          </Button>
+        </div>
+      );
+    }
+
+    return (
+      <fieldset className="flex flex-col gap-1">
+        <legend>{label}</legend>
+        <RuleEditor rule={value as Rule} onChange={onChange} />
+        <Button variant="outline" onClick={() => onChange(undefined)}>
+          조건 없애기
+        </Button>
       </fieldset>
     );
   }

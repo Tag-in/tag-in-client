@@ -1,6 +1,8 @@
 import { lstat } from 'node:fs/promises';
 import {
   chooseBranch,
+  hasTrashCondition,
+  matchesTrashCondition,
   chooseDuplicateBranch,
   chooseExtractBranch,
   isBranch,
@@ -28,7 +30,7 @@ import {
   type CallCatalog,
   type PendingVariables,
 } from '../functions/index.ts';
-import { CANCELLED, relativeFolder, TransferSkipped } from '../actions/index.ts';
+import { CANCELLED, relativeFolder, TransferSkipped, unmatchedTrash } from '../actions/index.ts';
 import { createLoops, executionBudget, ExecutionLimitError } from '../loops/index.ts';
 import { assertAllowed } from '../path-check/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
@@ -184,7 +186,7 @@ export async function previewPipeline(
               throw new Error('수정일을 바꾼 뒤 날짜를 쓰는 단계의 결과는 실행해야 알 수 있습니다');
             }
 
-            if (isBranch(node)) {
+            if (isBranch(node) || hasTrashCondition(node)) {
               if (file.zipped) {
                 throw new Error('압축 뒤의 조건 결과는 실행해야 알 수 있습니다');
               }
@@ -196,7 +198,20 @@ export async function previewPipeline(
               if (file.commandOutput) {
                 throw new Error('명령 결과의 조건은 실행해야 알 수 있습니다');
               }
+            }
 
+            if (hasTrashCondition(node)) {
+              await assertAllowed(current, allowedDirs);
+
+              const facts = await readFactsFor(node, current, folder, file.original);
+              const createdAt = file.copied === true ? new Date() : facts.createdAt;
+
+              if (!matchesTrashCondition(node, { ...facts, createdAt })) {
+                throw unmatchedTrash(node, current);
+              }
+            }
+
+            if (isBranch(node)) {
               const branch = await previewCondition(
                 node,
                 current,

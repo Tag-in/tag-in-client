@@ -89,6 +89,10 @@ export const trashAllCheck: PipelineCheck = {
     let node = trigger && nextNode(pipeline, trigger);
 
     while (node !== undefined) {
+      if (node.type === 'trash' && node.options.only !== undefined) {
+        return [];
+      }
+
       if (node.type === 'trash') {
         return [{ nodeId: node.id, message: '조건 없이 들어온 모든 파일을 휴지통으로 보냅니다' }];
       }

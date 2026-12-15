@@ -153,5 +153,18 @@ export const FILE_ACTION_TYPES: Record<string, NodeType> = {
   },
   stripMetadata: { label: '사진 정보 지우기', outputs: ['out'], options: transfer },
   unzip: { label: '해제', outputs: ['out'], options: archive },
-  trash: { label: '휴지통', outputs: [], options: {} },
+  trash: {
+    label: '휴지통',
+    outputs: [],
+    options: {
+      only: { label: '이 조건에 맞는 파일만 버리기', input: 'rule', optional: true },
+      otherwise: {
+        label: '조건에 맞지 않을 때',
+        input: 'choice',
+        optional: true,
+        emptyLabel: '건너뛰고 실행 종료',
+        choices: { error: '오류 처리' },
+      },
+    },
+  },
 };
