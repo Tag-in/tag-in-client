@@ -112,3 +112,24 @@ test('지침의 예시 파이프라인은 실제로 설명한 대로 동작한�
     }
   }
 });
+
+test('AI가 고친 파이프라인을 저장해도 변수 선언과 설정을 잃지 않는다', async () => {
+  const { toPipeline } = await import('../src/main/engine/agent/design.ts');
+  const folder = process.platform === 'win32' ? 'C:\\inbox' : '/inbox';
+  const pipeline = toPipeline(
+    {
+      name: '세기',
+      nodes: [
+        { id: 'watch', type: 'watch', options: { folder } },
+        { id: 'count', type: 'set', options: { name: 'count', operation: 'add', value: '1' } },
+      ],
+      edges: [{ from: 'watch', fromPort: 'out', to: 'count' }],
+      variables: { count: { type: 'number', initial: 0, persistent: true } },
+      settings: { maxSeconds: 30 },
+    },
+    'id-1',
+  );
+
+  assert.deepEqual(pipeline.variables, { count: { type: 'number', initial: 0, persistent: true } });
+  assert.deepEqual(pipeline.settings, { maxSeconds: 30 });
+});

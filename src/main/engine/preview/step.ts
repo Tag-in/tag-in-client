@@ -1,6 +1,7 @@
 import { dirname, extname } from 'node:path';
 import {
   openArchive,
+  zipPassword,
   openImage,
   openResizable,
   planImage,
@@ -11,6 +12,7 @@ import {
   planRename,
   planReplaceName,
   planTransfer,
+  transferCandidate,
   planUnzip,
   planZip,
   readConverted,
@@ -37,6 +39,7 @@ async function planCandidate(
   node: PipelineNode,
   current: string,
   original: string,
+  preserved: string,
 ): Promise<Candidate> {
   const { type, options } = node;
 
@@ -64,9 +67,9 @@ async function planCandidate(
     type === 'stripMetadata'
   ) {
     const transfer = options as unknown as TransferOptions;
-    const target = await planTransfer(current, transfer, original);
+    const target = await planTransfer(current, transfer, original, preserved);
 
-    return (number) => numberedPath(target, number);
+    return transferCandidate(target, transfer.collision);
   }
 
   if (type === 'imageConvert') {
@@ -102,16 +105,16 @@ async function assertCreatable(directory: string): Promise<void> {
   }
 }
 
-async function inspectArchive(current: string, original: string): Promise<void> {
+async function inspectArchive(current: string, original: string, password?: string): Promise<void> {
   const isZip = (path: string) => extname(path).toLowerCase() === '.zip';
 
   if (isZip(current) && !isZip(original)) {
     return;
   }
 
-  const archive = await openArchive(original);
+  const archive = await openArchive(original, password);
 
-  archive.close();
+  await archive.close();
 }
 
 export async function previewNode(
@@ -120,6 +123,7 @@ export async function previewNode(
   original: string,
   allowedDirs: readonly string[],
   files: VirtualFiles,
+  preserved: string,
 ): Promise<string> {
   if (node.type === 'trash') {
     await assertAllowed(current, allowedDirs);
@@ -151,7 +155,7 @@ export async function previewNode(
     return current;
   }
 
-  const candidate = await planCandidate(node, current, original);
+  const candidate = await planCandidate(node, current, original, preserved);
   const keepsSource = [
     'convertEncoding',
     'imageConvert',
@@ -166,7 +170,10 @@ export async function previewNode(
   await assertAllowed(candidate(0), allowedDirs);
 
   if (node.options.folder !== undefined) {
-    await assertDirectory(node.options.folder as string);
+    if (node.options.createFolder !== true) {
+      await assertDirectory(node.options.folder as string);
+    }
+
     await assertCreatable(dirname(candidate(0)));
   }
 
@@ -183,7 +190,13 @@ export async function previewNode(
   }
 
   if (node.type === 'unzip') {
-    await inspectArchive(current, original);
+    const password = await zipPassword(node.options.password);
+
+    await inspectArchive(current, original, password);
+  }
+
+  if (node.type === 'zip') {
+    await zipPassword(node.options.password);
   }
 
   const to = await files.freePath(candidate, keepsSource ? undefined : current);
@@ -192,7 +205,7 @@ export async function previewNode(
     await files.remove(current);
   }
 
-  await files.add(to);
+  await files.add(to, original);
 
   return to;
 }

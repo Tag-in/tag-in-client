@@ -102,6 +102,7 @@ export interface Library {
   duplicate(id: string): Promise<void>;
   exportText(id: string): Promise<string>;
   importText(text: string): Promise<string>;
+  pipelines(): ReadonlyMap<string, Pipeline>;
   read(id: string): Promise<Pipeline>;
   save(pipeline: unknown, pickedFolders: ReadonlySet<string>): Promise<void>;
   remove(id: string): Promise<void>;

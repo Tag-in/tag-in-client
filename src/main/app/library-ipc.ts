@@ -1,5 +1,6 @@
+import { registerZipPasswords } from '../engine/actions/index.ts';
 import { readFile, stat } from 'node:fs/promises';
-import { app, BrowserWindow, ipcMain, nativeTheme, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, nativeTheme, safeStorage, shell } from 'electron';
 import { z } from 'zod';
 import {
   DATA_FOLDER_OPEN_CHANNEL,
@@ -7,6 +8,7 @@ import {
   JSON_READ_CHANNEL,
   JSON_SAVE_CHANNEL,
   FOLDER_REMOVE_CHANNEL,
+  ZIP_PASSWORD_CHANNEL,
   NODE_FOLDER_CHOOSE_CHANNEL,
   PIPELINE_ALLOW_FOLDERS_CHANNEL,
   PIPELINE_APPROVE_CHANNEL,
@@ -63,6 +65,7 @@ import { handle } from './ipc.ts';
 import { readLoginItem, setLoginItem } from './login-item.ts';
 import { writeAppLog } from './app-log.ts';
 import { openMonitoring, type Monitoring } from './monitoring.ts';
+import { registerVariables } from './variables-ipc.ts';
 import { registerRuns } from './run-ipc.ts';
 
 const NAME = z.string().trim().min(1).max(100);
@@ -124,6 +127,7 @@ export async function registerLibrary(): Promise<Registered> {
 
   monitoring.start(library);
   registerRuns(library, monitoring);
+  registerVariables(library, dataDir);
 
   handle(ipcMain, SNAPSHOT_CHANNEL, z.tuple([]), () => {
     monitoring.sync().catch((error: unknown) => console.error(error));
@@ -264,7 +268,10 @@ export async function registerLibrary(): Promise<Registered> {
     const pipeline = parsePipeline(value);
     const { allowedFolders } = await library.active();
 
-    return runGate(pipeline, allowedFolders, currentRuntime());
+    const catalog = new Map(library.pipelines());
+    catalog.set(pipeline.id, pipeline);
+
+    return runGate(pipeline, allowedFolders, currentRuntime(), catalog);
   });
 
   handle(
@@ -329,7 +336,10 @@ export async function registerLibrary(): Promise<Registered> {
     const { allowedFolders } = await library.active();
     const sources = await listSources(pipeline, allowedFolders);
     const shown = sources.slice(0, currentRuntime().previewLimit);
-    const files = await previewPipeline(pipeline, shown, allowedFolders);
+    const catalog = new Map(library.pipelines());
+    catalog.set(pipeline.id, pipeline);
+
+    const files = await previewPipeline(pipeline, shown, allowedFolders, undefined, catalog);
 
     return { total: sources.length, files };
   });
@@ -346,10 +356,34 @@ export async function registerLibrary(): Promise<Registered> {
 
     await assertAllowed(file, allowedFolders);
 
-    const files = await previewPipeline(pipeline, [file], allowedFolders);
+    const catalog = new Map(library.pipelines());
+    catalog.set(pipeline.id, pipeline);
+
+    const files = await previewPipeline(pipeline, [file], allowedFolders, undefined, catalog);
 
     return { total: 1, files };
   });
+
+  registerZipPasswords(async (encrypted) => {
+    const decrypted = await safeStorage.decryptStringAsync(encrypted);
+
+    return decrypted.result;
+  });
+
+  handle(
+    ipcMain,
+    ZIP_PASSWORD_CHANNEL,
+    z.tuple([z.string().min(1).max(1024)]),
+    async (password) => {
+      if (!(await safeStorage.isAsyncEncryptionAvailable())) {
+        throw new Error('운영체제 보안 저장소를 사용할 수 없습니다');
+      }
+
+      const encrypted = await safeStorage.encryptStringAsync(password);
+
+      return 'os:' + encrypted.toString('base64');
+    },
+  );
 
   handle(ipcMain, NODE_FOLDER_CHOOSE_CHANNEL, z.tuple([]), async () => {
     const folder = await chooseFolder('폴더 선택');

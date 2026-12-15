@@ -1,4 +1,4 @@
-import { folderTrigger, NODE_TYPES, outputsOf } from '../node-types.ts';
+import { folderTrigger, nodeFolders, outputsOf } from '../node-types/index.ts';
 import { nextNode } from '../traverse.ts';
 import type { Pipeline, PipelineNode } from '../types.ts';
 import type { Finding, PipelineCheck } from './types.ts';
@@ -13,17 +13,6 @@ const BROAD_FOLDERS = [
 
 function folderKey(path: string): string {
   return path.replaceAll('\\', '/').replace(/\/+$/, '').toLowerCase();
-}
-
-function folderOptionsOf(node: PipelineNode): string[] {
-  const fields = Object.entries(NODE_TYPES[node.type].options);
-  const folders = fields.filter(([, field]) => field.input === 'folder');
-
-  return folders.flatMap(([key]) => {
-    const value = node.options[key];
-
-    return typeof value === 'string' ? [value] : [];
-  });
 }
 
 function isWatched(watchKey: string, depth: number, folder: string): boolean {
@@ -66,10 +55,12 @@ export const outputLoopCheck: PipelineCheck = {
     const watchKey = folderKey(watched.folder);
     const depth =
       typeof watched.trigger.options.depth === 'number' ? watched.trigger.options.depth : 0;
-    const others = pipeline.nodes.filter((node) => node.id !== watched.trigger.id);
+    const others = pipeline.nodes.filter(
+      (node) => node.id !== watched.trigger.id && node.type !== 'forEach',
+    );
 
     return others.flatMap((node) => {
-      const looping = folderOptionsOf(node).filter((folder) => isWatched(watchKey, depth, folder));
+      const looping = nodeFolders(node).filter((folder) => isWatched(watchKey, depth, folder));
 
       return looping.map(() => ({
         nodeId: node.id,
@@ -87,6 +78,10 @@ export const trashAllCheck: PipelineCheck = {
     let node = trigger && nextNode(pipeline, trigger);
 
     while (node !== undefined) {
+      if (node.type === 'trash' && node.options.only !== undefined) {
+        return [];
+      }
+
       if (node.type === 'trash') {
         return [{ nodeId: node.id, message: '조건 없이 들어온 모든 파일을 휴지통으로 보냅니다' }];
       }

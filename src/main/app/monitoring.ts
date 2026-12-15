@@ -113,6 +113,7 @@ export async function openMonitoring(dataDir: string): Promise<Monitoring> {
   const monitor = createMonitor({
     log,
     dataDir,
+    readPipeline: async (id) => library?.pipelines().get(id),
     trash: (path) => shell.trashItem(path),
     onChange: scheduleRefresh,
     effects: createEffects((problem) => {

@@ -13,6 +13,7 @@ export interface CheckResult extends Finding {
 }
 
 export interface CheckContext {
+  pipelines?: ReadonlyMap<string, Pipeline>;
   programIds: ReadonlySet<unknown>;
 }
 

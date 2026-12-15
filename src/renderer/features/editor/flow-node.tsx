@@ -3,8 +3,8 @@ import { TriangleAlert } from 'lucide-react';
 import { isRule } from '../../../shared/condition/index.ts';
 import {
   NODE_TYPES,
-  outputsOf,
   portLabel,
+  portsOf,
   type PipelineNode,
 } from '../../../shared/pipeline/index.ts';
 import { cn } from '@/lib/utils';
@@ -14,7 +14,8 @@ import { describeRule } from './rule-summary.ts';
 export type StepNode = Node<{ node: PipelineNode; name: string; hasProblem: boolean }, 'step'>;
 
 function detail({ options }: PipelineNode): string {
-  const { arguments: command, folder, template, rule, cases, find, replace, message } = options;
+  const { arguments: command, folder, template, cases, find, replace, message } = options;
+  const rule = options.rule ?? options.only;
 
   if (typeof message === 'string') {
     return message;
@@ -46,11 +47,11 @@ function detail({ options }: PipelineNode): string {
 export function FlowNode({ data, selected }: NodeProps<StepNode>) {
   const { node, name, hasProblem } = data;
   const { trigger } = NODE_TYPES[node.type];
-  const outputs = outputsOf(node);
+  const outputs = portsOf(node);
   const Icon = NODE_ICONS[node.type];
   const value = detail(node);
   const subtitle = value || NODE_DESCRIPTIONS[node.type];
-  const isLiteral = value !== '' && !isRule(node.options.rule);
+  const isLiteral = value !== '' && !isRule(node.options.rule ?? node.options.only);
 
   return (
     <div

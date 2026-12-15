@@ -55,6 +55,7 @@ export interface StepRecord {
   modifiedAt: number;
   status: StoredStatus;
   error?: string;
+  message?: string;
   stdout?: string;
   stderr?: string;
 }
@@ -85,7 +86,7 @@ export interface RunLog {
   startStep(step: StepStart): number;
   planStep(stepId: number, result: StepResult): void;
   finishStep(stepId: number, result: StepResult): void;
-  passStep(stepId: number, operation: string): void;
+  passStep(stepId: number, operation: string, message?: string): void;
   failStep(stepId: number, error: string): void;
   saveCommandOutput(stepId: number, output: { stdout: string; stderr: string }): void;
   savePreviousDate(stepId: number, modifiedAt: number): void;

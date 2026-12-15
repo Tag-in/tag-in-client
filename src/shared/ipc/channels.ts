@@ -18,6 +18,12 @@ export const PIPELINE_REMOVE_CHANNEL = 'pipelines:remove';
 
 export const PIPELINE_READ_CHANNEL = 'pipelines:read';
 
+export const VARIABLES_READ_CHANNEL = 'variables:read';
+
+export const VARIABLES_WRITE_CHANNEL = 'variables:write';
+
+export const VARIABLES_RESET_CHANNEL = 'variables:reset';
+
 export const PIPELINE_SAVE_CHANNEL = 'pipelines:save';
 
 export const PIPELINE_CHECK_CHANNEL = 'pipelines:check';
@@ -26,6 +32,7 @@ export const PIPELINE_PREVIEW_CHANNEL = 'pipelines:preview';
 
 export const PIPELINE_PREVIEW_FILE_CHANNEL = 'pipelines:preview-file';
 
+export const ZIP_PASSWORD_CHANNEL = 'zip:protect-password';
 export const NODE_FOLDER_CHOOSE_CHANNEL = 'folders:choose';
 
 export const PIPELINE_ENABLE_CHANNEL = 'pipelines:set-enabled';

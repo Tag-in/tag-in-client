@@ -26,9 +26,28 @@ async function extract(path: string, limit: number): Promise<string> {
   return text.slice(0, limit);
 }
 
-const [path, limit] = process.argv.slice(2);
+async function describe(path: string): Promise<string> {
+  const data = new Uint8Array(await readFile(path));
+  const task = getDocument({ data, verbosity: 0 });
+  const document = await task.promise;
+  const { info } = await document.getMetadata();
+  const fields = info as Record<string, unknown>;
+  const result = {
+    title: fields.Title,
+    author: fields.Author,
+    created: fields.CreationDate,
+    pages: document.numPages,
+  };
 
-extract(path, Number(limit)).then(
+  await task.destroy();
+
+  return JSON.stringify(result);
+}
+
+const [path, argument] = process.argv.slice(2);
+const work = argument === '--info' ? describe(path) : extract(path, Number(argument));
+
+work.then(
   (text) => {
     process.stdout.write(text);
   },

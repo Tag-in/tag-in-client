@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { CancelButton } from './cancel-button.tsx';
+import { ElapsedTime } from './elapsed-time.tsx';
 import { splitPath } from './file-path.ts';
 import { StatusBadge } from './status-badge.tsx';
 import { canRetry, canUndo, operationLabel, statusOf } from './status.ts';
@@ -110,12 +111,18 @@ export function RunRow(props: Props) {
         title={started.toLocaleString('ko-KR')}
       >
         {time}
+        {status === 'running' && (
+          <div>
+            <ElapsedTime startedAt={started.getTime()} />
+          </div>
+        )}
       </TableCell>
       <TableCell className="py-1 pr-3 text-right align-top">
         <div className="flex justify-end @max-2xl:flex-col @max-2xl:items-end">
           {status === 'running' && (
             <CancelButton
-              label={`실행 ${id} 취소`}
+              label={`실행 ${id} 정지`}
+              running
               onCancel={() => run(() => window.tagIn.cancelRun(id))}
             />
           )}

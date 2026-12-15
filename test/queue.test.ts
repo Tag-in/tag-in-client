@@ -10,7 +10,7 @@ test('reducer는 인자를 바꾸지 않는다', () => {
   const empty = Object.freeze({ jobs: Object.freeze([]) });
 
   const added = reduce(empty, { type: 'enqueue', id: 1, pipeline, path: '/a' });
-  const started = reduce(added, { type: 'start', id: 1 });
+  const started = reduce(added, { type: 'start', id: 1, startedAt: 10 });
 
   assert.equal(empty.jobs.length, 0);
   assert.equal(added.jobs[0].status, 'waiting');

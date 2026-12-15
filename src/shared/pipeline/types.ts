@@ -13,33 +13,60 @@ export interface PipelineEdge {
   to: string;
 }
 
+export interface PipelineSettings {
+  maxIterations?: number;
+  maxDepth?: number;
+  maxSeconds?: number;
+}
+
+export type VariableKind = 'number' | 'text' | 'bool' | 'list' | 'map';
+
+export interface VariableDeclaration {
+  type: VariableKind;
+  initial: unknown;
+  persistent?: boolean;
+}
+
 export interface Pipeline {
   schemaVersion: 1;
   id: string;
   name: string;
   nodes: PipelineNode[];
   edges: PipelineEdge[];
+  settings?: PipelineSettings;
+  variables?: Record<string, VariableDeclaration>;
 }
 
 export type Check = (value: unknown, field?: OptionField) => boolean;
 
 export type InputKind =
   | 'folder'
+  | 'folders'
   | 'subfolder'
   | 'template'
+  | 'expression'
+  | 'variable'
   | 'rule'
   | 'program'
   | 'arguments'
   | 'outputName'
   | 'extension'
   | 'minutes'
+  | 'integer'
   | 'depth'
   | 'time'
   | 'interval'
+  | 'seconds'
+  | 'retry'
   | 'toggle'
   | 'cases'
+  | 'nameRules'
   | 'text'
+  | 'password'
   | 'choice'
+  | 'parameters'
+  | 'callArguments'
+  | 'pipeline'
   | 'columns';
 
 export interface OptionField {
@@ -48,6 +75,7 @@ export interface OptionField {
   optional?: true;
   choices?: Record<string, string>;
   emptyLabel?: string;
+  range?: readonly [number, number];
   shownWhen?: { key: string; values: readonly string[] };
 }
 

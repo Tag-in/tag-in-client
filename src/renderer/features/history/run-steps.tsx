@@ -42,7 +42,7 @@ export function RunSteps({ runId, version, run }: Props) {
 
   return (
     <ol className="flex flex-col motion-safe:animate-in motion-safe:fade-in-0">
-      {steps.map(({ id, operation, from, to, size, status, error, stdout, stderr }) => (
+      {steps.map(({ id, operation, from, to, size, status, error, message, stdout, stderr }) => (
         <li
           key={id}
           className="relative ml-1 flex min-w-0 flex-col gap-1 border-l border-border pb-4 pl-4 last:border-transparent last:pb-0"
@@ -71,6 +71,7 @@ export function RunSteps({ runId, version, run }: Props) {
             </div>
           )}
           {error !== undefined && <p className="break-all text-destructive">{error}</p>}
+          {message && <p className="break-all text-muted-foreground">{message}</p>}
           {stdout !== undefined && <Output label="표준 출력" text={stdout} />}
           {stderr !== undefined && <Output label="오류 출력" text={stderr} />}
         </li>

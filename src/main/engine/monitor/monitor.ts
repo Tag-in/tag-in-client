@@ -1,4 +1,4 @@
-import { basename, dirname } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import type { Activity, QueuedJob, UndoOutcome } from '../../../shared/ipc/index.ts';
 import { refuseCommand, type CommandHost } from '../actions/index.ts';
 import { isWithin, pathKey } from '../path-check/index.ts';
@@ -17,6 +17,7 @@ import {
 import { explainFailure, type Trash } from '../safe-fs/index.ts';
 import { startTrigger } from '../trigger/index.ts';
 import { watchScope } from '../../../shared/pipeline/index.ts';
+import { createVariableStore } from '../variables/index.ts';
 import { createWorkLock } from './work-lock.ts';
 import { undoRun } from '../undo/index.ts';
 import { reduce } from './reducer.ts';
@@ -24,6 +25,7 @@ import type { Monitor, MonitorOptions, ProblemAction, Problems, Session } from '
 
 export function createMonitor(options: MonitorOptions): Monitor {
   const { log, dataDir, onChange, onBlocked, trash: discard } = options;
+  const variableStore = createVariableStore(join(dataDir, 'variables'));
   const quitting = new AbortController();
   const host = options.commands ?? refuseCommand;
   const store = logStore(log);
@@ -139,7 +141,13 @@ export function createMonitor(options: MonitorOptions): Monitor {
         isStarted = true;
 
         const commands = commandsUntil(signal);
-        const control = { ...options.effects, signal, onStart };
+        const control = {
+          ...options.effects,
+          signal,
+          onStart,
+          variables: variableStore,
+          readPipeline: options.readPipeline,
+        };
 
         try {
           resolve(await runPipeline(pipeline, path, allowedDirs, log, discard, commands, control));
@@ -318,12 +326,12 @@ export function createMonitor(options: MonitorOptions): Monitor {
       }),
 
     queued(): QueuedJob[] {
-      return queue.getState().jobs.flatMap(({ id, pipeline, path, status }) => {
+      return queue.getState().jobs.flatMap(({ id, pipeline, path, status, startedAt }) => {
         if (status !== 'waiting' && status !== 'running') {
           return [];
         }
 
-        return [{ id, pipelineId: pipeline.id, path, status }];
+        return [{ id, pipelineId: pipeline.id, path, status, startedAt }];
       });
     },
 
@@ -357,6 +365,8 @@ export function createMonitor(options: MonitorOptions): Monitor {
         const commands = commandsUntil(controller.signal);
         const control = {
           ...options.effects,
+          variables: variableStore,
+          readPipeline: options.readPipeline,
           signal: controller.signal,
           onStart: () => track(runId, () => controller.abort(CANCELLED)),
         };

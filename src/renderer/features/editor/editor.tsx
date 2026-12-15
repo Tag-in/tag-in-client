@@ -10,6 +10,7 @@ import {
   Save,
   TriangleAlert,
   Undo2,
+  Variable,
 } from 'lucide-react';
 import type { PipelineSummary, PreviewResult, ProgramSummary } from '../../../shared/ipc/index.ts';
 import type { Pipeline } from '../../../shared/pipeline/index.ts';
@@ -20,7 +21,14 @@ import { Input } from '@/components/ui/input';
 import { IS_MAC } from '@/lib/platform';
 import { JsonDialog } from '../json/json-dialog.tsx';
 import { Canvas } from './canvas.tsx';
-import { addNode, duplicateNode } from './draft.ts';
+import {
+  addNode,
+  changeVariable,
+  declareVariable,
+  duplicateNode,
+  removeVariable,
+  renameVariable,
+} from './draft.ts';
 import type { StepNode } from './flow-node.tsx';
 import { endGroup, record, redo, startHistory, undo, type History } from './history.ts';
 import { nodeNames } from './names.ts';
@@ -32,6 +40,7 @@ import { PreviewDialog } from './preview-dialog.tsx';
 import { ProblemList } from './problem-list.tsx';
 import { blockingOf, problemsOf } from './problems.ts';
 import { commandOf, shortcutLabels } from './shortcuts.ts';
+import { VariablesDialog } from './variables-dialog.tsx';
 
 const NARROW_WIDTH = 900;
 
@@ -44,13 +53,14 @@ function textFieldOf(element: unknown): HTMLInputElement | undefined {
 interface Props {
   id: string;
   summary?: PipelineSummary;
+  pipelines: readonly PipelineSummary[];
   programs: readonly ProgramSummary[];
   run: (command: () => Promise<void>) => void;
   onClose: () => void;
   onDirty: (isDirty: boolean) => void;
 }
 
-export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) {
+export function Editor({ id, summary, pipelines, programs, run, onClose, onDirty }: Props) {
   const [saved, setSaved] = useState<Pipeline>();
   const [history, setHistory] = useState<History>();
   const [selected, setSelected] = useState<string>();
@@ -62,6 +72,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
   const [dismissedId, setDismissedId] = useState<string>();
   const [isAdding, setAdding] = useState(false);
   const [isJsonOpen, setJsonOpen] = useState(false);
+  const [isVariablesOpen, setVariablesOpen] = useState(false);
   const [motionKey, setMotionKey] = useState(0);
   const addedId = useRef<string>(undefined);
   const addButton = useRef<HTMLButtonElement>(null);
@@ -346,7 +357,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
         return;
       }
 
-      setGate({ name: sent.name, findings, tested: result.tested });
+      setGate({ ...result, name: sent.name, findings });
     });
   }
 
@@ -406,7 +417,12 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
             JSON
           </Button>
           <Button
-            disabled={hasProblems}
+            disabled={hasProblems || draft.nodes.some((node) => node.type === 'function')}
+            title={
+              draft.nodes.some((node) => node.type === 'function')
+                ? '호출하는 파이프라인에서 미리보기 하세요'
+                : undefined
+            }
             onClick={() => run(async () => setPreview(await window.tagIn.previewPipeline(draft)))}
             ref={previewButton}
             variant="outline"
@@ -464,6 +480,10 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
               <Plus aria-hidden />
               노드 추가
             </Button>
+            <Button onClick={() => setVariablesOpen(true)} size="sm" variant="ghost">
+              <Variable aria-hidden />
+              변수
+            </Button>
             <Button onClick={arrangeNodes} size="sm" variant="ghost">
               <Network aria-hidden className="-rotate-90" />
               자동 정렬
@@ -502,6 +522,7 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
             onDuplicate={duplicate}
             duplicateShortcut={SHORTCUTS.duplicate}
             pipeline={draft}
+            pipelines={pipelines}
             programs={programs}
             run={run}
           />
@@ -514,6 +535,20 @@ export function Editor({ id, summary, programs, run, onClose, onDirty }: Props) 
         onClose={() => setAdding(false)}
         onCloseAutoFocus={focusAdded}
         onPick={add}
+      />
+
+      <VariablesDialog
+        isOpen={isVariablesOpen}
+        onChange={(name, declaration) =>
+          change((current) => changeVariable(current, name, declaration), name)
+        }
+        onClose={() => setVariablesOpen(false)}
+        onDeclare={() => change(declareVariable)}
+        onRemove={(name) => change((current) => removeVariable(current, name))}
+        onRename={(from, to) => change((current) => renameVariable(current, from, to))}
+        pipeline={draft}
+        run={run}
+        saved={saved}
       />
 
       {isJsonOpen && (

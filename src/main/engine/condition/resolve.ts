@@ -1,15 +1,22 @@
 import { NODE_TYPES, type PipelineNode } from '../../../shared/pipeline/index.ts';
-import { PLACEHOLDER, isVariable } from '../../../shared/template/index.ts';
+import { scopeVariables } from '../variables/index.ts';
+import { isVariable } from '../../../shared/template/index.ts';
+
+const PLACEHOLDER = /\$\$\{|\$\{([\p{L}\p{N}_]+)\}/gu;
 
 const RESOLVED_INPUTS = ['template', 'subfolder', 'outputName'];
 
 function fill(text: string, extracted: Readonly<Record<string, string>>): string {
-  return text.replace(PLACEHOLDER, (placeholder, name: string) => {
-    if (isVariable(name)) {
+  return text.replace(PLACEHOLDER, (placeholder, name?: string) => {
+    if (name === undefined || isVariable(name)) {
       return placeholder;
     }
 
     const value = extracted[name];
+
+    if (value === undefined && Object.hasOwn(scopeVariables(), name)) {
+      return placeholder;
+    }
 
     if (value === undefined) {
       throw new Error(`값이 없습니다: \${${name}}`);

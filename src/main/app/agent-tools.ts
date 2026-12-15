@@ -16,10 +16,10 @@ import {
 } from '../../shared/pipeline/index.ts';
 import { KINDS } from '../../shared/template/index.ts';
 import { defineTool, type AgentTool } from '../engine/agent/index.ts';
+import { DESIGN, toPipeline } from '../engine/agent/design.ts';
 import { runGate } from '../engine/gate/index.ts';
 import type { Library } from '../engine/library/index.ts';
 import { assertAllowed } from '../engine/path-check/index.ts';
-import { parsePipeline } from '../engine/pipeline/index.ts';
 import { listSources, previewPipeline } from '../engine/preview/index.ts';
 import { currentRuntime } from '../engine/runtime/index.ts';
 import { chooseFolder, chooseRunTargets } from './dialogs.ts';
@@ -38,27 +38,6 @@ export interface AgentToolDeps {
 }
 
 const ID = z.string().min(1).describe('파이프라인 id');
-
-const NODE = z.object({
-  id: z.string().min(1),
-  type: z.string().min(1).describe('node_types의 type'),
-  options: z.record(z.string(), z.unknown()),
-  position: z.object({ x: z.number(), y: z.number() }).optional(),
-});
-
-const EDGE = z.object({
-  from: z.string().min(1),
-  fromPort: z.string().min(1),
-  to: z.string().min(1),
-});
-
-const DESIGN = z.object({
-  name: z.string().trim().min(1).max(100),
-  nodes: z.array(NODE).min(1).max(100),
-  edges: z.array(EDGE).max(200),
-});
-
-const NODE_SPACING = 260;
 
 const PREVIEW_FILES = 5;
 
@@ -90,17 +69,6 @@ const CONDITION_RULE = {
     },
   ],
 };
-
-type Design = z.infer<typeof DESIGN>;
-
-function toPipeline(design: Design, id: string): Pipeline {
-  const nodes = design.nodes.map((node, index) => ({
-    ...node,
-    position: node.position ?? { x: index * NODE_SPACING, y: 0 },
-  }));
-
-  return parsePipeline({ schemaVersion: 1, id, name: design.name, nodes, edges: design.edges });
-}
 
 function describeNodeTypes() {
   const types = Object.entries(NODE_TYPES).map(([type, definition]) => ({

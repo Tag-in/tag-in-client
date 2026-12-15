@@ -29,7 +29,7 @@ export async function planRecord(
   statPath = source,
 ): Promise<string> {
   const values = await fileValues(source, statPath);
-  const stem = render(options.name, { ...values, counter: '' });
+  const stem = render(options.name, { ...values, counter: '' }, 'CSV 파일 이름');
 
   return join(options.folder, cleanName(stem, '.csv'));
 }

@@ -33,6 +33,7 @@ export interface MonitorOptions {
   onBlocked?: (pipelineId: string) => void;
   commands?: Pick<CommandHost, 'authorize'>;
   effects?: Effects;
+  readPipeline?: (id: string) => Promise<Pipeline | undefined>;
 }
 
 export interface Monitor {

@@ -27,7 +27,7 @@ function stepLabel({ operation }: PreviewStep): string {
 }
 
 function FileResult({ file }: { file: FilePreview }) {
-  const { source, steps, error } = file;
+  const { source, steps, error, iterations } = file;
   const { label, Icon, tone } = OUTCOMES[outcomeOf(file)];
 
   return (
@@ -37,6 +37,9 @@ function FileResult({ file }: { file: FilePreview }) {
         <span className={cn('shrink-0 text-xs', tone)}>{label}</span>
         <PathText path={source} />
       </div>
+      {iterations !== undefined && (
+        <p className="pt-1 pl-6 text-xs text-muted-foreground">반복 {iterations}회</p>
+      )}
       {steps.map((step, index) => (
         <div key={index} className="pt-1 pl-6">
           <div className="flex gap-2">
@@ -44,6 +47,16 @@ function FileResult({ file }: { file: FilePreview }) {
             <PathText path={step.to} />
           </div>
           {step.arguments !== undefined && <ArgumentList values={step.arguments} />}
+          {step.message && (
+            <p
+              className={cn(
+                'text-xs break-all',
+                step.failedNodeId === undefined ? 'text-muted-foreground' : 'text-destructive',
+              )}
+            >
+              {step.message}
+            </p>
+          )}
         </div>
       ))}
       {error !== undefined && <p className="pt-1 pl-6 text-xs text-destructive">{error}</p>}

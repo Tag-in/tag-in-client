@@ -1,17 +1,30 @@
 import type { PipelineSummary, ProgramSummary, Snapshot } from '../../../shared/ipc/index.ts';
-import { folderOptions, folderTrigger } from '../../../shared/pipeline/index.ts';
+import {
+  folderOptions,
+  folderTrigger,
+  functionTrigger,
+  parametersOf,
+} from '../../../shared/pipeline/index.ts';
 import { assertAllowed, isWithin } from '../path-check/index.ts';
 import type { Pipeline } from '../pipeline/index.ts';
 import { isInterpreter, type Program } from '../program/index.ts';
-import { accessGuide, assertDirectory, isAccessDenied } from '../safe-fs/index.ts';
+import { accessGuide, assertDirectory, codeOf, isAccessDenied } from '../safe-fs/index.ts';
 import { commandState, usesProgram } from './commands.ts';
 import { resolvePreferences } from './preferences.ts';
 import type { Entry, LibraryState } from './types.ts';
 
-async function isUsable(folder: string, allowedFolders: string[]): Promise<boolean> {
+async function isUsable(
+  folder: string,
+  allowedFolders: string[],
+  canCreate: boolean,
+): Promise<boolean> {
   try {
     await assertAllowed(folder, allowedFolders);
-    await assertDirectory(folder);
+    try {
+      await assertDirectory(folder);
+    } catch (error) {
+      return canCreate && codeOf(error) === 'ENOENT';
+    }
 
     return !(await isAccessDenied(folder));
   } catch {
@@ -115,7 +128,12 @@ export async function summarize(entry: Entry, state: LibraryState): Promise<Pipe
   const missingFolders: string[] = [];
 
   for (const folder of new Set(folders)) {
-    const usable = await isUsable(folder, allowedFolders);
+    const canCreate = nodes.every(
+      (node) =>
+        node.options.folder !== folder ||
+        ((node.type === 'move' || node.type === 'copy') && node.options.createFolder === true),
+    );
+    const usable = await isUsable(folder, allowedFolders, canCreate);
 
     if (!usable) {
       missingFolders.push(folder);
@@ -132,6 +150,9 @@ export async function summarize(entry: Entry, state: LibraryState): Promise<Pipe
     watchFolder: String(watch?.options.folder ?? ''),
     enabled: enabledPipelines.includes(id),
     nodeTypes: nodes.map((node) => node.type),
+    ...(functionTrigger(entry.pipeline) === undefined
+      ? {}
+      : { parameters: parametersOf(entry.pipeline) }),
     missingFolders,
     deniedFolders,
     unallowedFolders,

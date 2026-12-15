@@ -1,34 +1,42 @@
 import {
-  chooseBranch,
-  chooseDuplicateBranch,
-  chooseExtractBranch,
-  isBranch,
-  resolveNode,
-  readFactsFor,
-  type Branch,
-} from '../condition/index.ts';
-import { keepsSource, watchScope } from '../../../shared/pipeline/index.ts';
-import {
   CANCELLED,
+  TransferSkipped,
   refuseCommand,
   type CommandHost,
   type CommandOptions,
-  type RecordOptions,
 } from '../actions/index.ts';
-import { assertAllowed, pathKey } from '../path-check/index.ts';
+import {
+  ERROR_PORT,
+  watchScope,
+  functionTrigger,
+  isLoop,
+  isLoopControl,
+} from '../../../shared/pipeline/index.ts';
+import type { Value } from '../../../shared/expression/index.ts';
+import {
+  adoptVariables,
+  callArguments,
+  callTarget,
+  loadCalls,
+  lockVariables,
+  saveVariables,
+  stageVariables,
+  storeReturn,
+  type CallCatalog,
+  type PendingVariables,
+} from '../functions/index.ts';
+import { createLoops, ExecutionLimitError, executionBudget } from '../loops/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
 import { describeFile, type RunLog } from '../run-log/index.ts';
 import { currentRuntime } from '../runtime/index.ts';
 import { explainFailure, type Trash } from '../safe-fs/index.ts';
-import { executeNode } from './action.ts';
-import { runCommandStep } from './command-step.ts';
-import { runDateStep } from './date-step.ts';
-import { isHeavy, withHeavySlot } from './heavy-gate.ts';
-import { runNotifyStep } from './notify-step.ts';
-import { runRecordStep } from './record-step.ts';
+import { evaluateForFile, TemplateError } from '../template/index.ts';
+import { initialVariables, withScope, type RunScope } from '../variables/index.ts';
+import type { RunContext } from './context.ts';
 import { RunLimitError } from './run-limit-error.ts';
-import { refuseTrash, runTrashStep } from './trash-step.ts';
-import type { RunControl, RunResult } from './types.ts';
+import { executeStep } from './step.ts';
+import { refuseTrash } from './trash-step.ts';
+import type { RunControl, RunResult, TraceEvent } from './types.ts';
 
 const RUN_WINDOW_MS = 10 * 60 * 1000;
 
@@ -49,60 +57,18 @@ export async function authorizeCommands(pipeline: Pipeline, commands: CommandHos
   }
 }
 
-async function recordPlacement(
-  pipelineId: string,
-  stepId: number,
-  from: string,
-  to: string,
-  content: string,
-  log: RunLog,
-): Promise<void> {
-  const source = await describeFile(from);
-  const placed = content === from ? source : await describeFile(content);
-
-  if (!source || !placed) {
-    throw new Error(`원본이 없습니다: ${from}`);
+export async function loadScope(pipeline: Pipeline, control: RunControl): Promise<RunScope> {
+  if (control.variables === undefined) {
+    return { variables: initialVariables(pipeline) };
   }
 
-  const key = await pathKey(to);
+  const { values, notice } = await control.variables.load(pipeline);
 
-  const { size, modifiedAt } = placed;
-
-  log.recordOutput(pipelineId, source, { key, size, modifiedAt });
-  log.planStep(stepId, { to, size, modifiedAt });
-}
-
-async function testCondition(
-  node: PipelineNode,
-  path: string,
-  watchFolder: string,
-  allowedDirs: readonly string[],
-): Promise<Branch> {
-  await assertAllowed(path, allowedDirs);
-
-  if (node.type === 'extract') {
-    return chooseExtractBranch(node, path);
+  if (notice !== undefined) {
+    control.notify?.(pipeline.name, notice);
   }
 
-  if (node.type === 'duplicate') {
-    return chooseDuplicateBranch(node, path, allowedDirs);
-  }
-
-  const facts = await readFactsFor(node, path, watchFolder);
-
-  return chooseBranch(node, facts);
-}
-
-function limitHeavy<Result>(
-  node: PipelineNode,
-  control: RunControl,
-  task: () => Promise<Result>,
-): Promise<Result> {
-  if (isHeavy(node.type)) {
-    return withHeavySlot(control.signal, task);
-  }
-
-  return task();
+  return { variables: values };
 }
 
 export async function runPipeline(
@@ -115,35 +81,286 @@ export async function runPipeline(
   control: RunControl = {},
 ): Promise<RunResult> {
   const snapshot = structuredClone(pipeline);
+  if (functionTrigger(snapshot) !== undefined) {
+    throw new Error('함수 파이프라인은 호출 노드로만 실행할 수 있습니다');
+  }
 
+  const catalog = await loadCalls(snapshot, control.readPipeline);
+
+  return lockVariables(catalog, () =>
+    startPipeline(snapshot, sourcePath, allowedDirs, log, trash, commands, control, catalog),
+  );
+}
+
+async function startPipeline(
+  snapshot: Pipeline,
+  sourcePath: string,
+  allowedDirs: readonly string[],
+  log: RunLog,
+  trash: Trash,
+  commands: CommandHost,
+  control: RunControl,
+  catalog: CallCatalog,
+): Promise<RunResult> {
   assertWithinLimit(snapshot.id, log);
   await authorizeCommands(snapshot, commands);
 
   const source = await describeFile(sourcePath).catch(() => undefined);
   const runId = log.startRun(snapshot.id, sourcePath, source);
-  const start = firstNode(snapshot);
+  const first = firstNode(snapshot);
+  const scope = await loadScope(snapshot, control);
 
   control.onStart?.(runId);
 
-  return runSteps(snapshot, start, runId, sourcePath, allowedDirs, log, trash, commands, control);
+  const context = buildContext(
+    snapshot,
+    sourcePath,
+    runId,
+    allowedDirs,
+    log,
+    trash,
+    commands,
+    control,
+    {},
+    scope,
+  );
+
+  return runSteps(context, first, sourcePath, catalog);
 }
 
-export async function runSteps(
+export function buildContext(
   pipeline: Pipeline,
-  start: PipelineNode | undefined,
+  sourcePath: string,
   runId: number,
-  startPath: string,
   allowedDirs: readonly string[],
   log: RunLog,
   trash: Trash,
   commands: CommandHost,
-  control: RunControl = {},
-  extracted: Record<string, string> = {},
-): Promise<RunResult> {
-  let node = start;
-  let currentPath = startPath;
+  control: RunControl,
+  extracted: Record<string, string>,
+  scope: RunScope,
+): RunContext {
+  return {
+    pipeline,
+    runId,
+    sourcePath,
+    watchFolder: watchScope(pipeline).folder,
+    outputPipelineId: pipeline.id,
+    allowedDirs,
+    log,
+    trash,
+    commands,
+    control,
+    extracted,
+    scope,
+  };
+}
 
-  while (node) {
+type Budget = ReturnType<typeof executionBudget>;
+
+interface Frame {
+  budget: Budget;
+  catalog: CallCatalog;
+  pending: PendingVariables;
+  depth: number;
+}
+
+interface WalkResult {
+  path: string;
+  value?: Value;
+  stopped?: boolean;
+  error?: Error;
+  reason?: string;
+}
+
+export async function runSteps(
+  context: RunContext,
+  start: PipelineNode | undefined,
+  startPath: string,
+  catalog?: CallCatalog,
+): Promise<RunResult> {
+  const { pipeline, scope, control, log, runId } = context;
+  const budget = executionBudget(pipeline);
+  const targets = catalog ?? (await loadCalls(pipeline, control.readPipeline));
+  const pending: PendingVariables = new Map();
+  const frame = { budget, catalog: targets, pending, depth: 0 };
+  const result = await walkSteps(context, start, startPath, frame);
+
+  if (result.error !== undefined) {
+    log.finishRun(runId, 'failed');
+
+    return { status: 'failed', error: result.reason ?? explainFailure(result.error) };
+  }
+
+  stageVariables(pending, pipeline, scope);
+
+  try {
+    if (control.variables !== undefined) {
+      await saveVariables(control.variables, pending, () => control.signal?.aborted === true);
+    }
+  } catch (error) {
+    const message = (error as Error).message;
+    const reason =
+      message === CANCELLED
+        ? message
+        : `변수를 저장하지 못했습니다: ${explainFailure(error as Error)}`;
+
+    log.finishRun(runId, 'failed');
+
+    return { status: 'failed', error: reason };
+  }
+
+  log.finishRun(runId, 'succeeded');
+
+  return { status: 'succeeded' };
+}
+
+async function invoke(
+  context: RunContext,
+  node: PipelineNode,
+  path: string,
+  frame: Frame,
+): Promise<WalkResult> {
+  const { control, pipeline, scope, commands } = context;
+  const { budget, catalog, depth } = frame;
+
+  budget.checkDepth(depth + 1);
+
+  const target = callTarget(node, catalog);
+  const args = await callArguments(node, target, path);
+  const pending = new Map(frame.pending);
+
+  stageVariables(pending, pipeline, scope);
+  await authorizeCommands(target, commands);
+
+  const loaded = await loadScope(target, control);
+  const variables = { ...loaded.variables, ...pending.get(target), ...args };
+  const child = { ...context, pipeline: target, extracted: {}, scope: { variables } };
+  const result = await walkSteps(child, firstNode(target), path, {
+    budget,
+    catalog,
+    pending,
+    depth: depth + 1,
+  });
+
+  if (result.error === undefined) {
+    if (!result.stopped) {
+      try {
+        storeReturn(pipeline, node, scope, result.value);
+      } catch (error) {
+        return { path: result.path, error: error as Error };
+      }
+    }
+
+    stageVariables(pending, target, child.scope);
+
+    adoptVariables(
+      frame.pending,
+      pending,
+      pipeline,
+      scope,
+      result.stopped ? undefined : node.options.into,
+    );
+  }
+
+  return result;
+}
+
+function catchableTarget(
+  context: RunContext,
+  node: PipelineNode,
+  error: Error,
+): PipelineNode | undefined {
+  const isStopped =
+    context.control.signal?.aborted === true ||
+    context.commands.signal?.aborted === true ||
+    error.message === CANCELLED;
+  const reachedLimit = error instanceof TemplateError && error.kind === 'limit';
+
+  if (
+    isStopped ||
+    reachedLimit ||
+    error instanceof RunLimitError ||
+    error instanceof ExecutionLimitError
+  ) {
+    return undefined;
+  }
+
+  return nextNode(context.pipeline, node, ERROR_PORT);
+}
+
+function walkSteps(
+  context: RunContext,
+  start: PipelineNode | undefined,
+  startPath: string,
+  frame: Frame,
+): Promise<WalkResult> {
+  const scope = { ...context.scope, measure: frame.budget.measure };
+
+  return withScope(scope, () => walkFrame(context, start, startPath, frame));
+}
+
+async function walkFrame(
+  context: RunContext,
+  start: PipelineNode | undefined,
+  startPath: string,
+  frame: Frame,
+): Promise<WalkResult> {
+  const { budget } = frame;
+  const { pipeline, runId, log, control, scope } = context;
+  const isStopped = () => control.signal?.aborted === true;
+  const loops = createLoops({
+    pipeline,
+    scope,
+    allowedDirs: context.allowedDirs,
+    budget,
+    isStopped,
+  });
+  const batches: { depth: number; next: PipelineNode; paths: string[] }[] = [];
+  let next = start;
+  let finished = false;
+  let currentPath = startPath;
+  let pending: TraceEvent | undefined;
+
+  function finishTrace(): void {
+    if (pending !== undefined) {
+      control.onTrace?.({ ...pending, to: currentPath });
+      pending = undefined;
+    }
+  }
+
+  while (!finished) {
+    finishTrace();
+
+    while (next === undefined && batches.length > 0) {
+      const batch = batches.at(-1);
+
+      if (!batch || batch.depth !== loops.depth) {
+        break;
+      }
+
+      const path = batch.paths.pop();
+
+      if (path === undefined) {
+        batches.pop();
+
+        continue;
+      }
+
+      next = batch.next;
+      currentPath = path;
+    }
+
+    const cursor = loops.resume(next, currentPath);
+    const { node } = cursor;
+    currentPath = cursor.path;
+
+    if (node === undefined) {
+      break;
+    }
+
+    const nodeId = node.id;
+    pending = { runId, nodeId, type: node.type, from: currentPath };
     const stepId = log.startStep({
       runId,
       nodeId: node.id,
@@ -156,115 +373,107 @@ export async function runSteps(
         throw new Error(CANCELLED);
       }
 
-      const from = currentPath;
+      if (isLoop(node)) {
+        const iteration = await loops.advance(node, currentPath);
 
-      if (isBranch(node)) {
-        const { folder } = watchScope(pipeline);
-        const branch = node;
-        const { port, operation, values } = await limitHeavy(branch, control, () =>
-          testCondition(branch, from, folder, allowedDirs),
-        );
+        pending = { ...pending, port: iteration.port };
+        log.passStep(stepId, node.type);
+        next = iteration.node;
+        currentPath = iteration.path;
 
-        log.passStep(stepId, operation);
+        continue;
+      }
 
-        if (values !== undefined) {
-          log.saveExtracted(stepId, values);
-          Object.assign(extracted, values);
+      if (isLoopControl(node)) {
+        while (batches.at(-1)?.depth === loops.depth) {
+          batches.pop();
         }
 
-        node = nextNode(pipeline, node, port);
+        loops.jump(node);
+        log.passStep(stepId, node.type);
+        next = undefined;
 
         continue;
       }
 
-      const resolved = resolveNode(node, extracted);
+      if (node.type === 'call') {
+        const result = await invoke(context, node, currentPath, frame);
+        currentPath = result.path;
 
-      if (node.type === 'trash') {
-        await runTrashStep(pipeline.id, stepId, from, allowedDirs, log, trash);
-        node = nextNode(pipeline, node);
-
-        continue;
-      }
-
-      if (node.type === 'setDate') {
-        const basis = node.options.basis as string;
-        const step = { pipelineId: pipeline.id, stepId, path: from, basis, allowedDirs, log };
-
-        await runDateStep(step);
-        node = nextNode(pipeline, node);
-
-        continue;
-      }
-
-      if (node.type === 'notify' || node.type === 'open') {
-        if (node.type === 'open') {
-          control.reveal?.(from);
-        } else {
-          await runNotifyStep(pipeline.name, from, resolved.options.message as string, control);
+        if (result.error !== undefined) {
+          throw result.error;
         }
 
-        const file = await describeFile(from);
-
-        log.finishStep(stepId, { size: file?.size ?? 0, modifiedAt: file?.modifiedAt ?? 0 });
-        node = nextNode(pipeline, node);
-
-        continue;
-      }
-
-      if (node.type === 'appendRecord') {
-        const options = resolved.options as unknown as RecordOptions;
-        const step = { pipelineId: pipeline.id, stepId, path: from, options, allowedDirs, log };
-
-        await runRecordStep(step);
-        node = nextNode(pipeline, node);
+        log.passStep(stepId, 'call');
+        next = nextNode(pipeline, node);
+        finished = result.stopped === true;
 
         continue;
       }
 
-      if (node.type === 'command') {
-        const commandStep = {
-          pipelineId: pipeline.id,
-          stepId,
-          from,
-          options: resolved.options as unknown as CommandOptions,
-          allowedDirs,
-          log,
-          commands,
-        };
+      if (node.type === 'return') {
+        const value = await evaluateForFile(String(node.options.value), currentPath, '반환값');
 
-        currentPath = await limitHeavy(node, control, () => runCommandStep(commandStep));
-        node = nextNode(pipeline, node);
+        log.passStep(stepId, 'return');
+        finishTrace();
 
-        continue;
+        return { path: currentPath, value };
       }
 
-      const { to } = await limitHeavy(node, control, () =>
-        executeNode(resolved, from, allowedDirs, (path, content = from) =>
-          recordPlacement(pipeline.id, stepId, from, path, content, log),
-        ),
-      );
-      const result = await describeFile(to);
+      const outcome = await executeStep(context, node, currentPath, stepId);
 
-      if (!result) {
-        throw new Error(`결과 파일이 없습니다: ${to}`);
+      if (outcome.port !== undefined) {
+        pending = { ...pending, port: outcome.port };
       }
 
-      const { size, modifiedAt } = result;
+      currentPath = outcome.path;
+      next = outcome.next;
+      finished = node.type === 'stop';
 
-      log.finishStep(stepId, { to, size, modifiedAt });
-      currentPath = keepsSource(node) ? from : to;
-      node = nextNode(pipeline, node);
+      if (outcome.files && next) {
+        batches.push({ depth: loops.depth, next, paths: outcome.files.reverse() });
+        next = undefined;
+      }
     } catch (error) {
-      const reason = explainFailure(error as Error);
+      if (error instanceof TransferSkipped) {
+        log.passStep(stepId, 'stop', error.message);
+        finished = true;
 
+        break;
+      }
+
+      loops.fail(node);
+
+      const failure = explainFailure(error as Error);
+      const reason = error instanceof TemplateError ? `노드 '${nodeId}': ${failure}` : failure;
+      const handler = catchableTarget(context, node, error as Error);
+
+      control.onTrace?.({ ...pending, error: reason } as TraceEvent);
+      pending = undefined;
       log.failStep(stepId, reason);
-      log.finishRun(runId, 'failed');
 
-      return { status: 'failed', error: reason };
+      if (handler !== undefined) {
+        scope.variables.error = reason;
+        scope.variables.errorNode = nodeId;
+        next = handler;
+
+        continue;
+      }
+
+      return { path: currentPath, error: error as Error, reason };
     }
   }
 
-  log.finishRun(runId, 'succeeded');
+  finishTrace();
 
-  return { status: 'succeeded' };
+  if (isStopped()) {
+    const nodeId = start?.id ?? '';
+    const stepId = log.startStep({ runId, nodeId, operation: 'stop', from: currentPath });
+
+    log.failStep(stepId, CANCELLED);
+
+    return { path: currentPath, error: new Error(CANCELLED), reason: CANCELLED };
+  }
+
+  return { path: currentPath, stopped: finished };
 }

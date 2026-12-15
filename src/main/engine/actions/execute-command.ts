@@ -15,6 +15,8 @@ import type { CommandHost, CommandOptions, CommandOutput } from './types.ts';
 
 export const CANCELLED = '사용자가 취소했습니다';
 
+export class CommandExecutionError extends Error {}
+
 const MINUTE_MS = 60 * 1000;
 
 export const refuseCommand: CommandHost = {
@@ -57,7 +59,7 @@ async function assertCreated(output: string): Promise<void> {
   const status = await lstat(output).catch(() => undefined);
 
   if (!status?.isFile()) {
-    throw new Error('명령은 끝났지만 ${output} 파일이 만들어지지 않았습니다');
+    throw new CommandExecutionError('명령은 끝났지만 ${output} 파일이 만들어지지 않았습니다');
   }
 }
 
@@ -97,7 +99,11 @@ export async function executeCommand(
     const failure = failureOf(result, timeout, host.signal?.reason);
 
     if (failure !== undefined) {
-      throw new Error(failure);
+      if (result.interruption === 'aborted') {
+        throw new Error(failure);
+      }
+
+      throw new CommandExecutionError(failure);
     }
 
     const { target } = plan;

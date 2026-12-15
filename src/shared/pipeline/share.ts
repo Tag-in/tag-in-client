@@ -1,4 +1,4 @@
-import { NODE_TYPES } from './node-types.ts';
+import { NODE_TYPES } from './node-types/index.ts';
 import { parsePipeline } from './parse.ts';
 import type { Pipeline, PipelineNode } from './types.ts';
 
@@ -12,12 +12,16 @@ function withoutLocalPaths(node: PipelineNode): PipelineNode {
   const options = { ...node.options };
 
   for (const [key, field] of Object.entries(NODE_TYPES[node.type].options)) {
-    if (field.input === 'folder' && field.optional) {
+    if ((field.input === 'folder' || field.input === 'folders') && field.optional) {
       delete options[key];
     }
 
     if (field.input === 'folder' && !field.optional) {
       options[key] = UNSET_FOLDER;
+    }
+
+    if (field.input === 'password' && key in options) {
+      options[key] = 'unset';
     }
 
     if (field.input === 'program') {

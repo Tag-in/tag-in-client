@@ -1,3 +1,5 @@
+import type { NameRule } from '../../../shared/pipeline/index.ts';
+
 export interface ActionResult {
   operation:
     | 'rename'
@@ -13,11 +15,20 @@ export interface ActionResult {
     | 'unzip';
   from: string;
   to: string;
+  files?: string[];
 }
 
 export interface TransferOptions {
   folder: string;
   subfolder?: string;
+  collision?: 'skip' | 'error';
+  createFolder?: boolean;
+  preservePath?: boolean;
+}
+
+export interface ArchiveOptions extends TransferOptions {
+  password?: string;
+  level?: 'store' | 'fast' | 'normal' | 'maximum';
 }
 
 export interface ConvertOptions extends TransferOptions {
@@ -28,11 +39,21 @@ export interface ConvertOptions extends TransferOptions {
 export interface ImageConvertOptions extends TransferOptions {
   format: 'jpeg' | 'png' | 'webp';
   quality?: 'high' | 'normal' | 'low';
+  qualityValue?: number;
 }
 
 export interface ImageResizeOptions extends TransferOptions {
   longSide?: string;
+  width?: number;
+  height?: number;
+  fit?: 'cover';
+  percent?: number;
+  skipIfSmaller?: boolean;
   rotate?: string;
+}
+
+export interface StripMetadataOptions extends TransferOptions {
+  erase?: 'location';
 }
 
 export interface RecordOptions {
@@ -47,6 +68,7 @@ export interface ReplaceOptions {
   regex?: boolean;
   letterCase?: 'lower' | 'upper';
   spaces?: 'trim' | 'underscore' | 'hyphen';
+  rules?: NameRule[];
 }
 
 export interface CommandOptions {

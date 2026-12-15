@@ -7,6 +7,8 @@ export interface PreviewStep {
   operation: string;
   to: string;
   arguments?: string[];
+  message?: string;
+  failedNodeId?: string;
 }
 
 export interface FilePreview {
@@ -14,6 +16,9 @@ export interface FilePreview {
   steps: PreviewStep[];
   error?: string;
   failedNodeId?: string;
+  reachedLimit?: boolean;
+  iterations?: number;
+  changed?: boolean;
   collided?: boolean;
 }
 
@@ -31,6 +36,7 @@ export interface GateFinding {
 export interface GateResult {
   findings: GateFinding[];
   tested: number;
+  maxIterationsObserved?: number;
 }
 
 export type JsonTarget =
@@ -90,6 +96,7 @@ export interface PipelineSummary {
   watchFolder: string;
   enabled: boolean;
   nodeTypes: string[];
+  parameters?: Record<string, import('../pipeline/index.ts').VariableKind>;
   missingFolders: string[];
   deniedFolders: string[];
   unallowedFolders: string[];
@@ -102,6 +109,7 @@ export interface QueuedJob {
   pipelineId: string;
   path: string;
   status: 'waiting' | 'running';
+  startedAt?: number;
 }
 
 export interface RunItem {
@@ -150,6 +158,7 @@ export interface StepItem {
   size: number;
   status: 'running' | 'succeeded' | 'failed' | 'undone';
   error?: string;
+  message?: string;
   stdout?: string;
   stderr?: string;
 }
@@ -200,10 +209,14 @@ export interface TagInApi {
   exportPipeline(id: string): Promise<boolean>;
   importPipeline(): Promise<boolean>;
   readPipeline(id: string): Promise<Pipeline>;
+  readVariables(pipelineId: string): Promise<Record<string, string>>;
+  writeVariable(pipelineId: string, name: string, json: string): Promise<void>;
+  resetVariable(pipelineId: string, name: string): Promise<void>;
   savePipeline(pipeline: Pipeline, isForced: boolean): Promise<void>;
   checkPipeline(pipeline: Pipeline): Promise<GateResult>;
   previewPipeline(pipeline: Pipeline): Promise<PreviewResult>;
   previewPipelineFile(pipeline: Pipeline): Promise<PreviewResult | undefined>;
+  protectZipPassword(password: string): Promise<string>;
   chooseNodeFolder(): Promise<string | undefined>;
   removePipeline(id: string): Promise<void>;
   setPipelineEnabled(id: string, enabled: boolean): Promise<void>;

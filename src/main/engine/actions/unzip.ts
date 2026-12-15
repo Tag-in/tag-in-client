@@ -6,13 +6,13 @@ import {
   removeCreated,
   type OnPlace,
 } from '../safe-fs/index.ts';
-import type { ActionResult, TransferOptions } from './types.ts';
+import type { ActionResult, ArchiveOptions } from './types.ts';
 import { openArchive } from './zip-entries.ts';
-import { planUnzip } from './zip.ts';
+import { planUnzip, zipPassword } from './zip.ts';
 
 export async function executeUnzip(
   source: string,
-  options: TransferOptions,
+  options: ArchiveOptions,
   allowedDirs: readonly string[],
   onPlace?: OnPlace,
 ): Promise<ActionResult> {
@@ -20,7 +20,8 @@ export async function executeUnzip(
 
   await assertAllowed(source, allowedDirs);
 
-  const archive = await openArchive(source);
+  const password = await zipPassword(options.password);
+  const archive = await openArchive(source, password);
 
   try {
     await prepareDirectory(source, target, options.folder, allowedDirs);
@@ -35,10 +36,10 @@ export async function executeUnzip(
       throw error;
     }
 
-    await fillFolder(folder, archive.items);
+    const files = await fillFolder(folder, archive.items);
 
-    return { operation: 'unzip', from: source, to: folder };
+    return { operation: 'unzip', from: source, to: folder, files };
   } finally {
-    archive.close();
+    await archive.close();
   }
 }

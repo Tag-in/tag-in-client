@@ -1,10 +1,15 @@
 import {
   connectionProblem,
+  isShown,
   NODE_TYPES,
   outputsOf,
+  OPTION_CHECKS,
+  portsOf,
   reachedFrom,
   type Pipeline,
   type PipelineNode,
+  type VariableDeclaration,
+  type VariableKind,
 } from '../../../shared/pipeline/index.ts';
 
 export const COLUMN_WIDTH = 240;
@@ -12,12 +17,20 @@ export const COLUMN_WIDTH = 240;
 export const ROW_HEIGHT = 130;
 
 const DEFAULT_OPTIONS: Record<string, Record<string, unknown>> = {
+  function: { parameters: {} },
+  call: { pipeline: '', arguments: {} },
+  return: { value: 'none' },
   condition: { rule: { op: 'match', field: 'kind', cmp: 'is', value: '이미지' } },
   rename: { template: '${name}' },
   command: { name: '${name}' },
   replaceName: { spaces: 'trim' },
   setDate: { basis: 'name' },
   appendRecord: { name: '처리 목록', columns: ['name', 'size', 'processed'] },
+  set: { name: '', operation: 'assign', value: '0' },
+  stop: { status: 'success' },
+  wait: { seconds: '0' },
+  forEach: { source: 'list', list: '[]', from: '0', to: '3', itemName: 'item', indexName: 'index' },
+  while: { condition: 'false' },
   notify: { message: '${name} 처리를 마쳤습니다' },
   convertEncoding: { encoding: 'auto' },
   imageConvert: { format: 'jpeg' },
@@ -122,6 +135,11 @@ export function addNode(pipeline: Pipeline, type: string, baseId?: string): Adde
   const source = sourcePort(pipeline, base);
   const oldTarget = source && targetOf(pipeline, source);
   const options = structuredClone(DEFAULT_OPTIONS[type] ?? {});
+
+  if (type === 'set') {
+    options.name = Object.keys(pipeline.variables ?? {})[0] ?? '';
+  }
+
   const [output] = outputsOf({ id: '', type, options, position: { x: 0, y: 0 } });
   const isBlocked = oldTarget !== undefined && output === undefined;
   const isEnd = base !== undefined && source === undefined;
@@ -210,7 +228,20 @@ export function setOption(pipeline: Pipeline, id: string, key: string, value: un
     delete options[key];
   }
 
-  const ports = outputsOf({ ...node, options });
+  const updated = { ...node, options };
+
+  if (node.type === 'forEach' && key === 'source') {
+    for (const [name, field] of Object.entries(NODE_TYPES.forEach.options)) {
+      const hidden = !isShown(updated, field);
+      const valid = OPTION_CHECKS[field.input](options[name], field);
+
+      if (hidden && !valid) {
+        delete options[name];
+      }
+    }
+  }
+
+  const ports = portsOf(updated);
   const edges = pipeline.edges.filter(
     ({ from, fromPort }) => from !== id || ports.includes(fromPort),
   );
@@ -219,7 +250,9 @@ export function setOption(pipeline: Pipeline, id: string, key: string, value: un
 }
 
 export function setTrigger(pipeline: Pipeline, id: string, type: string): Pipeline {
-  return updateNode(pipeline, id, { type, options: {} });
+  const options = structuredClone(DEFAULT_OPTIONS[type] ?? {});
+
+  return updateNode(pipeline, id, { type, options });
 }
 
 export function disconnect(pipeline: Pipeline, from: string, fromPort: string): Pipeline {
@@ -245,4 +278,76 @@ export function connect(pipeline: Pipeline, from: string, fromPort: string, to: 
   const cleared = disconnect(pipeline, from, fromPort);
 
   return { ...cleared, edges: [...cleared.edges, { from, fromPort, to }] };
+}
+
+export const INITIAL_BY_KIND: Record<VariableKind, unknown> = {
+  number: 0,
+  text: '',
+  bool: false,
+  list: [],
+  map: {},
+};
+
+function withVariables(
+  pipeline: Pipeline,
+  variables: Record<string, VariableDeclaration>,
+): Pipeline {
+  const next = { ...pipeline };
+
+  delete next.variables;
+
+  if (Object.keys(variables).length === 0) {
+    return next;
+  }
+
+  return { ...next, variables };
+}
+
+export function declareVariable(pipeline: Pipeline): Pipeline {
+  const variables = pipeline.variables ?? {};
+  let number = 1;
+
+  while (Object.hasOwn(variables, `변수${number}`)) {
+    number += 1;
+  }
+
+  const declaration: VariableDeclaration = { type: 'number', initial: 0 };
+
+  return withVariables(pipeline, { ...variables, [`변수${number}`]: declaration });
+}
+
+export function changeVariable(
+  pipeline: Pipeline,
+  name: string,
+  declaration: VariableDeclaration,
+): Pipeline {
+  return withVariables(pipeline, { ...pipeline.variables, [name]: declaration });
+}
+
+export function removeVariable(pipeline: Pipeline, name: string): Pipeline {
+  const rest = { ...pipeline.variables };
+
+  delete rest[name];
+
+  return withVariables(pipeline, rest);
+}
+
+export function renameVariable(pipeline: Pipeline, from: string, to: string): Pipeline {
+  const entries = Object.entries(pipeline.variables ?? {});
+  const renamed = Object.fromEntries(
+    entries.map(([name, declaration]) => [name === from ? to : name, declaration]),
+  );
+  const nodes = pipeline.nodes.map((node) => {
+    if (node.type === 'call' && node.options.into === from) {
+      return { ...node, options: { ...node.options, into: to } };
+    }
+
+    if (node.type !== 'set' || node.options.name !== from) {
+      return node;
+    }
+
+    return { ...node, options: { ...node.options, name: to } };
+  });
+
+  return withVariables({ ...pipeline, nodes }, renamed);
 }

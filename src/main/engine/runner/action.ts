@@ -11,10 +11,12 @@ import {
   executeUnzip,
   executeZip,
   type ActionResult,
+  type ArchiveOptions,
   type ConvertOptions,
   type ImageConvertOptions,
   type ImageResizeOptions,
   type ReplaceOptions,
+  type StripMetadataOptions,
   type TransferOptions,
 } from '../actions/index.ts';
 import type { PipelineNode } from '../pipeline/index.ts';
@@ -25,6 +27,7 @@ export async function executeNode(
   source: string,
   allowedDirs: readonly string[],
   onPlace: OnPlace,
+  preserved: string,
 ): Promise<ActionResult> {
   const { type, options } = node;
 
@@ -65,26 +68,38 @@ export async function executeNode(
   if (type === 'stripMetadata') {
     return executeStripMetadata(
       source,
-      options as unknown as TransferOptions,
+      options as unknown as StripMetadataOptions,
       allowedDirs,
       onPlace,
     );
   }
 
   if (type === 'move') {
-    return executeMove(source, options as unknown as TransferOptions, allowedDirs, onPlace);
+    return executeMove(
+      source,
+      options as unknown as TransferOptions,
+      allowedDirs,
+      onPlace,
+      preserved,
+    );
   }
 
   if (type === 'copy') {
-    return executeCopy(source, options as unknown as TransferOptions, allowedDirs, onPlace);
+    return executeCopy(
+      source,
+      options as unknown as TransferOptions,
+      allowedDirs,
+      onPlace,
+      preserved,
+    );
   }
 
   if (type === 'zip') {
-    return executeZip(source, options as unknown as TransferOptions, allowedDirs, onPlace);
+    return executeZip(source, options as unknown as ArchiveOptions, allowedDirs, onPlace);
   }
 
   if (type === 'unzip') {
-    return executeUnzip(source, options as unknown as TransferOptions, allowedDirs, onPlace);
+    return executeUnzip(source, options as unknown as ArchiveOptions, allowedDirs, onPlace);
   }
 
   throw new Error(`실행할 수 없는 노드 종류: ${type}`);

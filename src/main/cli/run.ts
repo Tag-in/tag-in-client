@@ -1,3 +1,4 @@
+import { relatedPipeline } from './related-pipeline.ts';
 import { dirname } from 'node:path';
 import { realpathNative } from '../engine/path-check/index.ts';
 import { readPipeline } from '../engine/pipeline/index.ts';
@@ -19,7 +20,12 @@ async function assertDatabaseOutside(folder: string, databasePath: string): Prom
   }
 }
 
-async function runJob(job: Job, allowedDirs: string[], log: RunLog): Promise<RunResult> {
+async function runJob(
+  job: Job,
+  allowedDirs: string[],
+  log: RunLog,
+  pipelinePath: string,
+): Promise<RunResult> {
   console.log(`시작: ${job.path}`);
 
   const result = await runPipeline(
@@ -29,7 +35,7 @@ async function runJob(job: Job, allowedDirs: string[], log: RunLog): Promise<Run
     log,
     moveToTrash,
     undefined,
-    terminalEffects,
+    { ...terminalEffects, readPipeline: relatedPipeline(pipelinePath) },
   );
 
   if (result.status === 'succeeded') {
@@ -65,7 +71,7 @@ export async function runCli(options: RunOptions): Promise<void> {
 
   const queue = createQueue(async (job) => {
     try {
-      return await runJob(job, allowedDirs, log);
+      return await runJob(job, allowedDirs, log, pipelinePath);
     } catch (error) {
       reportError(error as Error);
 

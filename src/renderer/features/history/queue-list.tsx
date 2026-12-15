@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { Table, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { CancelButton } from './cancel-button.tsx';
+import { ElapsedTime } from './elapsed-time.tsx';
 import { StatusBadge } from './status-badge.tsx';
 import { STATUSES } from './status.ts';
 
@@ -86,7 +87,7 @@ export function QueueList({ queue, nameOf, run }: Props) {
             </TableRow>
           </TableHeader>
           <tbody>
-            {queue.map(({ id, pipelineId, path, status }) => (
+            {queue.map(({ id, pipelineId, path, status, startedAt }) => (
               <TableRow key={id}>
                 <TableCell className="truncate">{nameOf(pipelineId)}</TableCell>
                 <TableCell>
@@ -94,12 +95,14 @@ export function QueueList({ queue, nameOf, run }: Props) {
                 </TableCell>
                 <TableCell>
                   <StatusBadge status={STATUSES[status]} />
+                  {startedAt !== undefined && <ElapsedTime startedAt={startedAt} />}
                 </TableCell>
                 <TableCell className="text-right">
                   <CancelButton
                     key={status}
-                    label={`${path} ${status === 'waiting' ? '대기 취소' : '실행 취소'}`}
+                    label={`${path} ${status === 'waiting' ? '대기 취소' : '실행 정지'}`}
                     onCancel={() => run(() => window.tagIn.cancelQueued(id))}
+                    running={status === 'running'}
                   />
                 </TableCell>
               </TableRow>

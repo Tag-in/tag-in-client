@@ -1,5 +1,10 @@
 export { planCommand } from './command.ts';
-export { executeCommand, CANCELLED, refuseCommand } from './execute-command.ts';
+export {
+  executeCommand,
+  CANCELLED,
+  CommandExecutionError,
+  refuseCommand,
+} from './execute-command.ts';
 export { planModifiedTime } from './date.ts';
 export { executeConvert, readConverted } from './encoding.ts';
 export {
@@ -14,12 +19,21 @@ export { executeFixExtension, planFixExtension } from './fix-extension.ts';
 export { executeRecord, planRecord } from './record.ts';
 export { executeRename, planRename } from './rename.ts';
 export { executeReplaceName, planReplaceName } from './replace-name.ts';
-export { executeCopy, executeMove, planTransfer } from './transfer.ts';
+export {
+  executeCopy,
+  executeMove,
+  planTransfer,
+  transferCandidate,
+  relativeFolder,
+  TransferSkipped,
+} from './transfer.ts';
+export { unmatchedTrash } from './trash-condition.ts';
 export { executeUnzip } from './unzip.ts';
 export { openArchive } from './zip-entries.ts';
-export { executeZip, planUnzip, planZip } from './zip.ts';
+export { registerZipPasswords, zipPassword, executeZip, planUnzip, planZip } from './zip.ts';
 export type {
   ActionResult,
+  ArchiveOptions,
   AuthorizedProgram,
   CommandHost,
   CommandOptions,
@@ -29,6 +43,7 @@ export type {
   ConvertOptions,
   ImageConvertOptions,
   ImageResizeOptions,
+  StripMetadataOptions,
   ReplaceOptions,
   TransferOptions,
 } from './types.ts';

@@ -12,8 +12,9 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
+import exifr from 'exifr';
 import sharp from 'sharp';
-import { watchScope } from '../src/shared/pipeline/index.ts';
+import { nameRulesProblem, watchScope, type PipelineNode } from '../src/shared/pipeline/index.ts';
 import {
   createBatcher,
   createNotificationHealth,
@@ -21,6 +22,7 @@ import {
 } from '../src/main/engine/notification/index.ts';
 import { createMonitor } from '../src/main/engine/monitor/index.ts';
 import { parsePipeline } from '../src/main/engine/pipeline/index.ts';
+import { chooseDuplicateBranch, chooseExtractBranch } from '../src/main/engine/condition/index.ts';
 import { listSources } from '../src/main/engine/preview/index.ts';
 import { previewPipeline } from '../src/main/engine/preview/index.ts';
 import { undoRun } from '../src/main/engine/undo/index.ts';
@@ -200,6 +202,49 @@ test('이름 바꾸기는 확장자를 두고 찾아 바꾸기, 공백, 대소�
   assert.ok(existsSync(run.source));
 });
 
+test('이름 바꾸기 규칙은 기존 옵션 뒤에 위에서 아래로 차례로 적용된다', async () => {
+  const action = node('r', 'replaceName', {
+    spaces: 'underscore',
+    rules: [
+      { kind: 'cutStart', count: 3 },
+      { kind: 'replace', find: '(\\d+)', replace: '[$1]', regex: true },
+      { kind: 'prefix', text: '2026-' },
+      { kind: 'suffix', text: '_끝' },
+      { kind: 'letterCase', mode: 'upper' },
+    ],
+  });
+  const run = await runOne([action], 'IMG 영수증 123.jpg', 'x');
+  const target = join(run.input, '2026-_영수증_[123]_끝.jpg');
+
+  assert.equal(run.result.status, 'succeeded');
+  assert.equal(run.preview.steps[0].to, target);
+  assert.ok(existsSync(target));
+
+  await run.undo();
+
+  assert.ok(existsSync(run.source));
+});
+
+test('이름 바꾸기 규칙으로 이름이 모두 잘려 나가면 그 파일만 실패하고 원본을 둔다', async () => {
+  const action = node('r', 'replaceName', { rules: [{ kind: 'cutEnd', count: 50 }] });
+  const run = await runOne([action], 'short.txt', 'x');
+
+  assert.equal(run.result.status, 'failed');
+  assert.ok(existsSync(run.source));
+});
+
+test('이름 바꾸기 규칙은 잘못된 규칙과 너무 많은 규칙을 저장 전에 거부한다', () => {
+  const tooMany = Array.from({ length: 11 }, () => ({ kind: 'prefix', text: 'a' }));
+  const badRegex = [{ kind: 'replace', find: '(', regex: true }];
+  const badCount = [{ kind: 'cutStart', count: 0 }];
+
+  for (const rules of [[], tooMany, badRegex, badCount, [{ kind: 'unknown' }]]) {
+    assert.notEqual(nameRulesProblem(rules), undefined);
+  }
+
+  assert.equal(nameRulesProblem([{ kind: 'spaces', mode: 'hyphen' }]), undefined);
+});
+
 test('확장자 바로잡기는 내용과 다른 확장자만 고치고 모르는 형식은 둔다', async () => {
   const png = Buffer.from('\x89PNG\r\n\x1a\n0000', 'latin1');
   const zip = Buffer.from('PK\x03\x040000', 'latin1');
@@ -344,6 +389,75 @@ test('이미지 크기는 긴 변을 줄이고 돌려서 새 파일로 저장한
   assert.equal(existsSync(join(output, 'a.png')), false);
 });
 
+test('이미지 크기는 퍼센트로 줄이고 정확한 크기로 자른다', async () => {
+  const { root, input, output, log } = setup();
+  const percentPipeline = pipelineOf(
+    node('watch', 'watch', { folder: input }),
+    node('r', 'imageResize', { folder: output, percent: 50 }),
+  );
+  const coverPipeline = pipelineOf(
+    node('watch', 'watch', { folder: input }),
+    node('r', 'imageResize', {
+      folder: join(output, 'cover'),
+
+      width: 100,
+      height: 100,
+      fit: 'cover',
+    }),
+  );
+  const source = join(input, 'a.png');
+  const background = { r: 0, g: 0, b: 255 };
+
+  mkdirSync(join(output, 'cover'), { recursive: true });
+
+  await sharp({ create: { width: 400, height: 200, channels: 3, background } })
+    .png()
+    .toFile(source);
+
+  await runPipeline(percentPipeline, source, [root], log);
+  await runPipeline(coverPipeline, source, [root], log);
+
+  log.close();
+
+  const halved = await sharp(join(output, 'a.png')).metadata();
+  const covered = await sharp(join(output, 'cover', 'a.png')).metadata();
+
+  assert.equal(halved.width, 200);
+  assert.equal(halved.height, 100);
+  assert.equal(covered.width, 100);
+  assert.equal(covered.height, 100);
+});
+
+test('이미지 크기는 이미 작으면 건너뛰고 실행을 끝낸다', async () => {
+  const { root, input, output, log } = setup();
+  const pipeline = pipelineOf(
+    node('watch', 'watch', { folder: input }),
+    node('r', 'imageResize', { folder: output, width: 500, skipIfSmaller: true }),
+  );
+  const source = join(input, 'a.png');
+  const background = { r: 0, g: 0, b: 255 };
+
+  await sharp({ create: { width: 400, height: 200, channels: 3, background } })
+    .png()
+    .toFile(source);
+
+  const result = await runPipeline(pipeline, source, [root], log);
+
+  log.close();
+
+  assert.equal(result.status, 'succeeded');
+  assert.equal(existsSync(join(output, 'a.png')), false);
+});
+
+test('이미지 크기는 크기 지정 방식을 둘 이상 받지 않는다', () => {
+  assert.throws(() => {
+    pipelineOf(
+      node('watch', 'watch', { folder: '/in' }),
+      node('r', 'imageResize', { folder: '/out', percent: 50, width: 100 }),
+    );
+  }, /한 가지 방식/);
+});
+
 test('이미지 크기는 줄일 크기와 회전이 모두 없으면 저장하지 않는다', () => {
   assert.throws(() => {
     pipelineOf(
@@ -379,6 +493,58 @@ test('사진 정보 지우기는 EXIF를 지운 새 파일을 만들고 원본�
   assert.equal(stripped.exif, undefined);
   assert.equal(stripped.width, 30);
 });
+
+async function readExif(path: string) {
+  const { exif } = await sharp(path).metadata();
+
+  assert.notEqual(exif, undefined);
+
+  const tiff = exif?.subarray(0, 4).toString('latin1') === 'Exif' ? exif.subarray(6) : exif;
+
+  return exifr.parse(tiff as Buffer, { gps: true });
+}
+
+for (const extension of ['jpg', 'png', 'webp']) {
+  test(`사진 정보 지우기는 위치만 지우기를 고르면 ${extension}의 나머지 정보를 남긴다`, async () => {
+    const { root, input, output, log } = setup();
+    const pipeline = pipelineOf(
+      node('watch', 'watch', { folder: input }),
+      node('s', 'stripMetadata', { folder: output, erase: 'location' }),
+    );
+    const source = join(input, `a.${extension}`);
+    const background = { r: 0, g: 128, b: 0 };
+    const exif = {
+      IFD0: { Copyright: 'keep-me' },
+      IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '37/1 30/1 15/1' },
+    };
+    const image = sharp({ create: { width: 30, height: 20, channels: 3, background } }).withExif(
+      exif,
+    );
+
+    if (extension === 'jpg') {
+      await image.jpeg().toFile(source);
+    } else if (extension === 'png') {
+      await image.png().toFile(source);
+    } else {
+      await image.webp().toFile(source);
+    }
+
+    const result = await runPipeline(pipeline, source, [root], log);
+
+    log.close();
+
+    const placed = join(output, `a.${extension}`);
+    const before = await readExif(source);
+    const after = await readExif(placed);
+
+    assert.equal(result.status, 'succeeded');
+    assert.notEqual(before.GPSLatitude, undefined);
+    assert.equal(after.GPSLatitude, undefined);
+    assert.equal(after.GPSLatitudeRef, undefined);
+    assert.equal(after.Copyright, 'keep-me');
+    assert.equal((await sharp(placed).metadata()).width, 30);
+  });
+}
 
 test('이미지 변환은 이미지가 아닌 파일을 거절한다', async () => {
   const { root, input, output, log } = setup();
@@ -532,6 +698,62 @@ test('중복 확인은 같은 내용의 파일이 있으면 중복으로, 아니
       edges: [{ from: 'd', fromPort: 'true', to: 'x' }],
     });
   }, /없는 출력/);
+});
+
+test('중복 확인은 폴더를 여러 개 보고, 이름과 크기 기준도 고를 수 있다', async () => {
+  const { root } = setup();
+  const first = join(root, 'first');
+  const second = join(root, 'second');
+  const outside = join(tmpdir(), 'outside-folder');
+
+  mkdirSync(first);
+  mkdirSync(second);
+  writeFileSync(join(second, 'a.txt'), 'same');
+  writeFileSync(join(second, 'renamed.txt'), 'same');
+  writeFileSync(join(root, 'a.txt'), 'diff!');
+  writeFileSync(join(root, 'target.txt'), 'same');
+  writeFileSync(join(second, 'b.txt'), 'diff');
+
+  function duplicateNode(options: Record<string, unknown>): PipelineNode {
+    return { id: 'd', type: 'duplicate', options, position: { x: 0, y: 0 } };
+  }
+
+  const target = join(root, 'target.txt');
+  const onlyFirst = duplicateNode({ folder: first });
+  const both = duplicateNode({ folder: first, moreFolders: [second] });
+  const byName = duplicateNode({ folder: first, moreFolders: [second], criterion: 'nameSize' });
+  const sameName = join(root, 'a.txt');
+
+  assert.equal((await chooseDuplicateBranch(onlyFirst, target, [root])).port, 'new');
+  assert.equal((await chooseDuplicateBranch(both, target, [root])).port, 'duplicate');
+  assert.equal((await chooseDuplicateBranch(byName, target, [root])).port, 'new');
+  assert.equal((await chooseDuplicateBranch(byName, sameName, [root])).port, 'new');
+
+  writeFileSync(join(root, 'b.txt'), 'diff');
+
+  assert.equal(
+    (await chooseDuplicateBranch(byName, join(root, 'b.txt'), [root])).port,
+    'duplicate',
+  );
+
+  await assert.rejects(
+    chooseDuplicateBranch(duplicateNode({ folder: first, moreFolders: [outside] }), target, [root]),
+  );
+
+  const parsed = (moreFolders: unknown) => {
+    const nodes = [
+      node('watch', 'watch', { folder: root }),
+      duplicateNode({ folder: first, moreFolders }),
+    ];
+    const edges = [{ from: 'watch', fromPort: 'out', to: 'd' }];
+
+    return parsePipeline({ schemaVersion: 1, id: 'p', name: 'test', nodes, edges });
+  };
+
+  assert.doesNotThrow(() => parsed([second]));
+  assert.throws(() => parsed([]));
+  assert.throws(() => parsed(['relative/path']));
+  assert.throws(() => parsed(Array.from({ length: 11 }, (_, index) => join(root, `f${index}`))));
 });
 
 function pdfWith(text: string): Buffer {
@@ -753,4 +975,62 @@ test('값 추출은 파일 내용에서도 뽑고, 경로 문자는 바꾸고, �
   assert.throws(parse('(?<a'), /정규식/);
   assert.throws(parse('abc'), /묶음/);
   assert.throws(parse('(?<name>a)'), /이미 쓰는/);
+});
+
+test('값 추출은 사진·PDF·파일 정보를 항목 이름으로 뽑고, 없으면 missing으로 보낸다', async () => {
+  const { input, log } = setup();
+  const photo = join(input, 'a.jpg');
+  const pdf = join(input, 'a.pdf');
+  const plain = join(input, 'a.txt');
+  const background = { r: 0, g: 128, b: 0 };
+
+  await sharp({ create: { width: 30, height: 20, channels: 3, background } })
+    .withExif({ IFD0: { Make: 'Canon', Model: 'Canon EOS 5D' } })
+    .jpeg()
+    .toFile(photo);
+
+  const pdfBytes = pdfWith('hello')
+    .toString('latin1')
+    .replace(
+      '<< /Type /Catalog',
+      '<< /Title (보고서) /CreationDate (D:20240102030405) /Type /Catalog',
+    );
+
+  writeFileSync(pdf, pdfBytes, 'latin1');
+  writeFileSync(plain, 'abcde');
+
+  const extract = (source: string, field: string): PipelineNode => {
+    return { id: 'e', type: 'extract', options: { source, field }, position: { x: 0, y: 0 } };
+  };
+  const camera = await chooseExtractBranch(extract('photo', '카메라'), photo);
+  const width = await chooseExtractBranch(extract('photo', '사진너비'), photo);
+  const size = await chooseExtractBranch(extract('file', '파일크기'), plain);
+  const pages = await chooseExtractBranch(extract('pdf', '쪽수'), pdf);
+  const noDate = await chooseExtractBranch(extract('photo', '촬영일'), photo);
+  const notPhoto = await chooseExtractBranch(extract('photo', '카메라'), plain);
+
+  assert.deepEqual(camera.values, { 카메라: 'Canon EOS 5D' });
+  assert.deepEqual(width.values, { 사진너비: '30' });
+  assert.deepEqual(size.values, { 파일크기: '5' });
+  assert.deepEqual(pages.values, { 쪽수: '1' });
+  assert.equal(noDate.port, 'missing');
+  assert.equal(notPhoto.port, 'missing');
+
+  const parse = (options: object) => {
+    return () => {
+      return parsePipeline({
+        schemaVersion: 1,
+        id: 'p',
+        name: 't',
+        edges: [{ from: 'w', fromPort: 'out', to: 'e' }],
+        nodes: [node('w', 'manual'), node('e', 'extract', options)],
+      });
+    };
+  };
+
+  assert.doesNotThrow(parse({ source: 'pdf', field: 'PDF제목' }));
+  assert.throws(parse({ source: 'pdf', field: '카메라' }), /맞는 항목/);
+  assert.throws(parse({ source: 'photo' }), /값이 없거나/);
+
+  log.close();
 });

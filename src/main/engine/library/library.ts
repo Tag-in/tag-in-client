@@ -340,6 +340,8 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
       }).then(() => name);
     },
 
+    pipelines: () => new Map(state.entries.map(({ pipeline }) => [pipeline.id, pipeline])),
+
     read: (id) => serial(async () => find(id).pipeline),
 
     save: (value, pickedFolders) =>

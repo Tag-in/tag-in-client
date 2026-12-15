@@ -78,7 +78,7 @@ src/
 | `shared/expression` | 값 모델, 식 파서와 평가기, 내장 함수 (6단계 묶음 1, [식과 값](spec/expression.md)). 순수 함수만 둔다 |
 | `shared/command` | 명령 인자 나누기와 변수 치환 |
 | `preload` | `window.tagIn`에 기능별 함수 노출 |
-| `renderer` | React 화면. 대시보드는 `features/dashboard/`, 노드 편집기는 `features/editor/`, 실행 기록은 `features/history/`, JSON 편집은 `features/json/`, 사이드바와 화면 전환은 `features/shell/`, AI 버튼과 대화창은 `features/agent/`, shadcn/ui 구성 요소는 `components/ui/` |
+| `renderer` | React 화면. 대시보드는 `features/dashboard/`, 노드 편집기는 `features/editor/`, 실행 기록은 `features/history/`, JSON 편집은 `features/json/`, 사이드바와 화면 전환은 `features/shell/`, 파이프라인 목록의 탭과 끌어다 놓기는 `features/pipeline-list.tsx`·`drop-zone.tsx`·`file-drop.ts`, AI 버튼과 대화창은 `features/agent/`, shadcn/ui 구성 요소는 `components/ui/` |
 | `main/cli` | 터미널 실행. 인자를 읽고 아래 도메인을 연결한다 |
 | `engine/pipeline` | 파이프라인 JSON 읽기. `shared` 검증에 운영체제의 절대 경로 검사를 더한다 |
 | `engine/library` | 파이프라인 목록, 앱 설정, 환경 설정, 등록 프로그램 목록과 명령 승인. 읽기, 저장, JSON 직접 편집, reducer, 스냅샷 |
@@ -95,7 +95,8 @@ src/
 | `engine/trigger` | 감시 시작, 예약 시각 계산과 확인, 놓친 파일 처리, 결과 파일 거르기 |
 | `engine/manual` | 수동 실행 대상 모으기. 폴더 펼치기, 허용 폴더 밖과 제외 파일 구분 |
 | `engine/queue` | 대기열. reducer로 상태를 바꾸고 서로 다른 파일을 최대 4개까지 동시에 실행한다. 대기 항목의 저장, 재개, 취소. 실행 중 항목의 취소 |
-| `engine/runner` | 조건 노드의 평가와 분기, 액션·명령 노드를 차례로 실행, 실패한 실행의 재시도, 실행 횟수 상한 |
+| `engine/runner` | 조건 노드의 평가와 분기, 액션·명령 노드를 차례로 실행, 실패한 실행의 재시도, 실행 횟수 상한. 묶음 2부터 반복, 호출, `error` 포트, 안전선을 컨텍스트와 스택으로 집행 |
+| `engine/variables` | 지속 변수의 읽기와 쓰기, 실행 컨텍스트의 변수 저장소 (6단계 묶음 2, [변수와 제어 흐름](spec/control-flow.md)) |
 | `engine/preview` | 파일을 바꾸지 않고 예상 결과 계산 |
 | `engine/undo` | 실행 하나를 단계의 역순으로 되돌리기 |
 | `engine/runtime` | 실행 설정(완료 판단 시간, 한도, 제외 목록)의 현재 값. 모듈 상태 하나이며 `engine/library`가 갱신하고 감시, 실행기, `safe-fs`, ZIP이 읽는다. 값은 `preferences.json`의 `execution`이다 |

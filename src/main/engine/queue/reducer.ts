@@ -37,7 +37,7 @@ export function reduce(state: QueueState, action: QueueAction): QueueState {
   }
 
   if (action.type === 'start') {
-    return update(state, action.id, { status: 'running' });
+    return update(state, action.id, { status: 'running', startedAt: action.startedAt });
   }
 
   if (action.type === 'cancel') {

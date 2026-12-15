@@ -1,13 +1,17 @@
 import { open, readFile, stat } from 'node:fs/promises';
 
+export function openRead(path: string) {
+  return open(path, 'r');
+}
+
 export async function probeRead(path: string): Promise<void> {
-  const handle = await open(path, 'r');
+  const handle = await openRead(path);
 
   await handle.close();
 }
 
 export async function readHead(path: string, length: number): Promise<Buffer> {
-  const handle = await open(path, 'r');
+  const handle = await openRead(path);
 
   try {
     const buffer = Buffer.alloc(length);

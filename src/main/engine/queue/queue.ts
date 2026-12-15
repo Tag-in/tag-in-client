@@ -50,7 +50,7 @@ export function createQueue(
     const controller = new AbortController();
 
     controllers.set(id, controller);
-    dispatch({ type: 'start', id });
+    dispatch({ type: 'start', id, startedAt: Date.now() });
 
     const { status, error } = await attempt(job, controller.signal);
     const isCancelled = controller.signal.aborted && status === 'failed';

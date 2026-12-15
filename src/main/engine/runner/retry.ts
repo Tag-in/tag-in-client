@@ -1,4 +1,5 @@
-import { keepsSource, outputsOf } from '../../../shared/pipeline/index.ts';
+import { ERROR_PORT, isLoop, keepsSource, outputsOf } from '../../../shared/pipeline/index.ts';
+import { loadCalls, lockVariables } from '../functions/index.ts';
 import { refuseCommand, type CommandHost } from '../actions/index.ts';
 import { conditionPort, isBranch } from '../condition/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
@@ -10,7 +11,7 @@ import {
   type StepRecord,
 } from '../run-log/index.ts';
 import type { Trash } from '../safe-fs/index.ts';
-import { authorizeCommands, runSteps } from './run.ts';
+import { authorizeCommands, buildContext, loadScope, runSteps } from './run.ts';
 import { refuseTrash } from './trash-step.ts';
 import type { RunControl, RunResult } from './types.ts';
 
@@ -34,6 +35,7 @@ function findFailedRun(runId: number, pipelineId: string, log: RunLog): RunRecor
 
 interface Progress {
   next: PipelineNode | undefined;
+  caught?: { message: string; nodeId: string };
   previous?: StepRecord;
   path?: string;
 }
@@ -42,8 +44,20 @@ function followSteps(pipeline: Pipeline, finished: readonly StepRecord[]): Progr
   let node = firstNode(pipeline);
   let previous: StepRecord | undefined;
   let path: string | undefined;
+  let caught: Progress['caught'];
 
   for (const step of finished) {
+    if (step.status === 'failed') {
+      if (!node || node.id !== step.nodeId) {
+        throw new Error(`끝난 단계가 지금 파이프라인과 다릅니다: ${step.nodeId}`);
+      }
+
+      caught = { message: step.error ?? '', nodeId: step.nodeId };
+      node = nextNode(pipeline, node, ERROR_PORT);
+
+      continue;
+    }
+
     const isCondition = node !== undefined && isBranch(node);
     const port = isCondition ? conditionPort(step.operation) : undefined;
     const hasPort = port !== undefined && node !== undefined && outputsOf(node).includes(port);
@@ -61,7 +75,7 @@ function followSteps(pipeline: Pipeline, finished: readonly StepRecord[]): Progr
     node = nextNode(pipeline, node, port);
   }
 
-  return { next: node, previous, path };
+  return { next: node, previous, path, caught };
 }
 
 async function assertUnchanged(
@@ -99,30 +113,68 @@ export async function retryRun(
     throw new Error(`일부를 되돌린 실행은 재시도할 수 없습니다: ${runId}`);
   }
 
-  const finished = steps.filter((step) => step.status === 'succeeded');
+  if (steps.some((step) => step.operation === 'call')) {
+    throw new Error('함수를 호출한 실행은 중간 단계부터 재시도할 수 없습니다');
+  }
+
+  if (steps.some((step) => step.operation === 'unzip' && step.status === 'succeeded')) {
+    throw new Error('해제 후 파일별 처리를 시작한 실행은 중간 단계부터 재시도할 수 없습니다');
+  }
+
+  const finished = steps.filter((step, index) => {
+    if (step.status === 'succeeded') {
+      return true;
+    }
+
+    const following = steps[index + 1];
+
+    return step.status === 'failed' && following !== undefined && following.nodeId !== step.nodeId;
+  });
+  const loopIds = new Set(snapshot.nodes.filter(isLoop).map(({ id }) => id));
+  const enteredLoop = finished.some(
+    (step) => step.status === 'succeeded' && loopIds.has(step.nodeId),
+  );
+
+  if (enteredLoop) {
+    throw new Error('반복에 들어간 실행은 중간 단계부터 재시도할 수 없습니다');
+  }
+
   const progress = followSteps(snapshot, finished);
-  const { next, previous } = progress;
+  const { next, previous, caught } = progress;
   const path = progress.path ?? run.sourcePath;
   const lastStep = steps.at(-1);
   const planned = lastStep?.status === 'failed' ? lastStep.to : undefined;
 
-  await assertUnchanged(path, previous, planned);
-  await authorizeCommands(snapshot, commands);
-  log.resumeRun(runId);
-  control.onStart?.(runId);
+  const catalog = await loadCalls(snapshot, control.readPipeline);
 
-  const extracted = log.extractedOf(runId);
+  return lockVariables(catalog, async () => {
+    await assertUnchanged(path, previous, planned);
+    await authorizeCommands(snapshot, commands);
+    log.resumeRun(runId);
+    control.onStart?.(runId);
 
-  return runSteps(
-    snapshot,
-    next,
-    runId,
-    path,
-    allowedDirs,
-    log,
-    trash,
-    commands,
-    control,
-    extracted,
-  );
+    const extracted = log.extractedOf(runId);
+    const scope = await loadScope(snapshot, control);
+    Object.assign(scope.variables, extracted);
+
+    if (caught !== undefined) {
+      scope.variables.error = caught.message;
+      scope.variables.errorNode = caught.nodeId;
+    }
+
+    const context = buildContext(
+      snapshot,
+      run.sourcePath,
+      runId,
+      allowedDirs,
+      log,
+      trash,
+      commands,
+      control,
+      extracted,
+      scope,
+    );
+
+    return runSteps(context, next, path, catalog);
+  });
 }
