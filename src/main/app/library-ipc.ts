@@ -1,3 +1,4 @@
+import { readFile, stat } from 'node:fs/promises';
 import { app, BrowserWindow, ipcMain, nativeTheme, shell } from 'electron';
 import { z } from 'zod';
 import {
@@ -10,6 +11,8 @@ import {
   PIPELINE_APPROVE_CHANNEL,
   PIPELINE_CREATE_CHANNEL,
   PIPELINE_DUPLICATE_CHANNEL,
+  PIPELINE_EXPORT_CHANNEL,
+  PIPELINE_IMPORT_CHANNEL,
   PIPELINE_ENABLE_CHANNEL,
   PIPELINE_PREVIEW_CHANNEL,
   PIPELINE_PREVIEW_FILE_CHANNEL,
@@ -32,9 +35,12 @@ import { assertAllowed, realpathNative } from '../engine/path-check/index.ts';
 import { folderTrigger } from '../../shared/pipeline/index.ts';
 import { parsePipeline } from '../engine/pipeline/index.ts';
 import { listSources, previewPipeline } from '../engine/preview/index.ts';
+import { writeAtomic } from '../engine/safe-fs/index.ts';
 import { inspectProgram, isInterpreter } from '../engine/program/index.ts';
 import {
+  chooseExportFile,
   chooseFolder,
+  chooseImportFile,
   chooseProgram,
   chooseSample,
   confirmCommands,
@@ -57,6 +63,8 @@ const ID = z.string().min(1);
 const PIPELINE = z.record(z.string(), z.unknown());
 
 const PREVIEW_LIMIT = 100;
+
+const IMPORT_SIZE_LIMIT = 1_000_000;
 
 const JSON_TARGET = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('pipeline'), id: ID }),
@@ -193,6 +201,41 @@ export async function registerLibrary(): Promise<Registered> {
   });
 
   handle(ipcMain, PIPELINE_DUPLICATE_CHANNEL, z.tuple([ID]), (id) => library.duplicate(id));
+
+  handle(ipcMain, PIPELINE_EXPORT_CHANNEL, z.tuple([ID]), async (id) => {
+    const { name } = await library.read(id);
+    const file = await chooseExportFile(name);
+
+    if (file === undefined) {
+      return false;
+    }
+
+    const text = await library.exportText(id);
+
+    await writeAtomic(file, text);
+
+    return true;
+  });
+
+  handle(ipcMain, PIPELINE_IMPORT_CHANNEL, z.tuple([]), async () => {
+    const file = await chooseImportFile();
+
+    if (file === undefined) {
+      return false;
+    }
+
+    const { size } = await stat(file);
+
+    if (size > IMPORT_SIZE_LIMIT) {
+      throw new Error('파일이 너무 큽니다');
+    }
+
+    const text = await readFile(file, 'utf8');
+
+    await library.importText(text);
+
+    return true;
+  });
 
   handle(ipcMain, PIPELINE_READ_CHANNEL, z.tuple([ID]), (id) => library.read(id));
 

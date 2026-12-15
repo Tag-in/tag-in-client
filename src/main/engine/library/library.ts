@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
-import { folderOptions } from '../../../shared/pipeline/index.ts';
+import {
+  exportPipeline,
+  folderOptions,
+  importPipeline,
+  numberedName,
+} from '../../../shared/pipeline/index.ts';
 import type { AuthorizedProgram, CommandOptions } from '../actions/index.ts';
 import { parsePipeline, type Pipeline } from '../pipeline/index.ts';
 import { ApprovalError, approvalHash, inspectProgram, type Program } from '../program/index.ts';
@@ -8,7 +13,7 @@ import { accessGuide, assertDirectory, writeAtomic } from '../safe-fs/index.ts';
 import { commandsOf, usesProgram } from './commands.ts';
 import { openJsonEditor } from './json-edit.ts';
 import { loadState } from './load.ts';
-import { assertNewName, toText } from './text.ts';
+import { assertNewName, parseJson, toText } from './text.ts';
 import {
   mergePreferences,
   resolvePreferences,
@@ -310,6 +315,22 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
 
         await savePipeline({ ...pipeline, id: randomUUID(), name: `${pipeline.name} 복사본` });
       }),
+
+    exportText: (id) => serial(async () => toText(exportPipeline(find(id).pipeline))),
+
+    importText: (text) => {
+      let name = '';
+
+      return command(async () => {
+        const imported = importPipeline(parseJson(text), randomUUID());
+        const taken = state.entries.map((entry) => entry.pipeline.name);
+
+        name = numberedName(imported.name, taken);
+        assertNewName(name);
+
+        await savePipeline({ ...imported, name });
+      }).then(() => name);
+    },
 
     read: (id) => serial(async () => find(id).pipeline),
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Braces, Plus, SearchX, Workflow } from 'lucide-react';
+import { Braces, Plus, Upload, SearchX, Workflow } from 'lucide-react';
 import type { Snapshot } from '../../shared/ipc/index.ts';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -70,11 +70,24 @@ export function PipelineList({ snapshot, run, onEdit, onShowHistory }: Props) {
             파일이나 폴더를 카드에 끌어다 놓으면 바로 실행합니다.
           </p>
         </div>
-        <CreatePipeline run={run}>
-          <Button>
-            <Plus aria-hidden />새 파이프라인
+        <div className="flex items-center gap-2">
+          <Button
+            onClick={() =>
+              run(async () => {
+                await window.tagIn.importPipeline();
+              })
+            }
+            variant="outline"
+          >
+            <Upload aria-hidden />
+            가져오기
           </Button>
-        </CreatePipeline>
+          <CreatePipeline run={run}>
+            <Button>
+              <Plus aria-hidden />새 파이프라인
+            </Button>
+          </CreatePipeline>
+        </div>
       </div>
 
       {pipelines.length > 0 && (

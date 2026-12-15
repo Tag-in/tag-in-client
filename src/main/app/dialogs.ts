@@ -1,4 +1,4 @@
-import { BrowserWindow, dialog, type OpenDialogOptions } from 'electron';
+import { BrowserWindow, dialog, type OpenDialogOptions, type SaveDialogOptions } from 'electron';
 import { parseArguments } from '../../shared/command/index.ts';
 import type { RunTarget } from '../../shared/ipc/index.ts';
 import type { JsonNeeds, PendingCommand } from '../engine/library/index.ts';
@@ -18,6 +18,34 @@ export async function chooseSample(folder?: string): Promise<string | undefined>
     title: '미리 볼 파일 선택',
     defaultPath: folder,
     properties: ['openFile'],
+  };
+  const parent = BrowserWindow.getFocusedWindow();
+  const opened = parent ? dialog.showOpenDialog(parent, options) : dialog.showOpenDialog(options);
+  const { canceled, filePaths } = await opened;
+
+  return canceled ? undefined : filePaths[0];
+}
+
+const JSON_FILTERS = [{ name: 'JSON', extensions: ['json'] }];
+
+export async function chooseExportFile(name: string): Promise<string | undefined> {
+  const options: SaveDialogOptions = {
+    title: '파이프라인 내보내기',
+    defaultPath: `${name}.json`,
+    filters: JSON_FILTERS,
+  };
+  const parent = BrowserWindow.getFocusedWindow();
+  const saved = parent ? dialog.showSaveDialog(parent, options) : dialog.showSaveDialog(options);
+  const { canceled, filePath } = await saved;
+
+  return canceled ? undefined : filePath;
+}
+
+export async function chooseImportFile(): Promise<string | undefined> {
+  const options: OpenDialogOptions = {
+    title: '가져올 파이프라인 선택',
+    properties: ['openFile'],
+    filters: JSON_FILTERS,
   };
   const parent = BrowserWindow.getFocusedWindow();
   const opened = parent ? dialog.showOpenDialog(parent, options) : dialog.showOpenDialog(options);
