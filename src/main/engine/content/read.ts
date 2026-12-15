@@ -58,7 +58,7 @@ function decodeText(bytes: Buffer, isTruncated: boolean): string {
   }
 }
 
-function extractPdf(path: string): Promise<string> {
+function runPdfWorker(path: string, argument: string): Promise<string> {
   const options = {
     env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
     timeout: PDF_TIMEOUT_MS,
@@ -67,10 +67,56 @@ function extractPdf(path: string): Promise<string> {
   };
 
   return new Promise((resolve) => {
-    execFile(process.execPath, [WORKER, path, String(CONTENT_LIMIT)], options, (error, stdout) => {
+    execFile(process.execPath, [WORKER, path, argument], options, (error, stdout) => {
       resolve(error === null ? stdout : '');
     });
   });
+}
+
+function extractPdf(path: string): Promise<string> {
+  return runPdfWorker(path, String(CONTENT_LIMIT));
+}
+
+export interface PdfInfo {
+  title?: string;
+  author?: string;
+  created?: Date;
+  pages: number;
+}
+
+const PDF_DATE = /^D:(\d{4})(\d{2})?(\d{2})?/;
+
+function pdfDate(value: unknown): Date | undefined {
+  const found = typeof value === 'string' ? PDF_DATE.exec(value) : null;
+
+  if (found === null) {
+    return undefined;
+  }
+
+  const [, year, month = '01', day = '01'] = found;
+
+  return new Date(Number(year), Number(month) - 1, Number(day));
+}
+
+function pdfText(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
+}
+
+export async function readPdfInfo(path: string): Promise<PdfInfo | undefined> {
+  const output = await runPdfWorker(path, '--info');
+
+  try {
+    const raw = JSON.parse(output) as Record<string, unknown>;
+
+    return {
+      title: pdfText(raw.title),
+      author: pdfText(raw.author),
+      created: pdfDate(raw.created),
+      pages: typeof raw.pages === 'number' ? raw.pages : 0,
+    };
+  } catch {
+    return undefined;
+  }
 }
 
 export async function readContent(path: string, extension: string): Promise<string> {
