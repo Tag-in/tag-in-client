@@ -29,11 +29,11 @@ interface Pipeline {
   nodes: { id: string; type: string; options: object; position: { x: number; y: number } }[];
   edges: { from: string; fromPort: string; to: string }[];
   settings?: { maxIterations?: number; maxDepth?: number; maxSeconds?: number };
-  variables?: Record<string, unknown>;
+  variables?: Record<string, { type: 'number' | 'text' | 'bool' | 'list' | 'map'; initial: unknown; persistent?: boolean }>;
 }
 ```
 
-- `settings`(안전선)와 `variables`는 6단계에서 더하는 선택 필드다. `schemaVersion`은 올리지 않는다. 구버전 앱은 모르는 필드를 거부하므로 조용히 잘못 실행하지 않는다. `settings`의 기본값과 범위는 반복 횟수 `maxIterations` 1,000(1~100,000), 재귀 깊이 `maxDepth` 32(1~256), 실행 시간 `maxSeconds` 60(1~3,600)이다. 범위 밖이거나 정수가 아니면 파이프라인을 열지 못한다. 반복과 재귀는 묶음 2에서 생기므로 이 값은 그때부터 집행되고, 외부 명령과 파일 작업의 시간에는 적용하지 않는다.
+- `settings`(안전선)와 `variables`는 6단계에서 더하는 선택 필드다. `schemaVersion`은 올리지 않는다. 구버전 앱은 모르는 필드를 거부하므로 조용히 잘못 실행하지 않는다. `settings`의 기본값과 범위는 반복 횟수 `maxIterations` 1,000(1~100,000), 재귀 깊이 `maxDepth` 32(1~256), 실행 시간 `maxSeconds` 60(1~3,600)이다. 범위 밖이거나 정수가 아니면 파이프라인을 열지 못한다. 반복과 재귀는 묶음 2에서 생기므로 이 값은 그때부터 집행되고, 외부 명령과 파일 작업, `wait`의 시간에는 적용하지 않는다. `variables`는 변수 선언이며 형식과 규칙은 [변수와 제어 흐름](control-flow.md)을 따른다.
 
 - 노드는 아래와 같다. 형식의 기준은 `src/shared/pipeline/`다.
 
@@ -62,6 +62,7 @@ interface Pipeline {
 | `trash` | 없음 | 마지막 노드. 출력 포트가 없다 |
 | `command` | `program`, `arguments`, `folder`·`name`·`extension`·`timeout`(모두 선택) | 등록한 프로그램을 실행한다. `timeout`은 분 단위(1~1440, 기본 30). [명령 노드](command-node.md) |
 
+- 묶음 2가 더하는 노드는 `set`, `stop`, `wait`, `forEach`, `while`, `break`, `continue`, `call`, `return`이고 `function` 트리거도 더한다. 옵션과 동작은 [변수와 제어 흐름](control-flow.md)에 있다. 모든 노드(트리거 제외)는 선택 `error` 포트와 `retry` 옵션을 가진다. `forEach`와 `while`의 출력 포트는 `body`와 `done`이다.
 - 출력 포트 이름은 조건 노드가 `true`, `false`, 여러 갈래 노드가 갈래 ID와 `else`, 중복 확인 노드가 `duplicate`, `new`, 값 추출 노드가 `found`, `missing`이고 나머지는 `out`이다. `position`은 편집기가 쓰는 값이며 모든 노드에 `x`, `y` 숫자로 반드시 적는다.
 
 파일 이름 앞에 수정일을 붙여 종류별 폴더로 옮기는 예시다. 폴더는 미리 만들어 두고, 실행할 때 두 폴더를 `--allow`로 지정한다. Windows에서는 `"C:\\Users\\me\\inbox"`처럼 `\`를 두 번 적는다.
@@ -131,7 +132,7 @@ interface Pipeline {
 
 **변수 전달 (PL-3)**
 - 지금은 앞 노드의 결과 파일 경로만 다음 노드에 넘긴다. 이름 변경과 하위 폴더 템플릿의 `${name}`, `${ext}`, `${date}`(수정일), `${year}`, `${month}`, `${kind}`, `${taken}`, `${takenYear}`, `${takenMonth}`, `${width}`, `${height}`, `${counter}`는 노드가 실행될 때 그 시점의 파일에서 새로 계산한다([액션 노드](action-node.md)). 명령 노드의 변수는 [명령 노드](command-node.md)를 따른다.
-- 6단계부터 입력칸은 `${식}`을 받는다. 값 타입, 문법, 내장 함수, 오류 규칙은 [식과 값](expression.md)을 따른다. 실행 중인 파일마다 컨텍스트를 하나 만들어 변수와 현재 시각을 담는다. 앞 노드가 만든 값과 사용자 변수는 묶음 2에서 더한다.
+- 6단계부터 입력칸은 `${식}`을 받는다. 값 타입, 문법, 내장 함수, 오류 규칙은 [식과 값](expression.md)을 따른다. 실행 중인 파일마다 컨텍스트를 하나 만들어 변수와 현재 시각을 담는다. 추출 노드가 만든 이름과 선언한 변수는 묶음 2에서 더한다([변수와 제어 흐름](control-flow.md)).
 
 **실행 순서**
 - 트리거에서 선을 따라 하나씩 실행한다. 다음 노드는 앞 노드의 결과 파일을 받는다. 복사 다음 노드가 받는 것은 복사본이고 원본은 그대로 남는다. 조건 노드는 파일을 바꾸지 않고 받은 파일을 그대로 고른 분기로 넘긴다. 이어진 노드가 없는 출력으로 나가면 거기서 성공으로 끝난다.
