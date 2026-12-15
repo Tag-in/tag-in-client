@@ -12,6 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
+import exifr from 'exifr';
 import sharp from 'sharp';
 import { watchScope } from '../src/shared/pipeline/index.ts';
 import {
@@ -448,6 +449,58 @@ test('사진 정보 지우기는 EXIF를 지운 새 파일을 만들고 원본�
   assert.equal(stripped.exif, undefined);
   assert.equal(stripped.width, 30);
 });
+
+async function readExif(path: string) {
+  const { exif } = await sharp(path).metadata();
+
+  assert.notEqual(exif, undefined);
+
+  const tiff = exif?.subarray(0, 4).toString('latin1') === 'Exif' ? exif.subarray(6) : exif;
+
+  return exifr.parse(tiff as Buffer, { gps: true });
+}
+
+for (const extension of ['jpg', 'png', 'webp']) {
+  test(`사진 정보 지우기는 위치만 지우기를 고르면 ${extension}의 나머지 정보를 남긴다`, async () => {
+    const { root, input, output, log } = setup();
+    const pipeline = pipelineOf(
+      node('watch', 'watch', { folder: input }),
+      node('s', 'stripMetadata', { folder: output, erase: 'location' }),
+    );
+    const source = join(input, `a.${extension}`);
+    const background = { r: 0, g: 128, b: 0 };
+    const exif = {
+      IFD0: { Copyright: 'keep-me' },
+      IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '37/1 30/1 15/1' },
+    };
+    const image = sharp({ create: { width: 30, height: 20, channels: 3, background } }).withExif(
+      exif,
+    );
+
+    if (extension === 'jpg') {
+      await image.jpeg().toFile(source);
+    } else if (extension === 'png') {
+      await image.png().toFile(source);
+    } else {
+      await image.webp().toFile(source);
+    }
+
+    const result = await runPipeline(pipeline, source, [root], log);
+
+    log.close();
+
+    const placed = join(output, `a.${extension}`);
+    const before = await readExif(source);
+    const after = await readExif(placed);
+
+    assert.equal(result.status, 'succeeded');
+    assert.notEqual(before.GPSLatitude, undefined);
+    assert.equal(after.GPSLatitude, undefined);
+    assert.equal(after.GPSLatitudeRef, undefined);
+    assert.equal(after.Copyright, 'keep-me');
+    assert.equal((await sharp(placed).metadata()).width, 30);
+  });
+}
 
 test('이미지 변환은 이미지가 아닌 파일을 거절한다', async () => {
   const { root, input, output, log } = setup();

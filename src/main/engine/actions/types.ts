@@ -50,6 +50,10 @@ export interface ImageResizeOptions extends TransferOptions {
   rotate?: string;
 }
 
+export interface StripMetadataOptions extends TransferOptions {
+  erase?: 'location';
+}
+
 export interface RecordOptions {
   folder: string;
   name: string;
