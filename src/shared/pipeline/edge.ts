@@ -1,4 +1,4 @@
-import { isText } from './node-types.ts';
+import { isText } from './node-types/index.ts';
 import type { PipelineEdge } from './types.ts';
 import { ensure, fields } from './validation.ts';
 

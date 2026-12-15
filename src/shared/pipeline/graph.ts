@@ -1,4 +1,4 @@
-import { NODE_TYPES, outputsOf } from './node-types.ts';
+import { NODE_TYPES, outputsOf } from './node-types/index.ts';
 import type { Pipeline, PipelineEdge, PipelineNode } from './types.ts';
 import { ensure } from './validation.ts';
 

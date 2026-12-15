@@ -1,4 +1,4 @@
-import { NODE_TYPES, OPTION_CHECKS } from '../node-types.ts';
+import { NODE_TYPES, OPTION_CHECKS } from '../node-types/index.ts';
 import { reachedFrom } from '../graph.ts';
 import type { OptionField, Pipeline, PipelineNode } from '../types.ts';
 import type { Finding, PipelineCheck } from './types.ts';

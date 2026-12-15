@@ -17,7 +17,7 @@ export {
   TIMEOUT_MINUTES,
   WATCH_DEPTH_LIMIT,
   watchScope,
-} from './node-types.ts';
+} from './node-types/index.ts';
 export { PIPELINE_EXAMPLES } from './examples.ts';
 export type { PipelineExample } from './examples.ts';
 export { declaredNames, undeclaredName } from './names.ts';

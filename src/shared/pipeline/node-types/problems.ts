@@ -1,0 +1,64 @@
+import { parseArguments, usesVariable } from '../../command/index.ts';
+
+export function commandProblem(options: Record<string, unknown>): string | undefined {
+  const parsed = parseArguments(options.arguments as string);
+  const hasFolder = options.folder !== undefined;
+
+  if (usesVariable(parsed, 'output')) {
+    const hasFileName = options.name !== undefined && options.extension !== undefined;
+
+    if (!hasFolder || !hasFileName) {
+      return '${output}을 쓰면 출력 폴더, 출력 이름, 확장자가 필요합니다';
+    }
+  }
+
+  if (usesVariable(parsed, 'outputDir') && !hasFolder) {
+    return '${outputDir}를 쓰면 출력 폴더가 필요합니다';
+  }
+
+  return undefined;
+}
+
+export function imageResizeProblem(options: Record<string, unknown>): string | undefined {
+  if (options.longSide === undefined && options.rotate === undefined) {
+    return '줄일 크기나 회전 중 하나는 정해 주세요';
+  }
+
+  return undefined;
+}
+
+export function replaceNameProblem(options: Record<string, unknown>): string | undefined {
+  const { find, regex, letterCase, spaces } = options;
+
+  if (find === undefined && letterCase === undefined && spaces === undefined) {
+    return '찾을 말, 대소문자, 공백 정리 중 하나는 정해 주세요';
+  }
+
+  if (regex === true && typeof find === 'string') {
+    try {
+      new RegExp(find, 'u');
+    } catch {
+      return '정규식이 잘못됐습니다';
+    }
+  }
+
+  return undefined;
+}
+
+export function scheduleProblem(options: Record<string, unknown>): string | undefined {
+  const { repeat, time, weekday, every } = options;
+
+  if (repeat === 'interval') {
+    return every === undefined ? '간격(분)을 정해 주세요' : undefined;
+  }
+
+  if (time === undefined) {
+    return '시각을 정해 주세요';
+  }
+
+  if (repeat === 'weekly' && weekday === undefined) {
+    return '요일을 정해 주세요';
+  }
+
+  return undefined;
+}

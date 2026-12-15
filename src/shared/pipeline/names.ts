@@ -1,7 +1,7 @@
 import { COMMAND_VARIABLES } from '../command/index.ts';
 import { groupNames } from '../extract/index.ts';
 import { isVariable, placeholderNames } from '../template/index.ts';
-import { NODE_TYPES } from './node-types.ts';
+import { NODE_TYPES } from './node-types/index.ts';
 import type { PipelineNode } from './types.ts';
 
 const TEMPLATE_INPUTS = ['template', 'subfolder', 'outputName', 'arguments'];

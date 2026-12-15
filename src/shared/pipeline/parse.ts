@@ -2,7 +2,7 @@ import { parseEdge } from './edge.ts';
 import { checkGraph } from './graph.ts';
 import { collectNodes } from './node.ts';
 import { undeclaredName } from './names.ts';
-import { isText } from './node-types.ts';
+import { isText } from './node-types/index.ts';
 import type { Pipeline } from './types.ts';
 import { ensure, fields } from './validation.ts';
 

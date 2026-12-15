@@ -1,0 +1,126 @@
+import type { NodeType, OptionField } from '../types.ts';
+import { imageResizeProblem, replaceNameProblem } from './problems.ts';
+
+const transfer: Record<string, OptionField> = {
+  folder: { label: '대상 폴더', input: 'folder' },
+  subfolder: { label: '하위 폴더', input: 'subfolder', optional: true },
+};
+
+export const FILE_ACTION_TYPES: Record<string, NodeType> = {
+  rename: {
+    label: '이름 변경',
+    outputs: ['out'],
+    options: { template: { label: '새 이름', input: 'template' } },
+  },
+  replaceName: {
+    label: '이름 바꾸기',
+    outputs: ['out'],
+    options: {
+      find: { label: '찾을 말', input: 'text', optional: true },
+      replace: { label: '바꿀 말', input: 'text', optional: true },
+      regex: { label: '찾을 말을 정규식으로 읽기', input: 'toggle', optional: true },
+      letterCase: {
+        label: '대소문자',
+        input: 'choice',
+        optional: true,
+        choices: { lower: '모두 소문자', upper: '모두 대문자' },
+      },
+      spaces: {
+        label: '공백',
+        input: 'choice',
+        optional: true,
+        choices: { trim: '겹친 공백 정리', underscore: '_로 바꾸기', hyphen: '-로 바꾸기' },
+      },
+    },
+    problem: replaceNameProblem,
+  },
+  fixExtension: { label: '확장자 바로잡기', outputs: ['out'], options: {} },
+  setDate: {
+    label: '수정일 바꾸기',
+    outputs: ['out'],
+    options: {
+      basis: {
+        label: '바꿀 날짜',
+        input: 'choice',
+        choices: { now: '지금', name: '파일 이름 속 날짜', taken: '사진을 찍은 날' },
+      },
+    },
+  },
+  move: { label: '이동', outputs: ['out'], options: transfer },
+  copy: {
+    label: '복사',
+    outputs: ['out'],
+    options: {
+      ...transfer,
+      keepSource: { label: '원본을 다음 단계로 넘기기', input: 'toggle', optional: true },
+    },
+  },
+  zip: { label: '압축', outputs: ['out'], options: transfer },
+  convertEncoding: {
+    label: '인코딩 변환',
+    outputs: ['out'],
+    options: {
+      ...transfer,
+      encoding: {
+        label: '원본 인코딩',
+        input: 'choice',
+        choices: { auto: '자동', cp949: 'CP949 (EUC-KR)', 'utf-8': 'UTF-8', 'utf-16le': 'UTF-16' },
+      },
+      newline: {
+        label: '줄 바꿈',
+        input: 'choice',
+        optional: true,
+        choices: { lf: 'LF (macOS)', crlf: 'CRLF (Windows)' },
+      },
+    },
+  },
+  imageConvert: {
+    label: '이미지 변환',
+    outputs: ['out'],
+    options: {
+      ...transfer,
+      format: {
+        label: '형식',
+        input: 'choice',
+        choices: { jpeg: 'JPG', png: 'PNG', webp: 'WebP' },
+      },
+      quality: {
+        label: '품질',
+        input: 'choice',
+        optional: true,
+        choices: { high: '높음', normal: '보통', low: '낮음 (용량 작게)' },
+      },
+    },
+  },
+  imageResize: {
+    label: '이미지 크기',
+    outputs: ['out'],
+    options: {
+      ...transfer,
+      longSide: {
+        label: '긴 변 줄이기',
+        input: 'choice',
+        optional: true,
+        choices: {
+          '4096': '4096px',
+          '2560': '2560px',
+          '1920': '1920px',
+          '1280': '1280px',
+          '1024': '1024px',
+          '800': '800px',
+          '512': '512px',
+        },
+      },
+      rotate: {
+        label: '회전',
+        input: 'choice',
+        optional: true,
+        choices: { '90': '오른쪽으로 90도', '180': '180도', '270': '왼쪽으로 90도' },
+      },
+    },
+    problem: imageResizeProblem,
+  },
+  stripMetadata: { label: '사진 정보 지우기', outputs: ['out'], options: transfer },
+  unzip: { label: '해제', outputs: [], options: transfer },
+  trash: { label: '휴지통', outputs: [], options: {} },
+};
