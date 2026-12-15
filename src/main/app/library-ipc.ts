@@ -29,6 +29,7 @@ import {
 } from '../../shared/ipc/index.ts';
 import { DASHBOARD, openLibrary, type Library } from '../engine/library/index.ts';
 import { assertAllowed, realpathNative } from '../engine/path-check/index.ts';
+import { folderTrigger } from '../../shared/pipeline/index.ts';
 import { parsePipeline } from '../engine/pipeline/index.ts';
 import { listSources, previewPipeline } from '../engine/preview/index.ts';
 import { inspectProgram, isInterpreter } from '../engine/program/index.ts';
@@ -221,7 +222,7 @@ export async function registerLibrary(): Promise<Registered> {
   handle(ipcMain, PIPELINE_PREVIEW_FILE_CHANNEL, z.tuple([PIPELINE]), async (value) => {
     const pipeline = parsePipeline(value);
     const { allowedFolders } = await library.active();
-    const trigger = pipeline.nodes.find((node) => node.type === 'watch');
+    const trigger = folderTrigger(pipeline);
     const file = await chooseSample(trigger?.options.folder as string | undefined);
 
     if (file === undefined) {

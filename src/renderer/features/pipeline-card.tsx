@@ -204,6 +204,12 @@ export function PipelineCard({ pipeline, run, onEdit, onShowHistory }: Props) {
 
         <NodeFlow nodeTypes={nodeTypes} />
 
+        {activity?.nextRun !== undefined && (
+          <p className="text-xs text-muted-foreground">
+            다음 실행 {new Date(activity.nextRun).toLocaleString('ko-KR', SHORT_TIME)}
+          </p>
+        )}
+
         {activity !== undefined && (activity.running || activity.waiting > 0) && (
           <p className="text-xs text-muted-foreground">
             {activity.running && '처리 중 '}

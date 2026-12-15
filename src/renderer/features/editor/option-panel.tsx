@@ -2,6 +2,7 @@ import { CopyPlus, Trash2, X } from 'lucide-react';
 import type { ProgramSummary } from '../../../shared/ipc/index.ts';
 import {
   declaredNames,
+  isShown,
   NODE_TYPES,
   outputsOf,
   portLabel,
@@ -81,17 +82,19 @@ export function OptionPanel(props: Props) {
         </div>
       )}
 
-      {Object.entries(options).map(([key, field]) => (
-        <OptionField
-          key={key}
-          extractedNames={extractedNames}
-          field={field}
-          programs={programs}
-          onChange={(value) => onChange((current) => setOption(current, id, key, value))}
-          run={run}
-          value={node.options[key]}
-        />
-      ))}
+      {Object.entries(options)
+        .filter(([, field]) => isShown(node, field))
+        .map(([key, field]) => (
+          <OptionField
+            key={key}
+            extractedNames={extractedNames}
+            field={field}
+            programs={programs}
+            onChange={(value) => onChange((current) => setOption(current, id, key, value))}
+            run={run}
+            value={node.options[key]}
+          />
+        ))}
 
       {outputs.map((port) => {
         const edge = pipeline.edges.find(({ from, fromPort }) => from === id && fromPort === port);

@@ -3,6 +3,7 @@ import type { Rule } from '../../../shared/condition/index.ts';
 import type { ProgramSummary } from '../../../shared/ipc/index.ts';
 import {
   RECORD_COLUMNS,
+  SCHEDULE_INTERVAL_LIMIT,
   TIMEOUT_MINUTES,
   type SwitchCase,
   WATCH_DEPTH_LIMIT,
@@ -142,7 +143,9 @@ export function OptionField(props: Props) {
     const choices = Object.entries(field.choices!).map(([choice, text]) => {
       return { value: choice, label: text };
     });
-    const options = optional ? [{ value: '', label: '바꾸지 않음' }, ...choices] : choices;
+    const options = optional
+      ? [{ value: '', label: field.emptyLabel ?? '바꾸지 않음' }, ...choices]
+      : choices;
 
     return (
       <div className="flex flex-col gap-1">
@@ -167,6 +170,42 @@ export function OptionField(props: Props) {
           checked={value === true}
           onCheckedChange={(checked) => onChange(checked ? true : undefined)}
         />
+      </label>
+    );
+  }
+
+  if (input === 'time') {
+    return (
+      <label className="flex flex-col gap-1">
+        {label}
+        <Input
+          onChange={(event) => onChange(event.target.value === '' ? undefined : event.target.value)}
+          type="time"
+          value={typeof value === 'string' ? value : ''}
+        />
+      </label>
+    );
+  }
+
+  if (input === 'interval') {
+    return (
+      <label className="flex flex-col gap-1">
+        {label}
+        <Input
+          max={SCHEDULE_INTERVAL_LIMIT}
+          min={1}
+          onChange={(event) => {
+            const { value: text } = event.target;
+
+            onChange(text === '' ? undefined : Number(text));
+          }}
+          step={1}
+          type="number"
+          value={typeof value === 'number' ? value : ''}
+        />
+        <span className="text-xs text-muted-foreground">
+          1분부터 {SCHEDULE_INTERVAL_LIMIT}분까지 정할 수 있습니다
+        </span>
       </label>
     );
   }
