@@ -2,7 +2,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { readPipeline } from '../pipeline/index.ts';
-import { codeOf } from '../safe-fs/index.ts';
+import { codeOf, explainFailure } from '../safe-fs/index.ts';
 import { EMPTY_PREFERENCES, STORED_PREFERENCES } from './preferences.ts';
 import type { LibraryState, Settings } from './types.ts';
 
@@ -77,19 +77,19 @@ export async function loadState(
   try {
     state.preferences = await loadJson(preferencesPath, STORED_PREFERENCES, EMPTY_PREFERENCES);
   } catch (error) {
-    state.preferencesError = `${preferencesPath}: ${(error as Error).message}`;
+    state.preferencesError = `${preferencesPath}: ${explainFailure(error as Error)}`;
   }
 
   try {
     state.settings = await loadJson(settingsPath, SETTINGS, EMPTY_SETTINGS);
   } catch (error) {
-    state.settingsError = `${settingsPath}: ${(error as Error).message}`;
+    state.settingsError = `${settingsPath}: ${explainFailure(error as Error)}`;
   }
 
   try {
     Object.assign(state, await loadPrograms(programsPath));
   } catch (error) {
-    state.programsError = `${programsPath}: ${(error as Error).message}`;
+    state.programsError = `${programsPath}: ${explainFailure(error as Error)}`;
   }
 
   const files = await listPipelineFiles(pipelineFolder);
@@ -106,7 +106,7 @@ export async function loadState(
       ids.add(pipeline.id);
       state.entries.push({ file, pipeline });
     } catch (error) {
-      state.brokenFiles.push({ file, reason: (error as Error).message });
+      state.brokenFiles.push({ file, reason: explainFailure(error as Error) });
     }
   }
 

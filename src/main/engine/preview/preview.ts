@@ -8,6 +8,7 @@ import {
 } from '../condition/index.ts';
 import { assertAllowed } from '../path-check/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
+import { explainFailure } from '../safe-fs/index.ts';
 import { previewCommand, previewNode } from './step.ts';
 import type { FilePreview, PreviewStep } from './types.ts';
 import { VirtualFiles } from './virtual-files.ts';
@@ -97,7 +98,7 @@ export async function previewPipeline(
         node = nextNode(pipeline, node);
       }
     } catch (error) {
-      preview.error = (error as Error).message;
+      preview.error = explainFailure(error as Error);
     }
 
     previews.push(preview);

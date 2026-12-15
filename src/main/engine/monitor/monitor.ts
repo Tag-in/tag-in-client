@@ -73,7 +73,7 @@ export function createMonitor(options: MonitorOptions): Monitor {
 
       return { runId, notices, error };
     } catch (error) {
-      return { runId, notices: [], error: (error as Error).message };
+      return { runId, notices: [], error: explainFailure(error as Error) };
     }
   }
 

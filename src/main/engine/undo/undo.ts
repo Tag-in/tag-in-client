@@ -1,5 +1,5 @@
 import type { RunLog } from '../run-log/index.ts';
-import type { Trash } from '../safe-fs/index.ts';
+import { explainFailure, type Trash } from '../safe-fs/index.ts';
 import { undoStep, type UndoContext } from './step.ts';
 import type { UndoResult } from './types.ts';
 
@@ -33,7 +33,7 @@ export async function undoRun(
     try {
       await undoStep(step, context);
     } catch (error) {
-      result.error = (error as Error).message;
+      result.error = explainFailure(error as Error);
 
       return result;
     }

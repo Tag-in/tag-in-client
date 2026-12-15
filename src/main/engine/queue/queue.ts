@@ -1,6 +1,7 @@
 import { CANCELLED } from '../actions/index.ts';
 import type { Pipeline } from '../pipeline/index.ts';
 import type { RunResult } from '../runner/index.ts';
+import { explainFailure } from '../safe-fs/index.ts';
 import { reduce } from './reducer.ts';
 import type { Job, QueueAction, QueueState, QueueStore } from './types.ts';
 
@@ -32,7 +33,7 @@ export function createQueue(
     try {
       return await run(job, signal);
     } catch (error) {
-      return { status: 'failed', error: (error as Error).message };
+      return { status: 'failed', error: explainFailure(error as Error) };
     }
   }
 
