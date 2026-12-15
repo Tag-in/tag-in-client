@@ -1,7 +1,15 @@
 import { parseArguments, usesVariable } from '../command/index.ts';
 import { isRule } from '../condition/index.ts';
 import { isTemplate } from '../template/index.ts';
-import type { Check, InputKind, NodeType, OptionField, Pipeline, WatchScope } from './types.ts';
+import type {
+  Check,
+  InputKind,
+  NodeType,
+  OptionField,
+  Pipeline,
+  PipelineNode,
+  WatchScope,
+} from './types.ts';
 
 const ABSOLUTE_PATH = /^([\\/]|[A-Za-z]:[\\/])/;
 
@@ -82,6 +90,10 @@ const isDepth: Check = (value) => {
   return Number.isInteger(value) && Number(value) >= 0 && Number(value) <= WATCH_DEPTH_LIMIT;
 };
 
+const isToggle: Check = (value) => {
+  return typeof value === 'boolean';
+};
+
 export const OPTION_CHECKS: Record<InputKind, Check> = {
   folder: isFolder,
   subfolder: isSubfolder,
@@ -93,6 +105,7 @@ export const OPTION_CHECKS: Record<InputKind, Check> = {
   extension: isExtension,
   minutes: isMinutes,
   depth: isDepth,
+  toggle: isToggle,
 };
 
 const transfer: Record<string, OptionField> = {
@@ -127,7 +140,14 @@ export const NODE_TYPES: Record<string, NodeType> = {
     options: { template: { label: '새 이름', input: 'template' } },
   },
   move: { label: '이동', outputs: ['out'], options: transfer },
-  copy: { label: '복사', outputs: ['out'], options: transfer },
+  copy: {
+    label: '복사',
+    outputs: ['out'],
+    options: {
+      ...transfer,
+      keepSource: { label: '원본을 다음 단계로 넘기기', input: 'toggle', optional: true },
+    },
+  },
   zip: { label: '압축', outputs: ['out'], options: transfer },
   unzip: { label: '해제', outputs: [], options: transfer },
   trash: { label: '휴지통', outputs: [], options: {} },
@@ -145,6 +165,10 @@ export const NODE_TYPES: Record<string, NodeType> = {
     problem: commandProblem,
   },
 };
+
+export function keepsSource({ type, options }: PipelineNode): boolean {
+  return type === 'copy' && options.keepSource === true;
+}
 
 export function folderOptions(pipeline: Pipeline): string[] {
   return pipeline.nodes.flatMap((node) => {

@@ -6,7 +6,7 @@ import {
   type Port,
   type Rule,
 } from '../condition/index.ts';
-import { watchScope } from '../../../shared/pipeline/index.ts';
+import { keepsSource, watchScope } from '../../../shared/pipeline/index.ts';
 import { assertAllowed } from '../path-check/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
 import { explainFailure } from '../safe-fs/index.ts';
@@ -94,10 +94,16 @@ export async function previewPipeline(
           continue;
         }
 
-        current = await previewNode(node, current, source, allowedDirs, files);
-        isCopy = isCopy || node.type === 'copy';
-        isZipped = isZipped || node.type === 'zip';
-        steps.push({ operation: node.type, to: current });
+        const to = await previewNode(node, current, source, allowedDirs, files);
+
+        steps.push({ operation: node.type, to });
+
+        if (!keepsSource(node)) {
+          current = to;
+          isCopy = isCopy || node.type === 'copy';
+          isZipped = isZipped || node.type === 'zip';
+        }
+
         node = nextNode(pipeline, node);
       }
     } catch (error) {

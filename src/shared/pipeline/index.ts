@@ -1,6 +1,7 @@
 export { connectionProblem, reachedFrom } from './graph.ts';
 export {
   folderOptions,
+  keepsSource,
   NODE_TYPES,
   OPTION_CHECKS,
   TIMEOUT_MINUTES,

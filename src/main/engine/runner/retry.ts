@@ -1,3 +1,4 @@
+import { keepsSource } from '../../../shared/pipeline/index.ts';
 import { refuseCommand, type CommandHost } from '../actions/index.ts';
 import { conditionPort } from '../condition/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
@@ -31,11 +32,16 @@ function findFailedRun(runId: number, pipelineId: string, log: RunLog): RunRecor
   return run;
 }
 
-function followSteps(
-  pipeline: Pipeline,
-  finished: readonly StepRecord[],
-): PipelineNode | undefined {
+interface Progress {
+  next: PipelineNode | undefined;
+  previous?: StepRecord;
+  path?: string;
+}
+
+function followSteps(pipeline: Pipeline, finished: readonly StepRecord[]): Progress {
   let node = firstNode(pipeline);
+  let previous: StepRecord | undefined;
+  let path: string | undefined;
 
   for (const step of finished) {
     const isCondition = node?.type === 'condition';
@@ -46,10 +52,15 @@ function followSteps(
       throw new Error(`끝난 단계가 지금 파이프라인과 다릅니다: ${step.nodeId}`);
     }
 
+    if (step.to !== undefined) {
+      previous = step;
+      path = keepsSource(node) ? step.from : step.to;
+    }
+
     node = nextNode(pipeline, node, port);
   }
 
-  return node;
+  return { next: node, previous, path };
 }
 
 async function assertUnchanged(
@@ -88,9 +99,9 @@ export async function retryRun(
   }
 
   const finished = steps.filter((step) => step.status === 'succeeded');
-  const next = followSteps(snapshot, finished);
-  const previous = finished.findLast((step) => step.to !== undefined);
-  const path = previous?.to ?? run.sourcePath;
+  const progress = followSteps(snapshot, finished);
+  const { next, previous } = progress;
+  const path = progress.path ?? run.sourcePath;
   const lastStep = steps.at(-1);
   const planned = lastStep?.status === 'failed' ? lastStep.to : undefined;
 
