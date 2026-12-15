@@ -10,6 +10,7 @@ import { Editor } from './features/editor/editor.tsx';
 import { History } from './features/history/history.tsx';
 import { PipelineList } from './features/pipeline-list.tsx';
 import { Settings } from './features/settings.tsx';
+import { AgentWidget } from './features/agent/agent-widget.tsx';
 import { AppSidebar } from './features/shell/app-sidebar.tsx';
 import { IntroDialog } from './features/shell/intro-dialog.tsx';
 import { SearchDialog } from './features/shell/search-dialog.tsx';
@@ -231,6 +232,7 @@ export function App() {
 
       <ShortcutDialog onOpenChange={setHelpOpen} open={isHelpOpen} />
       <IntroDialog onClose={closeIntro} onOpenSettings={openSettingsFromIntro} open={isIntroOpen} />
+      <AgentWidget />
     </SidebarProvider>
   );
 }

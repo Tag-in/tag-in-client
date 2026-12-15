@@ -1,5 +1,11 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import {
+  AGENT_CHANGED_CHANNEL,
+  AGENT_CONFIGURE_CHANNEL,
+  AGENT_MODELS_CHANNEL,
+  AGENT_RESET_CHANNEL,
+  AGENT_SEND_CHANNEL,
+  AGENT_STATE_CHANNEL,
   APP_INFO_CHANNEL,
   DATA_FOLDER_OPEN_CHANNEL,
   FOLDER_ADD_CHANNEL,
@@ -91,6 +97,14 @@ const api: TagInApi = {
   changePreferences: (change) => ipcRenderer.invoke(PREFERENCES_CHANGE_CHANNEL, change),
   loginItem: () => ipcRenderer.invoke(LOGIN_ITEM_CHANNEL),
   setLoginItem: (enabled) => ipcRenderer.invoke(LOGIN_ITEM_SET_CHANNEL, enabled),
+  agentState: () => ipcRenderer.invoke(AGENT_STATE_CHANNEL),
+  onAgentState: (listener) => {
+    ipcRenderer.on(AGENT_CHANGED_CHANNEL, (_, state) => listener(state));
+  },
+  sendToAgent: (text) => ipcRenderer.invoke(AGENT_SEND_CHANNEL, text),
+  resetAgent: () => ipcRenderer.invoke(AGENT_RESET_CHANNEL),
+  configureAgent: (change) => ipcRenderer.invoke(AGENT_CONFIGURE_CHANNEL, change),
+  agentModels: (provider) => ipcRenderer.invoke(AGENT_MODELS_CHANNEL, provider),
 };
 
 contextBridge.exposeInMainWorld('tagIn', api);

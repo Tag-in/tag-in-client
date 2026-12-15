@@ -76,3 +76,15 @@ export const PREFERENCES_CHANGE_CHANNEL = 'preferences:change';
 export const LOGIN_ITEM_CHANNEL = 'login-item:read';
 
 export const LOGIN_ITEM_SET_CHANNEL = 'login-item:set';
+
+export const AGENT_STATE_CHANNEL = 'agent:state';
+
+export const AGENT_CHANGED_CHANNEL = 'agent:changed';
+
+export const AGENT_SEND_CHANNEL = 'agent:send';
+
+export const AGENT_RESET_CHANNEL = 'agent:reset';
+
+export const AGENT_CONFIGURE_CHANNEL = 'agent:configure';
+
+export const AGENT_MODELS_CHANNEL = 'agent:models';

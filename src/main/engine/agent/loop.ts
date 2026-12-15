@@ -1,0 +1,86 @@
+import type { AgentEntry } from '../../../shared/agent/index.ts';
+import { toSpec } from './tool.ts';
+import type { AgentTool, Conversation, ToolCall, ToolResult } from './types.ts';
+
+export interface TurnOptions {
+  conversation: Conversation;
+  tools: readonly AgentTool[];
+  text: string;
+  onEntry: (entry: AgentEntry) => void;
+  maxSteps?: number;
+}
+
+const DEFAULT_MAX_STEPS = 15;
+
+const RESULT_LIMIT = 20_000;
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function toText(value: unknown): string {
+  const text = typeof value === 'string' ? value : JSON.stringify(value ?? '완료');
+
+  if (text.length <= RESULT_LIMIT) {
+    return text;
+  }
+
+  return `${text.slice(0, RESULT_LIMIT)}\n(결과가 길어 뒷부분을 잘랐습니다)`;
+}
+
+async function runCall(
+  tools: readonly AgentTool[],
+  call: ToolCall,
+): Promise<{ result: ToolResult; label: string }> {
+  const tool = tools.find((candidate) => candidate.name === call.name);
+
+  if (tool === undefined) {
+    const result = { id: call.id, content: `없는 도구입니다: ${call.name}`, isError: true };
+
+    return { result, label: call.name };
+  }
+
+  try {
+    const value = await tool.run(call.input);
+
+    return { result: { id: call.id, content: toText(value), isError: false }, label: tool.label };
+  } catch (error) {
+    return { result: { id: call.id, content: errorText(error), isError: true }, label: tool.label };
+  }
+}
+
+export async function runTurn(options: TurnOptions): Promise<void> {
+  const { conversation, tools, onEntry } = options;
+  const specs = tools.map(toSpec);
+  const maxSteps = options.maxSteps ?? DEFAULT_MAX_STEPS;
+
+  conversation.addUser(options.text);
+
+  for (let step = 0; step < maxSteps; step += 1) {
+    const { text, calls } = await conversation.step(specs);
+
+    if (text.trim() !== '') {
+      onEntry({ kind: 'assistant', text: text.trim() });
+    }
+
+    if (calls.length === 0) {
+      return;
+    }
+
+    const results: ToolResult[] = [];
+
+    for (const call of calls) {
+      const { result, label } = await runCall(tools, call);
+
+      results.push(result);
+      onEntry({ kind: 'tool', label, isError: result.isError });
+    }
+
+    conversation.addResults(results);
+  }
+
+  onEntry({
+    kind: 'error',
+    text: '작업 단계가 너무 많아 멈췄습니다. 이어서 하려면 다시 요청해 주세요.',
+  });
+}

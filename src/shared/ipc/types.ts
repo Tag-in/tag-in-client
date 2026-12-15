@@ -1,3 +1,4 @@
+import type { AgentSettingsChange, AgentState, ProviderId } from '../agent/index.ts';
 import type { DashboardCard, SavedCard } from '../dashboard/index.ts';
 import type { Pipeline } from '../pipeline/index.ts';
 import type { RuntimeSettings } from '../runtime/index.ts';
@@ -230,4 +231,10 @@ export interface TagInApi {
   changePreferences(change: PreferencesChange): Promise<void>;
   loginItem(): Promise<LoginItem>;
   setLoginItem(enabled: boolean): Promise<LoginItem>;
+  agentState(): Promise<AgentState>;
+  onAgentState(listener: (state: AgentState) => void): void;
+  sendToAgent(text: string): Promise<void>;
+  resetAgent(): Promise<void>;
+  configureAgent(change: AgentSettingsChange): Promise<void>;
+  agentModels(provider: ProviderId): Promise<string[]>;
 }
