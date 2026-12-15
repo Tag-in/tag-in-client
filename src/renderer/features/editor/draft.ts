@@ -17,6 +17,7 @@ const DEFAULT_OPTIONS: Record<string, Record<string, unknown>> = {
   command: { name: '${name}' },
   replaceName: { spaces: 'trim' },
   setDate: { basis: 'name' },
+  notify: { message: '${name} 처리를 마쳤습니다' },
   convertEncoding: { encoding: 'auto' },
   switch: {
     cases: [

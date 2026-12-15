@@ -13,6 +13,7 @@ import { explainFailure, type Trash } from '../safe-fs/index.ts';
 import { executeNode } from './action.ts';
 import { runCommandStep } from './command-step.ts';
 import { runDateStep } from './date-step.ts';
+import { runNotifyStep } from './notify-step.ts';
 import { RunLimitError } from './run-limit-error.ts';
 import { refuseTrash, runTrashStep } from './trash-step.ts';
 import type { RunControl, RunResult } from './types.ts';
@@ -92,17 +93,7 @@ export async function runPipeline(
 
   control.onStart?.(runId);
 
-  return runSteps(
-    snapshot,
-    start,
-    runId,
-    sourcePath,
-    allowedDirs,
-    log,
-    trash,
-    commands,
-    control.signal,
-  );
+  return runSteps(snapshot, start, runId, sourcePath, allowedDirs, log, trash, commands, control);
 }
 
 export async function runSteps(
@@ -114,7 +105,7 @@ export async function runSteps(
   log: RunLog,
   trash: Trash,
   commands: CommandHost,
-  signal?: AbortSignal,
+  control: RunControl = {},
 ): Promise<RunResult> {
   let node = start;
   let currentPath = startPath;
@@ -128,7 +119,7 @@ export async function runSteps(
     });
 
     try {
-      if (signal?.aborted) {
+      if (control.signal?.aborted) {
         throw new Error(CANCELLED);
       }
 
@@ -156,6 +147,17 @@ export async function runSteps(
         const step = { pipelineId: pipeline.id, stepId, path: from, basis, allowedDirs, log };
 
         await runDateStep(step);
+        node = nextNode(pipeline, node);
+
+        continue;
+      }
+
+      if (node.type === 'notify') {
+        await runNotifyStep(pipeline.name, from, node.options.message as string, control);
+
+        const file = await describeFile(from);
+
+        log.finishStep(stepId, { size: file?.size ?? 0, modifiedAt: file?.modifiedAt ?? 0 });
         node = nextNode(pipeline, node);
 
         continue;

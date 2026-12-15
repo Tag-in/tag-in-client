@@ -1,4 +1,5 @@
 import {
+  Bell,
   CalendarClock,
   FileArchive,
   FileCheck,
@@ -32,6 +33,7 @@ export const NODE_ICONS: Record<string, LucideIcon> = {
   convertEncoding: FileType,
   unzip: FolderOutput,
   trash: Trash2,
+  notify: Bell,
   command: SquareTerminal,
 };
 
@@ -49,5 +51,6 @@ export const NODE_DESCRIPTIONS: Record<string, string> = {
   convertEncoding: '텍스트를 UTF-8 새 파일로 저장합니다',
   unzip: 'ZIP을 새 폴더에 풉니다. 마지막 단계입니다',
   trash: '휴지통으로 보냅니다. 마지막 단계입니다',
+  notify: 'OS 알림을 띄웁니다. 여러 파일은 묶습니다',
   command: '등록한 프로그램을 실행합니다',
 };

@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { watchScope } from '../src/shared/pipeline/index.ts';
+import { createBatcher, summarizeNotices } from '../src/main/engine/notification/index.ts';
 import { createMonitor } from '../src/main/engine/monitor/index.ts';
 import { parsePipeline } from '../src/main/engine/pipeline/index.ts';
 import { listSources } from '../src/main/engine/preview/index.ts';
@@ -280,4 +281,38 @@ test('인코딩 변환은 텍스트가 아닌 파일을 거절한다', async () 
   log.close();
 
   assert.equal(result.status, 'failed');
+});
+
+test('알림 노드는 문구를 만들어 넘기고 파일은 바꾸지 않는다', async () => {
+  const { root, input, log } = setup();
+  const action = node('n', 'notify', { message: '${name} 완료' });
+  const pipeline = pipelineOf(node('watch', 'watch', { folder: input }), action);
+  const source = join(input, 'a.txt');
+  const sent: string[] = [];
+
+  writeFileSync(source, 'a');
+
+  const result = await runPipeline(pipeline, source, [root], log, undefined, undefined, {
+    notify: (title, message) => sent.push(`${title}: ${message}`),
+  });
+  const [run] = log.listRuns(1);
+
+  log.close();
+
+  assert.equal(result.status, 'succeeded');
+  assert.deepEqual(sent, ['test: a 완료']);
+  assert.equal(run.isUnchanged, true);
+});
+
+test('짧은 시간의 알림은 하나로 묶는다', async () => {
+  const shown: string[] = [];
+  const notify = createBatcher<string>((items) => shown.push(items.join()), 10);
+  const notices = [1, 2, 3, 4, 5].map((number) => ({ title: 't', message: `m${number}` }));
+
+  notify('a');
+  notify('b');
+  await new Promise((resolve) => setTimeout(resolve, 40));
+
+  assert.deepEqual(shown, ['a,b']);
+  assert.deepEqual(summarizeNotices(notices), { title: 't', message: 'm1\nm2\nm3\n외 2개' });
 });

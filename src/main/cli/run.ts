@@ -6,6 +6,7 @@ import { openRunLog, type RunLog } from '../engine/run-log/index.ts';
 import { RunLimitError, runPipeline, type RunResult } from '../engine/runner/index.ts';
 import { startTrigger } from '../engine/trigger/index.ts';
 import { assertNoCommand } from './assert-no-command.ts';
+import { terminalEffects } from './effects.ts';
 import { moveToTrash } from './trash.ts';
 import type { RunOptions } from './types.ts';
 
@@ -21,7 +22,15 @@ async function assertDatabaseOutside(folder: string, databasePath: string): Prom
 async function runJob(job: Job, allowedDirs: string[], log: RunLog): Promise<RunResult> {
   console.log(`시작: ${job.path}`);
 
-  const result = await runPipeline(job.pipeline, job.path, allowedDirs, log, moveToTrash);
+  const result = await runPipeline(
+    job.pipeline,
+    job.path,
+    allowedDirs,
+    log,
+    moveToTrash,
+    undefined,
+    terminalEffects,
+  );
 
   if (result.status === 'succeeded') {
     console.log(`성공: ${job.path}`);
