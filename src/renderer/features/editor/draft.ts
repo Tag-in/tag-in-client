@@ -17,6 +17,7 @@ const DEFAULT_OPTIONS: Record<string, Record<string, unknown>> = {
   command: { name: '${name}' },
   replaceName: { spaces: 'trim' },
   setDate: { basis: 'name' },
+  convertEncoding: { encoding: 'auto' },
   switch: {
     cases: [
       {

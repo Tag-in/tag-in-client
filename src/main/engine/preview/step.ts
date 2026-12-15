@@ -9,7 +9,9 @@ import {
   planTransfer,
   planUnzip,
   planZip,
+  readConverted,
   type CommandOptions,
+  type ConvertOptions,
   type ReplaceOptions,
   type TransferOptions,
 } from '../actions/index.ts';
@@ -48,7 +50,7 @@ async function planCandidate(
     return (number) => numberedPath(target, number);
   }
 
-  if (type === 'move' || type === 'copy') {
+  if (type === 'move' || type === 'copy' || type === 'convertEncoding') {
     const transfer = options as unknown as TransferOptions;
     const target = await planTransfer(current, transfer, original);
 
@@ -116,7 +118,7 @@ export async function previewNode(
   }
 
   const candidate = await planCandidate(node, current, original);
-  const keepsSource = ['copy', 'zip', 'unzip'].includes(node.type);
+  const keepsSource = ['convertEncoding', 'copy', 'zip', 'unzip'].includes(node.type);
 
   await assertAllowed(current, allowedDirs);
   await assertAllowed(candidate(0), allowedDirs);
@@ -124,6 +126,10 @@ export async function previewNode(
   if (node.options.folder !== undefined) {
     await assertDirectory(node.options.folder as string);
     await assertCreatable(dirname(candidate(0)));
+  }
+
+  if (node.type === 'convertEncoding') {
+    await readConverted(original, node.options as unknown as ConvertOptions);
   }
 
   if (node.type === 'unzip') {

@@ -1,4 +1,5 @@
 import {
+  executeConvert,
   executeCopy,
   executeFixExtension,
   executeMove,
@@ -7,6 +8,7 @@ import {
   executeUnzip,
   executeZip,
   type ActionResult,
+  type ConvertOptions,
   type ReplaceOptions,
   type TransferOptions,
 } from '../actions/index.ts';
@@ -31,6 +33,10 @@ export async function executeNode(
 
   if (type === 'fixExtension') {
     return executeFixExtension(source, allowedDirs, onPlace);
+  }
+
+  if (type === 'convertEncoding') {
+    return executeConvert(source, options as unknown as ConvertOptions, allowedDirs, onPlace);
   }
 
   if (type === 'move') {

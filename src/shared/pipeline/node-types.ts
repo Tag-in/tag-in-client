@@ -254,6 +254,24 @@ export const NODE_TYPES: Record<string, NodeType> = {
     },
   },
   zip: { label: '압축', outputs: ['out'], options: transfer },
+  convertEncoding: {
+    label: '인코딩 변환',
+    outputs: ['out'],
+    options: {
+      ...transfer,
+      encoding: {
+        label: '원본 인코딩',
+        input: 'choice',
+        choices: { auto: '자동', cp949: 'CP949 (EUC-KR)', 'utf-8': 'UTF-8', 'utf-16le': 'UTF-16' },
+      },
+      newline: {
+        label: '줄 바꿈',
+        input: 'choice',
+        optional: true,
+        choices: { lf: 'LF (macOS)', crlf: 'CRLF (Windows)' },
+      },
+    },
+  },
   unzip: { label: '해제', outputs: [], options: transfer },
   trash: { label: '휴지통', outputs: [], options: {} },
   command: {
