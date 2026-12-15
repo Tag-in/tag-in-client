@@ -27,6 +27,7 @@ export {
   relativeFolder,
   TransferSkipped,
 } from './transfer.ts';
+export { unmatchedTrash } from './trash-condition.ts';
 export { executeUnzip } from './unzip.ts';
 export { openArchive } from './zip-entries.ts';
 export { registerZipPasswords, zipPassword, executeZip, planUnzip, planZip } from './zip.ts';

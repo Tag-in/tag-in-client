@@ -47,6 +47,13 @@ test('하위 폴더는 감시 깊이 안일 때만 돌아온 것으로 본다', 
   assert.deepEqual(ids(deep), ['warn:output-loop']);
 });
 
+test('조건을 건 휴지통은 경고하지 않는다', () => {
+  const only = { op: 'expression', source: 'ext == "tmp"' };
+  const pipeline = build('/in', [{ id: 'trash', type: 'trash', options: { only } }]);
+
+  assert.deepEqual(ids(pipeline), []);
+});
+
 test('조건 없이 휴지통으로 가면 경고하고, 조건 뒤면 하지 않는다', () => {
   const direct = build('/in', [{ id: 'trash', type: 'trash' }]);
   const guarded = build('/in', [

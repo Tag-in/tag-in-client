@@ -2,6 +2,7 @@ export { chooseBranch, isBranch } from './branch.ts';
 export { evaluate } from './evaluate.ts';
 export { readFacts, readFactsFor } from './facts.ts';
 export { chooseDuplicateBranch } from './duplicate.ts';
+export { hasTrashCondition, matchesTrashCondition } from './trash.ts';
 export { chooseExtractBranch } from './extract.ts';
 export { resolveNode } from './resolve.ts';
 export { conditionOperation, conditionPort } from './operation.ts';
