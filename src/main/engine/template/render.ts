@@ -6,7 +6,7 @@ import {
   variableNames,
   type Value,
 } from '../../../shared/expression/index.ts';
-import { scopeVariables } from '../variables/index.ts';
+import { measureExpression, scopeVariables } from '../variables/index.ts';
 import { isVariable } from '../../../shared/template/index.ts';
 import { TemplateError } from './error.ts';
 import type { TemplateValues } from './types.ts';
@@ -35,9 +35,10 @@ export function render(
   now = new Date(),
 ): string {
   try {
-    return renderTemplate(template, {
-      variables: { ...scopeVariables(), ...variablesOf(values) },
-      now,
+    return measureExpression(() => {
+      const variables = { ...scopeVariables(), ...variablesOf(values) };
+
+      return renderTemplate(template, { variables, now });
     });
   } catch (error) {
     if (error instanceof ExpressionError) {
@@ -57,7 +58,11 @@ export function evaluateValue(
   try {
     const variables = { ...scopeVariables(), ...variablesOf(values as TemplateValues) };
 
-    return evaluate(parseExpression(source), { variables, now });
+    return measureExpression(() => {
+      const expression = parseExpression(source);
+
+      return evaluate(expression, { variables, now });
+    });
   } catch (error) {
     if (error instanceof ExpressionError) {
       throw new TemplateError(input, error);
@@ -73,7 +78,11 @@ export async function evaluateForFile(
   label: string,
   statPath = path,
 ): Promise<Value> {
-  const usesFile = variableNames(parseExpression(source)).some(isVariable);
+  const usesFile = measureExpression(() => {
+    const expression = parseExpression(source);
+
+    return variableNames(expression).some(isVariable);
+  });
   const values = usesFile ? await fileValues(path, statPath) : {};
 
   return evaluateValue(source, values, label);

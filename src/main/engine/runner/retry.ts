@@ -1,4 +1,4 @@
-import { ERROR_PORT, keepsSource, outputsOf } from '../../../shared/pipeline/index.ts';
+import { ERROR_PORT, isLoop, keepsSource, outputsOf } from '../../../shared/pipeline/index.ts';
 import { refuseCommand, type CommandHost } from '../actions/index.ts';
 import { conditionPort, isBranch } from '../condition/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
@@ -121,6 +121,15 @@ export async function retryRun(
 
     return step.status === 'failed' && following !== undefined && following.nodeId !== step.nodeId;
   });
+  const loopIds = new Set(snapshot.nodes.filter(isLoop).map(({ id }) => id));
+  const enteredLoop = finished.some(
+    (step) => step.status === 'succeeded' && loopIds.has(step.nodeId),
+  );
+
+  if (enteredLoop) {
+    throw new Error('반복에 들어간 실행은 중간 단계부터 재시도할 수 없습니다');
+  }
+
   const progress = followSteps(snapshot, finished);
   const { next, previous, caught } = progress;
   const path = progress.path ?? run.sourcePath;

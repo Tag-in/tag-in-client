@@ -17,6 +17,7 @@ export interface GateState {
   name: string;
   findings: GateFinding[];
   tested: number;
+  maxIterationsObserved?: number;
 }
 
 interface Props {
@@ -59,6 +60,12 @@ export function GateDialog({ state, names, onBack, onSave }: Props) {
             잠금, 권한, 디스크 공간처럼 실행해야 아는 실패는 알 수 없습니다.
           </DialogDescription>
         </DialogHeader>
+
+        {state?.maxIterationsObserved !== undefined && (
+          <p className="text-sm text-muted-foreground">
+            파일 하나에서 가장 많이 실행한 반복은 {state.maxIterationsObserved}회입니다.
+          </p>
+        )}
 
         <ul className="flex max-h-[40vh] flex-col gap-2 overflow-y-auto">
           {findings.map((finding, index) => {

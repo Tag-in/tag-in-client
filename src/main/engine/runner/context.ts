@@ -17,11 +17,6 @@ export interface RunContext {
   scope: RunScope;
 }
 
-export interface Frame {
-  node: PipelineNode | undefined;
-  path: string;
-}
-
 export interface StepOutcome {
   next: PipelineNode | undefined;
   path: string;

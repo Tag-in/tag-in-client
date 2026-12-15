@@ -24,5 +24,9 @@ export async function runGate(
   const metrics = measure(files);
   const findings = judge({ metrics, timedOut }, limits);
 
-  return { findings, tested: metrics.tested };
+  const { tested, maxIterationsObserved } = metrics;
+
+  return maxIterationsObserved > 0
+    ? { findings, tested, maxIterationsObserved }
+    : { findings, tested };
 }

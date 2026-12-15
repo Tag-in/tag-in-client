@@ -1,4 +1,5 @@
 import { templateIssue } from '../../template/index.ts';
+import { loopBodies, loopTypesAt } from '../loops.ts';
 import { declaredNames } from '../names.ts';
 import { scopeTypesOf } from '../variables.ts';
 import { NODE_TYPES, OPTION_CHECKS } from '../node-types/index.ts';
@@ -20,9 +21,11 @@ export const expressionCheck: PipelineCheck = {
   level: 'block',
   run: (pipeline): Finding[] => {
     const declared = declaredNames(pipeline.nodes);
-    const variables = scopeTypesOf(pipeline);
+    const globals = scopeTypesOf(pipeline);
+    const bodies = loopBodies(pipeline);
 
     return pipeline.nodes.flatMap((node) => {
+      const variables = { ...globals, ...loopTypesAt(bodies, node.id) };
       const fields = Object.entries(NODE_TYPES[node.type].options);
 
       return fields.flatMap(([key, field]) => {

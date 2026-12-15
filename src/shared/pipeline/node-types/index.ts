@@ -28,4 +28,5 @@ export {
   portLabel,
   watchScope,
 } from './ports.ts';
+export { isLoop, isLoopControl } from './loops.ts';
 export { NODE_TYPES } from './registry.ts';

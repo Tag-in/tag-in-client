@@ -5,7 +5,7 @@ import type { Pipeline, VariableDeclaration, VariableKind } from './types.ts';
 
 const KINDS: readonly VariableKind[] = ['number', 'text', 'bool', 'list', 'map'];
 
-const NAME_PATTERN = /^[\p{L}_][\p{L}\p{N}_]*$/u;
+export const NAME_PATTERN = /^[\p{L}_][\p{L}\p{N}_]*$/u;
 
 export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   ...Object.keys(VARIABLE_TYPES),

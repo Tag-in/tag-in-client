@@ -192,7 +192,7 @@ export async function previewNode(
     await files.remove(current);
   }
 
-  await files.add(to);
+  await files.add(to, original);
 
   return to;
 }

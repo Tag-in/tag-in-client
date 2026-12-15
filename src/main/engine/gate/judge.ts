@@ -73,7 +73,7 @@ export function judge(run: GateRun, limits: RuntimeSettings): GateFinding[] {
   if (metrics.limited > 0) {
     findings.push({
       level: 'block',
-      message: `시험한 파일 ${tested}개 중 ${metrics.limited}개에서 식이 안전선(길이, 겹침, 계산 단계)에 닿았습니다. 식이 끝없이 커질 수 있습니다.`,
+      message: `시험한 파일 ${tested}개 중 ${metrics.limited}개가 식 또는 실행 안전선에 닿았습니다. 파일당 가장 많이 돈 반복은 ${metrics.maxIterationsObserved}회입니다.`,
     });
   }
 

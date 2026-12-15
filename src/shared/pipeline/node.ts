@@ -1,15 +1,15 @@
-import { isText, NODE_TYPES, OPTION_CHECKS } from './node-types/index.ts';
+import { isShown, isText, NODE_TYPES, OPTION_CHECKS } from './node-types/index.ts';
 import type { NodeType, PipelineNode } from './types.ts';
 import { ensure, fields } from './validation.ts';
 
-function checkOptions(value: unknown, nodeType: NodeType, where: string): void {
+function checkOptions(node: PipelineNode, nodeType: NodeType, where: string): void {
   const allowedKeys = Object.keys(nodeType.options);
-  const options = fields(value, allowedKeys, `${where} options`);
+  const options = fields(node.options, allowedKeys, `${where} options`);
 
   for (const [key, field] of Object.entries(nodeType.options)) {
     const check = OPTION_CHECKS[field.input];
 
-    if (field.optional) {
+    if (field.optional || !isShown(node, field)) {
       ensure(
         !(key in options) || check(options[key], field),
         `${where}: options.${key} 값이 잘못됐습니다`,
@@ -40,7 +40,7 @@ function parseNode(value: unknown): PipelineNode {
 
   const nodeType = NODE_TYPES[type as string];
 
-  checkOptions(node.options, nodeType, where);
+  checkOptions(node as unknown as PipelineNode, nodeType, where);
 
   const problem = nodeType.problem?.(node.options as Record<string, unknown>);
 

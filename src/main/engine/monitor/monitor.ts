@@ -320,12 +320,12 @@ export function createMonitor(options: MonitorOptions): Monitor {
       }),
 
     queued(): QueuedJob[] {
-      return queue.getState().jobs.flatMap(({ id, pipeline, path, status }) => {
+      return queue.getState().jobs.flatMap(({ id, pipeline, path, status, startedAt }) => {
         if (status !== 'waiting' && status !== 'running') {
           return [];
         }
 
-        return [{ id, pipelineId: pipeline.id, path, status }];
+        return [{ id, pipelineId: pipeline.id, path, status, startedAt }];
       });
     },
 

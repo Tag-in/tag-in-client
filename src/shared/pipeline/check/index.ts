@@ -1,4 +1,5 @@
 import { expressionCheck } from './expression.ts';
+import { loopWarningCheck } from './loops.ts';
 import { optionsCheck, reachCheck } from './options.ts';
 import { broadWatchCheck, outputLoopCheck, trashAllCheck } from './rules.ts';
 import { nameCheck, structureCheck } from './structure.ts';
@@ -12,7 +13,7 @@ export const CHECK_STAGES: readonly (readonly PipelineCheck[])[] = [
   [nameCheck],
   [optionsCheck, reachCheck, expressionCheck, variableCheck],
   [structureCheck],
-  [outputLoopCheck, trashAllCheck, broadWatchCheck],
+  [outputLoopCheck, trashAllCheck, broadWatchCheck, loopWarningCheck],
 ];
 
 export function runChecks(pipeline: Pipeline, context: CheckContext): CheckResult[] {

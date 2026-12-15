@@ -4,6 +4,8 @@ import type { ProgramSummary } from '../../../shared/ipc/index.ts';
 import {
   declaredNames,
   isShown,
+  loopBodies,
+  loopTypesAt,
   NODE_TYPES,
   portsOf,
   portLabel,
@@ -46,7 +48,8 @@ export function OptionPanel(props: Props) {
   const outputs = portsOf(node);
   const targets = pipeline.nodes.filter((other) => !NODE_TYPES[other.type].trigger);
   const names = nodeNames(pipeline);
-  const extractedNames = [...declaredNames(pipeline.nodes)];
+  const loopNames = Object.keys(loopTypesAt(loopBodies(pipeline), id));
+  const extractedNames = [...declaredNames(pipeline.nodes), ...loopNames];
   const variableNames = Object.keys(pipeline.variables ?? {});
 
   const Icon = NODE_ICONS[node.type];
@@ -120,7 +123,11 @@ export function OptionPanel(props: Props) {
 
       {outputs.map((port) => {
         const edge = pipeline.edges.find(({ from, fromPort }) => from === id && fromPort === port);
-        const title = outputs.length > 1 ? `${portLabel(node, port)}일 때 다음 단계` : '다음 단계';
+        let title = outputs.length > 1 ? `${portLabel(node, port)}일 때 다음 단계` : '다음 단계';
+
+        if (port === 'body' || port === 'done') {
+          title = portLabel(node, port);
+        }
 
         return (
           <div key={port} className="flex flex-col gap-2">

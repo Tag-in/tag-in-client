@@ -29,6 +29,7 @@ export async function applySet(
   node: PipelineNode,
   path: string,
   scope: RunScope,
+  statPath = path,
 ): Promise<void> {
   const name = node.options.name as string;
   const declaration = pipeline.variables?.[name];
@@ -43,7 +44,7 @@ export async function applySet(
     return;
   }
 
-  const given = await evaluateForFile(node.options.value as string, path, '값');
+  const given = await evaluateForFile(node.options.value as string, path, '값', statPath);
   const givenKind = KIND_OF_TYPE[typeOf(given)];
 
   if (node.options.operation === 'add') {

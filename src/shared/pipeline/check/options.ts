@@ -1,4 +1,4 @@
-import { NODE_TYPES, OPTION_CHECKS } from '../node-types/index.ts';
+import { isShown, NODE_TYPES, OPTION_CHECKS } from '../node-types/index.ts';
 import { reachedFrom } from '../graph.ts';
 import type { OptionField, Pipeline, PipelineNode } from '../types.ts';
 import type { Finding, PipelineCheck } from './types.ts';
@@ -23,7 +23,7 @@ function optionProblems(node: PipelineNode, programIds: ReadonlySet<unknown>): s
   const problems = Object.entries(nodeType.options).flatMap(([key, field]) => {
     const value = node.options[key];
 
-    if (field.optional && !(key in node.options)) {
+    if ((field.optional || !isShown(node, field)) && !(key in node.options)) {
       return [];
     }
 

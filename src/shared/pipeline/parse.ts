@@ -1,4 +1,7 @@
 import { parseEdge } from './edge.ts';
+import { loopProblems } from './check/loops.ts';
+import { loopBodies, loopTypesAt } from './loops.ts';
+import { variableCheck } from './check/variables.ts';
 import { waitProblem } from './check/wait.ts';
 import { checkGraph } from './graph.ts';
 import { collectNodes } from './node.ts';
@@ -43,24 +46,37 @@ export function parsePipeline(value: unknown): Pipeline {
   checkGraph(nodes, edges);
 
   const variableTypes = variableTypesOf(pipeline.variables as Pipeline['variables']);
-  const scopeTypes = scopeTypesOf(pipeline as unknown as Pipeline);
+  const parsed = pipeline as unknown as Pipeline;
+  const scopeTypes = scopeTypesOf(parsed);
+  const bodies = loopBodies(parsed);
   const extracted = declaredNames([...nodes.values()]);
   const clash = [...extracted].find((name) => Object.hasOwn(variableTypes, name));
 
   ensure(clash === undefined, `변수 '${clash}'가 값 추출 노드가 만든 이름과 겹칩니다`);
 
-  const undeclared = undeclaredName([...nodes.values()], scopeTypes);
+  const loopProblem = loopProblems(parsed)[0];
+
+  ensure(loopProblem === undefined, `노드 '${loopProblem?.nodeId}': ${loopProblem?.message}`);
+
+  const undeclared = undeclaredName([...nodes.values()], scopeTypes, bodies);
 
   ensure(undeclared === undefined, `${undeclared}`);
 
   for (const node of nodes.values()) {
     if (node.type === 'wait') {
-      const scope = { allowCounter: false, declared: extracted, variables: scopeTypes };
+      const variables = { ...scopeTypes, ...loopTypesAt(bodies, node.id) };
+      const scope = { allowCounter: false, declared: extracted, variables };
       const problem = waitProblem(node.options.seconds as string, scope);
 
       ensure(problem === undefined, `노드 '${node.id}': ${problem}`);
     }
   }
 
-  return pipeline as unknown as Pipeline;
+  if (bodies.size > 0) {
+    const problem = variableCheck.run(parsed, { programIds: new Set() })[0];
+
+    ensure(problem === undefined, `노드 '${problem?.nodeId}': ${problem?.message}`);
+  }
+
+  return parsed;
 }
