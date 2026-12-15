@@ -15,6 +15,7 @@ const DEFAULT_OPTIONS: Record<string, Record<string, unknown>> = {
   condition: { rule: { op: 'match', field: 'kind', cmp: 'is', value: '이미지' } },
   rename: { template: '${name}' },
   command: { name: '${name}' },
+  replaceName: { spaces: 'trim' },
   switch: {
     cases: [
       {

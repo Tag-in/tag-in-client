@@ -21,7 +21,7 @@ export interface Pipeline {
   edges: PipelineEdge[];
 }
 
-export type Check = (value: unknown) => boolean;
+export type Check = (value: unknown, field?: OptionField) => boolean;
 
 export type InputKind =
   | 'folder'
@@ -35,12 +35,15 @@ export type InputKind =
   | 'minutes'
   | 'depth'
   | 'toggle'
-  | 'cases';
+  | 'cases'
+  | 'text'
+  | 'choice';
 
 export interface OptionField {
   label: string;
   input: InputKind;
   optional?: true;
+  choices?: Record<string, string>;
 }
 
 export interface NodeType {

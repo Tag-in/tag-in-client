@@ -11,11 +11,11 @@ function checkOptions(value: unknown, nodeType: NodeType, where: string): void {
 
     if (field.optional) {
       ensure(
-        !(key in options) || check(options[key]),
+        !(key in options) || check(options[key], field),
         `${where}: options.${key} 값이 잘못됐습니다`,
       );
     } else {
-      ensure(check(options[key]), `${where}: options.${key} 값이 없거나 잘못됐습니다`);
+      ensure(check(options[key], field), `${where}: options.${key} 값이 없거나 잘못됐습니다`);
     }
   }
 }

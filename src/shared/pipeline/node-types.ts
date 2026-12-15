@@ -85,6 +85,24 @@ function commandProblem(options: Record<string, unknown>): string | undefined {
   return undefined;
 }
 
+function replaceNameProblem(options: Record<string, unknown>): string | undefined {
+  const { find, regex, letterCase, spaces } = options;
+
+  if (find === undefined && letterCase === undefined && spaces === undefined) {
+    return '찾을 말, 대소문자, 공백 정리 중 하나는 정해 주세요';
+  }
+
+  if (regex === true && typeof find === 'string') {
+    try {
+      new RegExp(find, 'u');
+    } catch {
+      return '정규식이 잘못됐습니다';
+    }
+  }
+
+  return undefined;
+}
+
 export const WATCH_DEPTH_LIMIT = 5;
 
 const isDepth: Check = (value) => {
@@ -93,6 +111,16 @@ const isDepth: Check = (value) => {
 
 const isToggle: Check = (value) => {
   return typeof value === 'boolean';
+};
+
+export const TEXT_LIMIT = 200;
+
+const isShortText: Check = (value) => {
+  return typeof value === 'string' && value !== '' && value.length <= TEXT_LIMIT;
+};
+
+const isChoice: Check = (value, field) => {
+  return typeof value === 'string' && Object.hasOwn(field?.choices ?? {}, value);
 };
 
 export const CASE_LIMIT = 10;
@@ -137,6 +165,8 @@ export const OPTION_CHECKS: Record<InputKind, Check> = {
   depth: isDepth,
   toggle: isToggle,
   cases: isCases,
+  text: isShortText,
+  choice: isChoice,
 };
 
 const transfer: Record<string, OptionField> = {
@@ -179,6 +209,28 @@ export const NODE_TYPES: Record<string, NodeType> = {
     label: '이름 변경',
     outputs: ['out'],
     options: { template: { label: '새 이름', input: 'template' } },
+  },
+  replaceName: {
+    label: '이름 바꾸기',
+    outputs: ['out'],
+    options: {
+      find: { label: '찾을 말', input: 'text', optional: true },
+      replace: { label: '바꿀 말', input: 'text', optional: true },
+      regex: { label: '찾을 말을 정규식으로 읽기', input: 'toggle', optional: true },
+      letterCase: {
+        label: '대소문자',
+        input: 'choice',
+        optional: true,
+        choices: { lower: '모두 소문자', upper: '모두 대문자' },
+      },
+      spaces: {
+        label: '공백',
+        input: 'choice',
+        optional: true,
+        choices: { trim: '겹친 공백 정리', underscore: '_로 바꾸기', hyphen: '-로 바꾸기' },
+      },
+    },
+    problem: replaceNameProblem,
   },
   move: { label: '이동', outputs: ['out'], options: transfer },
   copy: {

@@ -1,5 +1,5 @@
 export interface ActionResult {
-  operation: 'rename' | 'move' | 'copy' | 'zip' | 'unzip';
+  operation: 'rename' | 'replaceName' | 'move' | 'copy' | 'zip' | 'unzip';
   from: string;
   to: string;
 }
@@ -7,6 +7,14 @@ export interface ActionResult {
 export interface TransferOptions {
   folder: string;
   subfolder?: string;
+}
+
+export interface ReplaceOptions {
+  find?: string;
+  replace?: string;
+  regex?: boolean;
+  letterCase?: 'lower' | 'upper';
+  spaces?: 'trim' | 'underscore' | 'hyphen';
 }
 
 export interface CommandOptions {

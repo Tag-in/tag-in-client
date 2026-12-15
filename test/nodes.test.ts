@@ -7,6 +7,8 @@ import { watchScope } from '../src/shared/pipeline/index.ts';
 import { createMonitor } from '../src/main/engine/monitor/index.ts';
 import { parsePipeline } from '../src/main/engine/pipeline/index.ts';
 import { listSources } from '../src/main/engine/preview/index.ts';
+import { previewPipeline } from '../src/main/engine/preview/index.ts';
+import { undoRun } from '../src/main/engine/undo/index.ts';
 import { openRunLog } from '../src/main/engine/run-log/index.ts';
 import { retryRun, runPipeline } from '../src/main/engine/runner/index.ts';
 
@@ -139,4 +141,46 @@ test('여러 갈래는 처음 맞는 갈래로 보내고, 없는 갈래로는 �
   assert.ok(existsSync(join(output, 'b.txt')));
   assert.ok(existsSync(join(rest, 'c.bin')));
   assert.deepEqual(operations, ['condition-else', 'condition-case-2:글', 'condition-case-1:사진']);
+});
+
+async function runOne(actions: ReturnType<typeof node>[], name: string, content: string | Buffer) {
+  const folders = setup();
+  const { root, input, log } = folders;
+  const pipeline = pipelineOf(node('watch', 'watch', { folder: input }), ...actions);
+  const source = join(input, name);
+
+  writeFileSync(source, content);
+
+  const [preview] = await previewPipeline(pipeline, [source], [root]);
+  const result = await runPipeline(pipeline, source, [root], log);
+  const [{ id }] = log.listRuns(1);
+
+  async function undo() {
+    const undone = await undoRun(id, [root], log, async (path) => rmSync(path));
+
+    log.close();
+
+    return undone;
+  }
+
+  return { ...folders, source, preview, result, id, undo };
+}
+
+test('이름 바꾸기는 확장자를 두고 찾아 바꾸기, 공백, 대소문자를 적용하고 되돌린다', async () => {
+  const action = node('r', 'replaceName', {
+    find: '(사본)',
+    replace: '$1',
+    spaces: 'underscore',
+    letterCase: 'lower',
+  });
+  const run = await runOne([action], 'My  File (사본).TXT', 'x');
+  const target = join(run.input, 'my_file_$1.TXT');
+
+  assert.equal(run.result.status, 'succeeded');
+  assert.equal(run.preview.steps[0].to, target);
+  assert.ok(existsSync(target));
+
+  await run.undo();
+
+  assert.ok(existsSync(run.source));
 });
