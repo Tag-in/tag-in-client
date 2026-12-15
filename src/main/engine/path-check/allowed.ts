@@ -8,6 +8,13 @@ function isInside(root: string, target: string): boolean {
   return !goesUp && !isAbsolute(relativePath);
 }
 
+export async function isWithin(folder: string, path: string): Promise<boolean> {
+  const root = await realLocation(folder).catch(() => folder);
+  const target = await realLocation(path).catch(() => path);
+
+  return isInside(root, target);
+}
+
 export async function assertAllowed(path: string, allowedDirs: readonly string[]): Promise<void> {
   const segments = path.split(/[\\/]/);
 

@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import {
   APP_INFO_CHANNEL,
+  DATA_FOLDER_OPEN_CHANNEL,
   FOLDER_ADD_CHANNEL,
   FOLDER_REMOVE_CHANNEL,
   JSON_READ_CHANNEL,
@@ -55,6 +56,7 @@ const api: TagInApi = {
   approvePipeline: (id) => ipcRenderer.invoke(PIPELINE_APPROVE_CHANNEL, id),
   readJson: (target) => ipcRenderer.invoke(JSON_READ_CHANNEL, target),
   saveJson: (target, base, text) => ipcRenderer.invoke(JSON_SAVE_CHANNEL, target, base, text),
+  openDataFolder: () => ipcRenderer.invoke(DATA_FOLDER_OPEN_CHANNEL),
   addFolder: () => ipcRenderer.invoke(FOLDER_ADD_CHANNEL),
   removeFolder: (folder) => ipcRenderer.invoke(FOLDER_REMOVE_CHANNEL, folder),
   addProgram: () => ipcRenderer.invoke(PROGRAM_ADD_CHANNEL),

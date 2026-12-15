@@ -1,130 +1,86 @@
-import { FilePlus2, FolderPlus, TriangleAlert, X } from 'lucide-react';
+import { useState } from 'react';
+import { TriangleAlert } from 'lucide-react';
+import { Tabs } from 'radix-ui';
 import type { Snapshot } from '../../shared/ipc/index.ts';
-import { PageHeader } from '@/components/page-header';
-import { PathText } from '@/components/path-text';
-import { Button } from '@/components/ui/button';
 import { DataSettings } from './settings-data.tsx';
+import { FolderSettings } from './settings-folders.tsx';
 import { InfoSettings } from './settings-info.tsx';
 import { StartSettings, ThemeSettings } from './settings-preferences.tsx';
+import { ProgramSettings } from './settings-programs.tsx';
 
 interface Props {
   snapshot: Snapshot;
   run: (command: () => Promise<void>) => void;
 }
 
+const TABS = [
+  { value: 'general', label: '일반' },
+  { value: 'access', label: '폴더와 프로그램' },
+  { value: 'data', label: '데이터와 정보' },
+];
+
+const PANEL =
+  'flex flex-col gap-4 outline-none motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:duration-200';
+
 export function Settings({ snapshot, run }: Props) {
-  const { allowedFolders, deniedFolders, accessGuide } = snapshot;
-  const { preferences, programs, programsError } = snapshot;
+  const { deniedFolders, missingAllowedFolders, programsError, settingsError } = snapshot;
+  const [tab, setTab] = useState(TABS[0].value);
+  const index = TABS.findIndex((candidate) => candidate.value === tab);
+
+  const hasFolderProblem = deniedFolders.length > 0 || missingAllowedFolders.length > 0;
+  const troubled: Record<string, boolean> = {
+    access: hasFolderProblem || programsError !== undefined,
+    data: settingsError !== undefined,
+  };
 
   return (
-    <section className="flex flex-col">
-      <PageHeader title="설정" />
-
-      <ThemeSettings preferences={preferences} run={run} />
-      <StartSettings preferences={preferences} run={run} />
-
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
-        <div>
-          <h2>허용 폴더</h2>
-          <p className="text-muted-foreground">
-            파이프라인은 여기에 등록한 폴더와 그 하위 폴더의 파일만 다룹니다.
-          </p>
-        </div>
-        <Button onClick={() => run(() => window.tagIn.addFolder())}>
-          <FolderPlus aria-hidden className="size-4" />
-          폴더 추가
-        </Button>
+    <section className="mx-auto flex w-full max-w-4xl shrink-0 flex-col gap-4 p-4 break-keep md:p-6">
+      <div>
+        <h1 className="text-xl font-semibold">설정</h1>
+        <p className="text-muted-foreground">앱이 파일을 다루는 범위와 화면 동작을 정합니다.</p>
       </div>
 
-      {allowedFolders.length === 0 && (
-        <p className="border-b border-border px-4 py-2 text-muted-foreground">
-          등록한 폴더가 없습니다.
-        </p>
-      )}
-
-      <ul>
-        {allowedFolders.map((folder) => (
-          <li key={folder} className="border-b border-border pr-2 pl-4">
-            <div className="flex h-9 items-center justify-between gap-2">
-              <PathText path={folder} />
-              <Button
-                aria-label={`${folder} 허용 해제`}
-                className="shrink-0"
-                onClick={() => run(() => window.tagIn.removeFolder(folder))}
-                variant="ghost"
+      <Tabs.Root className="flex flex-col gap-4" onValueChange={setTab} value={tab}>
+        <div className="border-b border-border">
+          <Tabs.List aria-label="설정 분류" className="relative -mb-px grid max-w-md grid-cols-3">
+            {TABS.map(({ value, label }) => (
+              <Tabs.Trigger
+                className="flex h-9 items-center justify-center gap-1.5 rounded-md whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-active:font-medium data-active:text-foreground"
+                key={value}
+                value={value}
               >
-                <X aria-hidden className="size-4" />
-                허용 해제
-              </Button>
-            </div>
-            {deniedFolders.includes(folder) && (
-              <p className="flex gap-2 pb-2 text-xs text-warning">
-                <TriangleAlert aria-hidden className="size-4 shrink-0" />
-                <span>읽을 권한이 없습니다. {accessGuide}</span>
-              </p>
-            )}
-          </li>
-        ))}
-      </ul>
-
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
-        <div>
-          <h2>등록 프로그램</h2>
-          <p className="text-muted-foreground">
-            명령 노드는 여기에 등록한 프로그램만 실행합니다. 프로그램은 허용 폴더의 제한을 받지
-            않습니다.
-          </p>
+                {label}
+                {troubled[value] === true && (
+                  <>
+                    <TriangleAlert aria-hidden className="size-3.5 shrink-0 text-warning" />
+                    <span className="sr-only">확인 필요</span>
+                  </>
+                )}
+              </Tabs.Trigger>
+            ))}
+            <span
+              aria-hidden
+              className="absolute bottom-0 left-0 h-0.5 w-1/3 bg-foreground motion-safe:transition-transform motion-safe:duration-200"
+              style={{ transform: `translateX(${index * 100}%)` }}
+            />
+          </Tabs.List>
         </div>
-        <Button onClick={() => run(() => window.tagIn.addProgram())} variant="outline">
-          <FilePlus2 aria-hidden className="size-4" />
-          프로그램 추가
-        </Button>
-      </div>
 
-      {programsError !== undefined && (
-        <p role="alert" className="border-b border-border px-4 py-2 text-destructive">
-          프로그램 목록을 읽지 못했습니다. 아래 "프로그램 목록 JSON 편집"으로 고쳐 주세요. (
-          {programsError})
-        </p>
-      )}
+        <Tabs.Content className={PANEL} value="general">
+          <ThemeSettings preferences={snapshot.preferences} run={run} />
+          <StartSettings preferences={snapshot.preferences} run={run} />
+        </Tabs.Content>
 
-      {programs.length === 0 && programsError === undefined && (
-        <p className="border-b border-border px-4 py-2 text-muted-foreground">
-          등록한 프로그램이 없습니다.
-        </p>
-      )}
+        <Tabs.Content className={PANEL} value="access">
+          <FolderSettings snapshot={snapshot} run={run} />
+          <ProgramSettings snapshot={snapshot} run={run} />
+        </Tabs.Content>
 
-      <ul>
-        {programs.map((program) => (
-          <li
-            key={program.id}
-            className="flex min-h-9 items-center justify-between gap-2 border-b border-border pr-2 pl-4"
-          >
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="shrink-0">{program.name}</span>
-              {program.isInterpreter && (
-                <span className="flex shrink-0 items-center gap-1 text-warning">
-                  <TriangleAlert aria-hidden className="size-4" />
-                  셸·인터프리터
-                </span>
-              )}
-              <PathText path={program.path} />
-            </div>
-            <Button
-              aria-label={`${program.name} 등록 해제`}
-              className="shrink-0"
-              onClick={() => run(() => window.tagIn.removeProgram(program.id))}
-              variant="ghost"
-            >
-              <X aria-hidden className="size-4" />
-              등록 해제
-            </Button>
-          </li>
-        ))}
-      </ul>
-
-      <DataSettings />
-      <InfoSettings run={run} />
+        <Tabs.Content className={PANEL} value="data">
+          <DataSettings run={run} />
+          <InfoSettings run={run} />
+        </Tabs.Content>
+      </Tabs.Root>
     </section>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import type { AppInfo } from '../../shared/ipc/index.ts';
 import { Button } from '@/components/ui/button';
+import { SettingsCard } from './settings-card.tsx';
 
 interface Props {
   run: (command: () => Promise<void>) => void;
@@ -42,22 +43,24 @@ export function InfoSettings({ run }: Props) {
   const CopyIcon = isCopied ? Check : Copy;
 
   return (
-    <>
-      <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-        <h2>정보</h2>
+    <SettingsCard
+      action={
         <Button onClick={copy} variant="outline">
           <CopyIcon aria-hidden className="size-4" />
           {isCopied ? '복사했습니다' : '버전 복사'}
         </Button>
-      </div>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 px-4 py-3">
+      }
+      description="문제를 알릴 때 버전 정보를 함께 보내 주세요."
+      title="정보"
+    >
+      <dl className="grid grid-cols-2 gap-3 border-t border-border p-4 sm:grid-cols-4">
         {rows.map(([name, version]) => (
-          <div key={name} className="contents">
-            <dt className="text-muted-foreground">{name}</dt>
+          <div key={name}>
+            <dt className="text-xs text-muted-foreground">{name}</dt>
             <dd className="font-mono">{version}</dd>
           </div>
         ))}
       </dl>
-    </>
+    </SettingsCard>
   );
 }

@@ -9,6 +9,12 @@ export function commandsOf(pipeline: Pipeline): CommandOptions[] {
   return nodes.map((node) => node.options as unknown as CommandOptions);
 }
 
+export function usesProgram(pipeline: Pipeline, programId: string): boolean {
+  const commands = commandsOf(pipeline);
+
+  return commands.some((command) => command.program === programId);
+}
+
 export function commandState(
   pipeline: Pipeline,
   state: LibraryState,

@@ -24,7 +24,8 @@
 
 @custom-variant data-vertical (&:where([data-orientation='vertical']));
 
-:root {
+:root,
+.light {
   color-scheme: light;
   --radius: 0.625rem;
 

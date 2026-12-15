@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain, nativeTheme, shell } from 'electron';
 import { z } from 'zod';
 import {
+  DATA_FOLDER_OPEN_CHANNEL,
   FOLDER_ADD_CHANNEL,
   JSON_READ_CHANNEL,
   JSON_SAVE_CHANNEL,
@@ -300,6 +301,14 @@ export async function registerLibrary(): Promise<Registered> {
       return true;
     },
   );
+
+  handle(ipcMain, DATA_FOLDER_OPEN_CHANNEL, z.tuple([]), async () => {
+    const problem = await shell.openPath(dataDir);
+
+    if (problem !== '') {
+      throw new Error(`데이터 폴더를 열지 못했습니다: ${problem}`);
+    }
+  });
 
   handle(ipcMain, FOLDER_ADD_CHANNEL, z.tuple([]), async () => {
     const folder = await chooseFolder('허용할 폴더 선택');
