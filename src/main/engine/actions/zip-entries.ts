@@ -1,10 +1,10 @@
 import { join } from 'node:path';
 import { openPromise, type Entry, type ZipFile } from 'yauzl';
+import { currentRuntime } from '../runtime/index.ts';
 import { numberedFolder, numberedPath, type FolderItem } from '../safe-fs/index.ts';
 import { cleanName } from './clean-name.ts';
 
-export const ENTRY_LIMIT = 10_000;
-export const SIZE_LIMIT = 4 * 1024 ** 3;
+const GIGABYTE = 1024 ** 3;
 
 const UTF8_FLAG = 0x800;
 const MAC_METADATA_FOLDER = '__MACOSX';
@@ -97,8 +97,10 @@ function assertExtractable(entry: Entry, name: string): void {
 }
 
 async function readItems(zipFile: ZipFile): Promise<FolderItem[]> {
-  if (zipFile.entryCount > ENTRY_LIMIT) {
-    throw new Error(`ZIP의 항목이 ${ENTRY_LIMIT}개를 넘습니다`);
+  const { zipEntryLimit, zipSizeLimitGb } = currentRuntime();
+
+  if (zipFile.entryCount > zipEntryLimit) {
+    throw new Error(`ZIP의 항목이 ${zipEntryLimit}개를 넘습니다`);
   }
 
   const nameOf = createNamer();
@@ -114,8 +116,8 @@ async function readItems(zipFile: ZipFile): Promise<FolderItem[]> {
 
     totalSize += entry.uncompressedSize;
 
-    if (totalSize > SIZE_LIMIT) {
-      throw new Error('ZIP을 푼 크기가 4GB를 넘습니다');
+    if (totalSize > zipSizeLimitGb * GIGABYTE) {
+      throw new Error(`ZIP을 푼 크기가 ${zipSizeLimitGb}GB를 넘습니다`);
     }
 
     if (segments.length === 0 || segments[0] === MAC_METADATA_FOLDER) {

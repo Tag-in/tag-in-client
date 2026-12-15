@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { openLibrary } from '../src/main/engine/library/index.ts';
 import { DEFAULT_LAYOUT } from '../src/shared/dashboard/index.ts';
+import { DEFAULT_RUNTIME } from '../src/shared/runtime/index.ts';
 
 async function prepare(context: TestContext) {
   const root = await mkdtemp(join(tmpdir(), 'library-'));
@@ -296,13 +297,14 @@ test('화면 설정은 다시 열어도 남고 창 크기는 기억을 켠 때�
   const reopened = await open();
   const snapshot = await reopened.snapshot();
 
-  const { dashboard, ...rest } = snapshot.preferences;
+  const { dashboard, execution, ...rest } = snapshot.preferences;
 
   assert.deepEqual(rest, {
     theme: 'dark',
     startView: 'history',
     rememberWindowSize: true,
   });
+  assert.deepEqual(execution, DEFAULT_RUNTIME);
   assert.deepEqual(dashboard.slice(0, 3), [
     { id: 'recent', size: 'medium', hidden: false },
     { id: 'metrics', size: 'wide', hidden: true },

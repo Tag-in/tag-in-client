@@ -18,6 +18,7 @@ import {
 import { assertAllowed, pathKey } from '../path-check/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
 import { describeFile, type RunLog } from '../run-log/index.ts';
+import { currentRuntime } from '../runtime/index.ts';
 import { explainFailure, type Trash } from '../safe-fs/index.ts';
 import { executeNode } from './action.ts';
 import { runCommandStep } from './command-step.ts';
@@ -28,14 +29,14 @@ import { RunLimitError } from './run-limit-error.ts';
 import { refuseTrash, runTrashStep } from './trash-step.ts';
 import type { RunControl, RunResult } from './types.ts';
 
-export const RUN_LIMIT = 1000;
 const RUN_WINDOW_MS = 10 * 60 * 1000;
 
 function assertWithinLimit(pipelineId: string, log: RunLog): void {
   const since = new Date(Date.now() - RUN_WINDOW_MS);
+  const { runLimit } = currentRuntime();
 
-  if (log.countRunsSince(pipelineId, since) >= RUN_LIMIT) {
-    throw new RunLimitError(`10분에 ${RUN_LIMIT}회를 넘어 실행하지 않습니다: ${pipelineId}`);
+  if (log.countRunsSince(pipelineId, since) >= runLimit) {
+    throw new RunLimitError(`10분에 ${runLimit}회를 넘어 실행하지 않습니다: ${pipelineId}`);
   }
 }
 

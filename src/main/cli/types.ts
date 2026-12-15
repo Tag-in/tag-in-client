@@ -2,6 +2,7 @@ export interface RunOptions {
   command: 'run';
   pipelinePath: string;
   allowedDirs: string[];
+  preferencesPath?: string | undefined;
   databasePath: string;
 }
 
@@ -9,6 +10,7 @@ export interface PreviewOptions {
   command: 'preview';
   pipelinePath: string;
   allowedDirs: string[];
+  preferencesPath?: string | undefined;
   sourcePaths: string[];
 }
 
@@ -21,6 +23,7 @@ export interface UndoOptions {
   command: 'undo';
   runId: number;
   allowedDirs: string[];
+  preferencesPath?: string | undefined;
   databasePath: string;
 }
 
@@ -29,6 +32,7 @@ export interface RetryOptions {
   runId: number;
   pipelinePath: string;
   allowedDirs: string[];
+  preferencesPath?: string | undefined;
   databasePath: string;
 }
 

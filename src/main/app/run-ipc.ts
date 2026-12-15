@@ -14,6 +14,7 @@ import {
   RUN_UNDO_CHANNEL,
   RUN_REVEAL_CHANNEL,
 } from '../../shared/ipc/index.ts';
+import { NUMBER_RANGES } from '../../shared/runtime/index.ts';
 import type { Library } from '../engine/library/index.ts';
 import { CANCELLED } from '../engine/runner/index.ts';
 import { chooseRunTargets, confirmUndo } from './dialogs.ts';
@@ -25,7 +26,7 @@ const NUMBER_ID = z.number().int().positive();
 
 const PIPELINE_ID = z.string().min(1);
 
-const PATHS = z.array(z.string().min(1)).min(1).max(1000);
+const PATHS = z.array(z.string().min(1)).min(1).max(NUMBER_RANGES.runLimit.max);
 
 const TARGET = z.enum(['file', 'folder']);
 

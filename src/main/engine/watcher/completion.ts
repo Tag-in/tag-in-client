@@ -1,11 +1,12 @@
 import { lstat } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
+import { currentRuntime } from '../runtime/index.ts';
 import { codeOf, isLockError, probeRead } from '../safe-fs/index.ts';
 
 const POLL_MS = 500;
-const STABLE_MS = 2000;
 
 export async function waitUntilComplete(path: string, signal: AbortSignal): Promise<boolean> {
+  const { stableMs } = currentRuntime();
   let lastSeen = '';
   let unchangedSince = performance.now();
 
@@ -22,7 +23,7 @@ export async function waitUntilComplete(path: string, signal: AbortSignal): Prom
       if (seen !== lastSeen) {
         lastSeen = seen;
         unchangedSince = performance.now();
-      } else if (stats.size > 0 && performance.now() - unchangedSince >= STABLE_MS) {
+      } else if (stats.size > 0 && performance.now() - unchangedSince >= stableMs) {
         await probeRead(path);
 
         return !signal.aborted;

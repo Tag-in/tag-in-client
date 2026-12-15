@@ -96,6 +96,7 @@ src/
 | `engine/runner` | 조건 노드의 평가와 분기, 액션·명령 노드를 차례로 실행, 실패한 실행의 재시도, 실행 횟수 상한 |
 | `engine/preview` | 파일을 바꾸지 않고 예상 결과 계산 |
 | `engine/undo` | 실행 하나를 단계의 역순으로 되돌리기 |
+| `engine/runtime` | 실행 설정(완료 판단 시간, 한도, 제외 목록)의 현재 값. 모듈 상태 하나이며 `engine/library`가 갱신하고 감시, 실행기, `safe-fs`, ZIP이 읽는다. 값은 `preferences.json`의 `execution`이다 |
 | `engine/run-log` | SQLite 작업 로그 |
 | `engine/result-file` | 실행 결과 파일의 현재 위치 확인 |
 

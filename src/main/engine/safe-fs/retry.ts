@@ -1,8 +1,9 @@
 import { setTimeout as sleep } from 'node:timers/promises';
+import { currentRuntime } from '../runtime/index.ts';
 
 const LOCK_CODES = ['EBUSY', 'EPERM', 'EACCES'];
 
-const RETRY_DELAYS_MS = [100, 200, 400, 800, 1600];
+const FIRST_DELAY_MS = 100;
 
 export function codeOf(error: unknown): string {
   const { code } = error as NodeJS.ErrnoException;
@@ -15,7 +16,9 @@ export function isLockError(error: unknown): boolean {
 }
 
 export async function retry<T>(operation: () => Promise<T>): Promise<T> {
-  for (const delay of RETRY_DELAYS_MS) {
+  const { lockRetries } = currentRuntime();
+
+  for (let attempt = 0; attempt < lockRetries; attempt += 1) {
     try {
       return await operation();
     } catch (error) {
@@ -23,7 +26,7 @@ export async function retry<T>(operation: () => Promise<T>): Promise<T> {
         throw error;
       }
 
-      await sleep(delay);
+      await sleep(FIRST_DELAY_MS * 2 ** attempt);
     }
   }
 

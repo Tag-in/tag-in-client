@@ -6,6 +6,8 @@ import {
   type Preferences,
   type PreferencesChange,
 } from '../../../shared/ipc/index.ts';
+import { resolveRuntime } from '../../../shared/runtime/index.ts';
+import { STORED_RUNTIME } from '../runtime/index.ts';
 
 const WIDTH = z.int().min(800).max(10_000);
 
@@ -23,6 +25,7 @@ export const STORED_PREFERENCES = z.strictObject({
   schemaVersion: z.literal(1),
   theme: z.enum(THEME_MODES).optional(),
   dashboard: DASHBOARD.optional(),
+  execution: STORED_RUNTIME.optional(),
   window: z
     .strictObject({
       rememberSize: z.boolean().optional(),
@@ -44,6 +47,7 @@ export function resolvePreferences(stored: StoredPreferences): Preferences {
     startView: stored.window?.startView ?? 'dashboard',
     rememberWindowSize: stored.window?.rememberSize ?? false,
     dashboard: completeLayout(stored.dashboard ?? []),
+    execution: resolveRuntime(stored.execution),
   };
 }
 
@@ -58,6 +62,7 @@ export function mergePreferences(
     schemaVersion: 1,
     theme: next.theme,
     dashboard: change.dashboard ?? stored.dashboard,
+    execution: change.execution ? { ...stored.execution, ...change.execution } : stored.execution,
     window: {
       ...stored.window,
       startView: next.startView,
