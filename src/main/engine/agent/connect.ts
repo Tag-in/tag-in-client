@@ -17,7 +17,7 @@ export function openConversation(connection: Connection, options: ConnectOptions
   const needsKey = provider.id !== 'tagin-free';
 
   if (needsKey && (connection.key === undefined || connection.key === '')) {
-    throw new Error('API 키가 없습니다. 설정의 "AI 도우미" 탭에서 키를 넣어 주세요.');
+    throw new Error('API 키가 없습니다. 설정의 "AI" 탭에서 키를 넣어 주세요.');
   }
 
   if (connection.provider === 'anthropic') {

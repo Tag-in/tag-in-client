@@ -68,7 +68,7 @@ src/
 
 | 폴더 | 담당 |
 | --- | --- |
-| `main/app` | Electron 진입점. 창, 트레이, 앱 메뉴, `app://` 화면 제공과 CSP, IPC 등록 함수와 채널별 등록(`library-ipc`, `run-ipc`, `agent-ipc`), AI 도우미의 도구(`agent-tools`), 엔진 감시자와 작업 로그를 잇는 `monitoring`, 폴더·프로그램 선택과 삭제·되돌리기·명령 승인 등의 확인 대화상자, 수동 실행, 로그인할 때 시작 |
+| `main/app` | Electron 진입점. 창, 트레이, 앱 메뉴, `app://` 화면 제공과 CSP, IPC 등록 함수와 채널별 등록(`library-ipc`, `run-ipc`, `agent-ipc`), AI의 도구(`agent-tools`), 엔진 감시자와 작업 로그를 잇는 `monitoring`, 폴더·프로그램 선택과 삭제·되돌리기·명령 승인 등의 확인 대화상자, 수동 실행, 로그인할 때 시작 |
 | `shared/ipc` | IPC 채널 이름과 타입 |
 | `shared/dashboard` | 대시보드 카드의 기본 배치, 크기, 순서 정리 |
 | `shared/pipeline` | 파이프라인 형식, 노드 정의, 검증. 편집기, 저장, 실행이 함께 쓴다 |
@@ -78,7 +78,7 @@ src/
 | `shared/expression` | 값 모델, 식 파서와 평가기, 내장 함수 (6단계 묶음 1, [식과 값](spec/expression.md)). 순수 함수만 둔다 |
 | `shared/command` | 명령 인자 나누기와 변수 치환 |
 | `preload` | `window.tagIn`에 기능별 함수 노출 |
-| `renderer` | React 화면. 대시보드는 `features/dashboard/`, 노드 편집기는 `features/editor/`, 실행 기록은 `features/history/`, JSON 편집은 `features/json/`, 사이드바와 화면 전환은 `features/shell/`, AI 도우미 버튼과 대화창은 `features/agent/`, shadcn/ui 구성 요소는 `components/ui/` |
+| `renderer` | React 화면. 대시보드는 `features/dashboard/`, 노드 편집기는 `features/editor/`, 실행 기록은 `features/history/`, JSON 편집은 `features/json/`, 사이드바와 화면 전환은 `features/shell/`, AI 버튼과 대화창은 `features/agent/`, shadcn/ui 구성 요소는 `components/ui/` |
 | `main/cli` | 터미널 실행. 인자를 읽고 아래 도메인을 연결한다 |
 | `engine/pipeline` | 파이프라인 JSON 읽기. `shared` 검증에 운영체제의 절대 경로 검사를 더한다 |
 | `engine/library` | 파이프라인 목록, 앱 설정, 환경 설정, 등록 프로그램 목록과 명령 승인. 읽기, 저장, JSON 직접 편집, reducer, 스냅샷 |
@@ -101,8 +101,8 @@ src/
 | `engine/runtime` | 실행 설정(완료 판단 시간, 한도, 제외 목록)의 현재 값. 모듈 상태 하나이며 `engine/library`가 갱신하고 감시, 실행기, `safe-fs`, ZIP이 읽는다. 값은 `preferences.json`의 `execution`이다 |
 | `engine/run-log` | SQLite 작업 로그 |
 | `engine/result-file` | 실행 결과 파일의 현재 위치 확인 |
-| `engine/agent` | AI 도우미. 제공사 연결(OpenAI 호환, Anthropic, Tag-in 서버의 무료 AI 중계), 도구 호출 반복. → [AI 도우미](spec/agent.md) |
+| `engine/agent` | AI. 제공사 연결(OpenAI 호환, Anthropic, Tag-in 서버의 무료 AI 중계), 도구 호출 반복. → [AI](spec/agent.md) |
 
-앱은 `monitor`가 `trigger`와 `queue`를 묶는다. 저장 위치는 모두 `userData` 아래다. 로그는 `logs.db`, 파이프라인은 `pipelines/*.json`, 허용 폴더와 켜 둔 파이프라인은 `settings.json`, 등록 프로그램과 승인은 `programs.json`, 환경 설정은 `preferences.json`, AI 도우미의 연결과 암호화한 키는 `agent.json`이다.
+앱은 `monitor`가 `trigger`와 `queue`를 묶는다. 저장 위치는 모두 `userData` 아래다. 로그는 `logs.db`, 파이프라인은 `pipelines/*.json`, 허용 폴더와 켜 둔 파이프라인은 `settings.json`, 등록 프로그램과 승인은 `programs.json`, 환경 설정은 `preferences.json`, AI의 연결과 암호화한 키는 `agent.json`이다.
 
 파일 하나는 `watcher` → `trigger` → `queue` → `runner` → `actions` → `safe-fs` 순서로 지나가고, `trigger`, `queue`, `runner`가 `run-log`에 기록한다. `preview`는 `actions`의 `plan`만 쓰고 로그를 열지 않으며, `undo`는 `run-log`를 읽어 `safe-fs`로 되돌린다.

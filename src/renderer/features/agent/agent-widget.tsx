@@ -82,13 +82,13 @@ export function AgentWidget({ isOpen, onOpenChange, onOpenSettings }: Props) {
     <TooltipProvider>
       {isOpen && (
         <section
-          aria-label="AI 도우미"
+          aria-label="AI"
           className="fixed right-4 bottom-20 z-40 flex h-[min(40rem,calc(100vh-7rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border bg-popover text-popover-foreground shadow-xl motion-safe:duration-200 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2"
           id="agent-panel"
         >
           <header className="flex items-center gap-2 border-b px-3 py-2">
             <Sparkles aria-hidden className="size-4 shrink-0" />
-            <h2 className="font-semibold">AI 도우미</h2>
+            <h2 className="font-semibold">AI</h2>
             {providerLabel !== undefined && (
               <Badge className="min-w-0" variant="secondary">
                 <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-success" />
@@ -125,10 +125,10 @@ export function AgentWidget({ isOpen, onOpenChange, onOpenSettings }: Props) {
       <Button
         aria-controls="agent-panel"
         aria-expanded={isOpen}
-        aria-label={isOpen ? 'AI 도우미 닫기' : 'AI 도우미 열기'}
+        aria-label={isOpen ? 'AI 닫기' : 'AI 열기'}
         className="fixed right-4 bottom-4 z-40 size-12 rounded-full shadow-lg [&_svg:not([class*='size-'])]:size-5"
         onClick={() => onOpenChange(!isOpen)}
-        title="AI 도우미"
+        title="AI"
       >
         {isOpen ? <X aria-hidden /> : <MessageSquare aria-hidden />}
         {!isOpen && isBusy && (

@@ -149,7 +149,7 @@ export function App() {
               variant="outline"
             >
               <Sparkles aria-hidden />
-              AI 도우미
+              AI
             </Button>
             <Button
               aria-label="단축키 안내"

@@ -21,7 +21,7 @@ export type SettingsTab = 'general' | 'access' | 'agent' | 'data';
 const TABS: { value: SettingsTab; label: string }[] = [
   { value: 'general', label: '일반' },
   { value: 'access', label: '폴더와 프로그램' },
-  { value: 'agent', label: 'AI 도우미' },
+  { value: 'agent', label: 'AI' },
   { value: 'data', label: '데이터와 정보' },
 ];
 
