@@ -24,6 +24,7 @@ export const DASHBOARD = z.array(CARD).max(50);
 export const STORED_PREFERENCES = z.strictObject({
   schemaVersion: z.literal(1),
   theme: z.enum(THEME_MODES).optional(),
+  introSeen: z.boolean().optional(),
   dashboard: DASHBOARD.optional(),
   execution: STORED_RUNTIME.optional(),
   window: z
@@ -46,6 +47,7 @@ export function resolvePreferences(stored: StoredPreferences): Preferences {
     theme: stored.theme ?? 'system',
     startView: stored.window?.startView ?? 'dashboard',
     rememberWindowSize: stored.window?.rememberSize ?? false,
+    introSeen: stored.introSeen ?? false,
     dashboard: completeLayout(stored.dashboard ?? []),
     execution: resolveRuntime(stored.execution),
   };
@@ -61,6 +63,7 @@ export function mergePreferences(
   return {
     schemaVersion: 1,
     theme: next.theme,
+    introSeen: next.introSeen,
     dashboard: change.dashboard ?? stored.dashboard,
     execution: change.execution ? { ...stored.execution, ...change.execution } : stored.execution,
     window: {

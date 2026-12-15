@@ -11,6 +11,7 @@ import { History } from './features/history/history.tsx';
 import { PipelineList } from './features/pipeline-list.tsx';
 import { Settings } from './features/settings.tsx';
 import { AppSidebar } from './features/shell/app-sidebar.tsx';
+import { IntroDialog } from './features/shell/intro-dialog.tsx';
 import { SearchDialog } from './features/shell/search-dialog.tsx';
 import { ShortcutDialog, useHelpHotkey } from './features/shell/shortcut-dialog.tsx';
 import type { View } from './features/shell/views.ts';
@@ -23,6 +24,7 @@ export function App() {
   const [editing, setEditing] = useState<string>();
   const [historyPipelineId, setHistoryPipelineId] = useState<string>();
   const [isHelpOpen, setHelpOpen] = useState(false);
+  const [isIntroDismissed, setIntroDismissed] = useState(false);
   const isDirty = useRef(false);
 
   const toggleHelp = useCallback(() => setHelpOpen((current) => !current), []);
@@ -91,6 +93,21 @@ export function App() {
 
     setView('pipelines');
     setEditing(id);
+  }
+
+  const isFirstRun =
+    snapshot !== undefined && !snapshot.preferences.introSeen && snapshot.pipelines.length === 0;
+
+  const isIntroOpen = isFirstRun && !isIntroDismissed;
+
+  function closeIntro(): void {
+    setIntroDismissed(true);
+    run(() => window.tagIn.changePreferences({ introSeen: true }));
+  }
+
+  function openSettingsFromIntro(): void {
+    closeIntro();
+    open('settings');
   }
 
   const theme = snapshot?.preferences.theme ?? 'system';
@@ -213,6 +230,7 @@ export function App() {
       </SidebarInset>
 
       <ShortcutDialog onOpenChange={setHelpOpen} open={isHelpOpen} />
+      <IntroDialog onClose={closeIntro} onOpenSettings={openSettingsFromIntro} open={isIntroOpen} />
     </SidebarProvider>
   );
 }

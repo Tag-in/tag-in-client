@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Check, Copy, Keyboard } from 'lucide-react';
+import { Check, Copy, Info, Keyboard } from 'lucide-react';
 import type { AppInfo } from '../../shared/ipc/index.ts';
 import { Button } from '@/components/ui/button';
 import { SettingsCard } from './settings-card.tsx';
+import { IntroDialog } from './shell/intro-dialog.tsx';
 import { ShortcutDialog } from './shell/shortcut-dialog.tsx';
 
 interface Props {
@@ -22,6 +23,7 @@ export function InfoSettings({ run }: Props) {
   const [info, setInfo] = useState<AppInfo>();
   const [isCopied, setCopied] = useState(false);
   const [isHelpOpen, setHelpOpen] = useState(false);
+  const [isIntroOpen, setIntroOpen] = useState(false);
 
   useEffect(() => {
     run(async () => setInfo(await window.tagIn.appInfo()));
@@ -52,6 +54,10 @@ export function InfoSettings({ run }: Props) {
             <Keyboard aria-hidden className="size-4" />
             단축키 안내
           </Button>
+          <Button onClick={() => setIntroOpen(true)} variant="outline">
+            <Info aria-hidden className="size-4" />
+            시작 안내
+          </Button>
           <Button onClick={copy} variant="outline">
             <CopyIcon aria-hidden className="size-4" />
             {isCopied ? '복사했습니다' : '버전 복사'}
@@ -70,6 +76,7 @@ export function InfoSettings({ run }: Props) {
         ))}
       </dl>
       <ShortcutDialog onOpenChange={setHelpOpen} open={isHelpOpen} />
+      <IntroDialog onClose={() => setIntroOpen(false)} open={isIntroOpen} />
     </SettingsCard>
   );
 }

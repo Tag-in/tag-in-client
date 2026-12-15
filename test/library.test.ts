@@ -293,6 +293,7 @@ test('화면 설정은 다시 열어도 남고 창 크기는 기억을 켠 때�
     ],
   });
   await library.changePreferences({ theme: 'dark' });
+  await library.changePreferences({ introSeen: true });
   await library.saveWindowSize({ width: 1000, height: 700 });
 
   const reopened = await open();
@@ -304,6 +305,7 @@ test('화면 설정은 다시 열어도 남고 창 크기는 기억을 켠 때�
     theme: 'dark',
     startView: 'history',
     rememberWindowSize: true,
+    introSeen: true,
   });
   assert.deepEqual(execution, DEFAULT_RUNTIME);
   assert.deepEqual(dashboard.slice(0, 3), [
