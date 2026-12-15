@@ -2,9 +2,11 @@ import {
   executeCopy,
   executeMove,
   executeRename,
+  executeReplaceName,
   executeUnzip,
   executeZip,
   type ActionResult,
+  type ReplaceOptions,
   type TransferOptions,
 } from '../actions/index.ts';
 import type { PipelineNode } from '../pipeline/index.ts';
@@ -20,6 +22,10 @@ export async function executeNode(
 
   if (type === 'rename') {
     return executeRename(source, options.template as string, allowedDirs, onPlace);
+  }
+
+  if (type === 'replaceName') {
+    return executeReplaceName(source, options as ReplaceOptions, allowedDirs, onPlace);
   }
 
   if (type === 'move') {

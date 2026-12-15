@@ -14,7 +14,11 @@ import { describeRule } from './rule-summary.ts';
 export type StepNode = Node<{ node: PipelineNode; name: string; hasProblem: boolean }, 'step'>;
 
 function detail({ options }: PipelineNode): string {
-  const { arguments: command, folder, template, rule, cases } = options;
+  const { arguments: command, folder, template, rule, cases, find, replace } = options;
+
+  if (typeof find === 'string') {
+    return `${find} → ${replace ?? ''}`;
+  }
 
   if (Array.isArray(cases)) {
     return `갈래 ${cases.length}개`;

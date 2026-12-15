@@ -37,7 +37,7 @@ function optionProblems(node: PipelineNode, programIds: ReadonlySet<unknown>): s
       return [];
     }
 
-    if (!OPTION_CHECKS[field.input](value)) {
+    if (!OPTION_CHECKS[field.input](value, field)) {
       return [fieldProblem(field, value)];
     }
 

@@ -102,6 +102,26 @@ export function OptionField({ field, programs, value, onChange, run }: Props) {
     );
   }
 
+  if (input === 'choice') {
+    const choices = Object.entries(field.choices!).map(([choice, text]) => {
+      return { value: choice, label: text };
+    });
+    const options = optional ? [{ value: '', label: '바꾸지 않음' }, ...choices] : choices;
+
+    return (
+      <div className="flex flex-col gap-1">
+        <span>{label}</span>
+        <Select
+          aria-label={label}
+          className="w-full"
+          onValueChange={(choice) => onChange(choice === '' ? undefined : choice)}
+          options={options}
+          value={typeof value === 'string' ? value : ''}
+        />
+      </div>
+    );
+  }
+
   if (input === 'toggle') {
     return (
       <label className="flex items-center justify-between gap-3">
@@ -149,6 +169,15 @@ export function OptionField({ field, programs, value, onChange, run }: Props) {
   if (input === 'template' || input === 'subfolder' || input === 'outputName') {
     return (
       <VariableField label={title} onChange={write} value={text} variables={VARIABLES[input]} />
+    );
+  }
+
+  if (input === 'text') {
+    return (
+      <label className="flex flex-col gap-1.5">
+        <span className="font-medium">{title}</span>
+        <Input className="font-mono" onChange={(event) => write(event.target.value)} value={text} />
+      </label>
     );
   }
 

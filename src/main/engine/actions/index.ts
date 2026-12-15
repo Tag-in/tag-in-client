@@ -1,6 +1,7 @@
 export { planCommand } from './command.ts';
 export { executeCommand, CANCELLED, refuseCommand } from './execute-command.ts';
 export { executeRename, planRename } from './rename.ts';
+export { executeReplaceName, planReplaceName } from './replace-name.ts';
 export { executeCopy, executeMove, planTransfer } from './transfer.ts';
 export { executeUnzip } from './unzip.ts';
 export { openArchive } from './zip-entries.ts';
@@ -12,5 +13,6 @@ export type {
   CommandOptions,
   CommandOutput,
   CommandPlan,
+  ReplaceOptions,
   TransferOptions,
 } from './types.ts';

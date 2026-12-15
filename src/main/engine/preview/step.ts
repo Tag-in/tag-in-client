@@ -3,10 +3,12 @@ import {
   openArchive,
   planCommand,
   planRename,
+  planReplaceName,
   planTransfer,
   planUnzip,
   planZip,
   type CommandOptions,
+  type ReplaceOptions,
   type TransferOptions,
 } from '../actions/index.ts';
 import { assertAllowed } from '../path-check/index.ts';
@@ -30,6 +32,12 @@ async function planCandidate(
 
   if (type === 'rename') {
     return planRename(current, options.template as string, original);
+  }
+
+  if (type === 'replaceName') {
+    const target = planReplaceName(current, options as ReplaceOptions);
+
+    return (number) => numberedPath(target, number);
   }
 
   if (type === 'move' || type === 'copy') {
@@ -98,7 +106,7 @@ export async function previewNode(
   await assertAllowed(current, allowedDirs);
   await assertAllowed(candidate(0), allowedDirs);
 
-  if (node.type !== 'rename') {
+  if (node.options.folder !== undefined) {
     await assertDirectory(node.options.folder as string);
     await assertCreatable(dirname(candidate(0)));
   }
