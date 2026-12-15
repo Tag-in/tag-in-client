@@ -8,6 +8,7 @@ import type {
   OptionField,
   Pipeline,
   PipelineNode,
+  SwitchCase,
   WatchScope,
 } from './types.ts';
 
@@ -94,6 +95,35 @@ const isToggle: Check = (value) => {
   return typeof value === 'boolean';
 };
 
+export const CASE_LIMIT = 10;
+
+export const ELSE_PORT = 'else';
+
+function isSwitchCase(value: unknown): value is SwitchCase {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+
+  const { id, name, rule, ...unknown } = value as Record<string, unknown>;
+  const hasId = typeof id === 'string' && /^case-[0-9]+$/.test(id);
+
+  return hasId && isText(name) && isRule(rule) && Object.keys(unknown).length === 0;
+}
+
+const isCases: Check = (value) => {
+  if (!Array.isArray(value) || value.length === 0 || value.length > CASE_LIMIT) {
+    return false;
+  }
+
+  if (!value.every(isSwitchCase)) {
+    return false;
+  }
+
+  const ids = new Set(value.map(({ id }) => id));
+
+  return ids.size === value.length;
+};
+
 export const OPTION_CHECKS: Record<InputKind, Check> = {
   folder: isFolder,
   subfolder: isSubfolder,
@@ -106,6 +136,7 @@ export const OPTION_CHECKS: Record<InputKind, Check> = {
   minutes: isMinutes,
   depth: isDepth,
   toggle: isToggle,
+  cases: isCases,
 };
 
 const transfer: Record<string, OptionField> = {
@@ -133,6 +164,16 @@ export const NODE_TYPES: Record<string, NodeType> = {
     label: '조건',
     outputs: ['true', 'false'],
     options: { rule: { label: '규칙', input: 'rule' } },
+  },
+  switch: {
+    label: '여러 갈래',
+    outputs: [ELSE_PORT],
+    outputsFrom: ({ cases }) => {
+      const ids = Array.isArray(cases) ? (cases as SwitchCase[]).map(({ id }) => id) : [];
+
+      return [...ids, ELSE_PORT];
+    },
+    options: { cases: { label: '갈래', input: 'cases' } },
   },
   rename: {
     label: '이름 변경',
@@ -165,6 +206,26 @@ export const NODE_TYPES: Record<string, NodeType> = {
     problem: commandProblem,
   },
 };
+
+export function outputsOf({ type, options }: PipelineNode): readonly string[] {
+  const { outputs, outputsFrom } = NODE_TYPES[type];
+
+  return outputsFrom?.(options) ?? outputs;
+}
+
+const PORT_LABELS: Record<string, string> = {
+  out: '다음',
+  true: '참',
+  false: '거짓',
+  [ELSE_PORT]: '그 외',
+};
+
+export function portLabel({ options }: PipelineNode, port: string): string {
+  const cases = (options.cases ?? []) as SwitchCase[];
+  const found = cases.find((candidate) => candidate.id === port);
+
+  return found?.name ?? PORT_LABELS[port];
+}
 
 export function keepsSource({ type, options }: PipelineNode): boolean {
   return type === 'copy' && options.keepSource === true;

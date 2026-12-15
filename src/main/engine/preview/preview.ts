@@ -1,11 +1,5 @@
 import { lstat } from 'node:fs/promises';
-import {
-  conditionOperation,
-  evaluate,
-  readFacts,
-  type Port,
-  type Rule,
-} from '../condition/index.ts';
+import { chooseBranch, isBranch, readFacts, type Branch } from '../condition/index.ts';
 import { keepsSource, watchScope } from '../../../shared/pipeline/index.ts';
 import { assertAllowed } from '../path-check/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
@@ -33,14 +27,13 @@ async function previewCondition(
   watchFolder: string,
   allowedDirs: readonly string[],
   isCopy: boolean,
-): Promise<Port> {
+): Promise<Branch> {
   await assertAllowed(current, allowedDirs);
 
   const facts = await readFacts(current, watchFolder, original);
   const createdAt = isCopy ? new Date() : facts.createdAt;
-  const isMet = evaluate(node.options.rule as Rule, { ...facts, createdAt });
 
-  return isMet ? 'true' : 'false';
+  return chooseBranch(node, { ...facts, createdAt });
 }
 
 export async function previewPipeline(
@@ -66,7 +59,7 @@ export async function previewPipeline(
       await assertSource(source, files);
 
       while (node) {
-        if (node.type === 'condition') {
+        if (isBranch(node)) {
           if (isZipped) {
             throw new Error('압축 뒤의 조건 결과는 실행해야 알 수 있습니다');
           }
@@ -75,9 +68,10 @@ export async function previewPipeline(
             throw new Error('명령 결과의 조건은 실행해야 알 수 있습니다');
           }
 
-          const port = await previewCondition(node, current, source, folder, allowedDirs, isCopy);
+          const branch = await previewCondition(node, current, source, folder, allowedDirs, isCopy);
+          const { port, operation } = branch;
 
-          steps.push({ operation: conditionOperation(port), to: current });
+          steps.push({ operation, to: current });
           node = nextNode(pipeline, node, port);
 
           continue;

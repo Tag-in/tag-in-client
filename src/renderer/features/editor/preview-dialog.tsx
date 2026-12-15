@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CircleCheck, CircleDashed, CircleX, FileSearch, type LucideIcon } from 'lucide-react';
 import type { FilePreview, PreviewResult, PreviewStep } from '../../../shared/ipc/index.ts';
-import { NODE_TYPES } from '../../../shared/pipeline/index.ts';
+import { operationLabel } from '../history/status.ts';
 import { ArgumentList } from '@/components/argument-list';
 import { PathText } from '@/components/path-text';
 import { Button } from '@/components/ui/button';
@@ -16,12 +16,6 @@ import { errorMessage } from '@/lib/error';
 import { cn } from '@/lib/utils';
 import { outcomeOf, type Outcome } from './preview-summary.ts';
 
-const STEP_LABELS: Record<string, string> = {
-  'condition-true': '조건: 참',
-  'condition-false': '조건: 거짓',
-  trash: '휴지통으로',
-};
-
 const OUTCOMES: Record<Outcome, { label: string; Icon: LucideIcon; tone: string }> = {
   changed: { label: '바뀜', Icon: CircleCheck, tone: 'text-success' },
   unchanged: { label: '그대로', Icon: CircleDashed, tone: 'text-muted-foreground' },
@@ -29,7 +23,7 @@ const OUTCOMES: Record<Outcome, { label: string; Icon: LucideIcon; tone: string 
 };
 
 function stepLabel({ operation }: PreviewStep): string {
-  return STEP_LABELS[operation] ?? NODE_TYPES[operation].label;
+  return operation === 'trash' ? '휴지통으로' : operationLabel(operation);
 }
 
 function FileResult({ file }: { file: FilePreview }) {

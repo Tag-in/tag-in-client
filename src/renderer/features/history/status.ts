@@ -28,9 +28,18 @@ export const STATUSES: Record<RunItem['status'] | 'waiting' | 'unchanged', Statu
 const CONDITION_RESULTS: Record<string, string> = {
   'condition-true': '조건: 참',
   'condition-false': '조건: 거짓',
+  'condition-else': '갈래: 그 외',
 };
 
+const CASE_OPERATION = /^condition-case-[0-9]+:(.*)$/s;
+
 export function operationLabel(operation: string): string {
+  const caseName = CASE_OPERATION.exec(operation)?.[1];
+
+  if (caseName !== undefined) {
+    return `갈래: ${caseName}`;
+  }
+
   return CONDITION_RESULTS[operation] ?? NODE_TYPES[operation]?.label ?? operation;
 }
 

@@ -1,11 +1,11 @@
 import { CopyPlus, Trash2, X } from 'lucide-react';
 import type { ProgramSummary } from '../../../shared/ipc/index.ts';
-import { NODE_TYPES, type Pipeline } from '../../../shared/pipeline/index.ts';
+import { NODE_TYPES, outputsOf, portLabel, type Pipeline } from '../../../shared/pipeline/index.ts';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { connect, disconnect, reconnectProblem, setOption, setTrigger } from './draft.ts';
 import { nodeNames } from './names.ts';
-import { NODE_ICONS, PORT_LABELS } from './node-style.ts';
+import { NODE_ICONS } from './node-style.ts';
 import { OptionField } from './option-field.tsx';
 
 const TRIGGERS = Object.entries(NODE_TYPES)
@@ -34,7 +34,8 @@ export function OptionPanel(props: Props) {
   }
 
   const { id } = node;
-  const { trigger, outputs, options } = NODE_TYPES[node.type];
+  const { trigger, options } = NODE_TYPES[node.type];
+  const outputs = outputsOf(node);
   const targets = pipeline.nodes.filter((other) => !NODE_TYPES[other.type].trigger);
   const names = nodeNames(pipeline);
 
@@ -86,7 +87,7 @@ export function OptionPanel(props: Props) {
 
       {outputs.map((port) => {
         const edge = pipeline.edges.find(({ from, fromPort }) => from === id && fromPort === port);
-        const title = outputs.length > 1 ? `${PORT_LABELS[port]}일 때 다음 단계` : '다음 단계';
+        const title = outputs.length > 1 ? `${portLabel(node, port)}일 때 다음 단계` : '다음 단계';
 
         return (
           <div key={port} className="flex flex-col gap-2">

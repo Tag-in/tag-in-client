@@ -1,6 +1,7 @@
 import {
   connectionProblem,
   NODE_TYPES,
+  outputsOf,
   reachedFrom,
   type Pipeline,
   type PipelineNode,
@@ -14,6 +15,15 @@ const DEFAULT_OPTIONS: Record<string, Record<string, unknown>> = {
   condition: { rule: { op: 'match', field: 'kind', cmp: 'is', value: '이미지' } },
   rename: { template: '${name}' },
   command: { name: '${name}' },
+  switch: {
+    cases: [
+      {
+        id: 'case-1',
+        name: '갈래 1',
+        rule: { op: 'match', field: 'kind', cmp: 'is', value: '이미지' },
+      },
+    ],
+  },
 };
 
 function nextId(pipeline: Pipeline, type: string): string {
@@ -59,7 +69,7 @@ function targetOf(pipeline: Pipeline, { node, port }: Port): string | undefined 
 
 function freePorts(pipeline: Pipeline, nodes: readonly PipelineNode[]): Port[] {
   const ports = nodes.flatMap((node) => {
-    return NODE_TYPES[node.type].outputs.map((port) => ({ node, port }));
+    return outputsOf(node).map((port) => ({ node, port }));
   });
 
   return ports.filter((port) => targetOf(pipeline, port) === undefined);
@@ -78,7 +88,7 @@ function sourcePort(pipeline: Pipeline, base: PipelineNode | undefined): Port | 
     return free;
   }
 
-  const [port] = NODE_TYPES[base.type].outputs;
+  const [port] = outputsOf(base);
 
   return port === undefined ? undefined : { node: base, port };
 }
@@ -104,7 +114,8 @@ export function addNode(pipeline: Pipeline, type: string, baseId?: string): Adde
   const base = pipeline.nodes.find((node) => node.id === baseId);
   const source = sourcePort(pipeline, base);
   const oldTarget = source && targetOf(pipeline, source);
-  const [output] = NODE_TYPES[type].outputs;
+  const options = structuredClone(DEFAULT_OPTIONS[type] ?? {});
+  const [output] = outputsOf({ id: '', type, options, position: { x: 0, y: 0 } });
   const isBlocked = oldTarget !== undefined && output === undefined;
   const isEnd = base !== undefined && source === undefined;
   const shifted = oldTarget && !isBlocked ? shiftRight(pipeline, oldTarget) : pipeline;
@@ -112,7 +123,6 @@ export function addNode(pipeline: Pipeline, type: string, baseId?: string): Adde
   const { x: left, y: top } = anchor.position;
   const position = freePosition(shifted, { x: left + COLUMN_WIDTH, y: top });
   const id = nextId(pipeline, type);
-  const options = structuredClone(DEFAULT_OPTIONS[type] ?? {});
   const node = { id, type, options, position };
   const placed = { ...shifted, nodes: [...shifted.nodes, node] };
 
@@ -193,7 +203,12 @@ export function setOption(pipeline: Pipeline, id: string, key: string, value: un
     delete options[key];
   }
 
-  return updateNode(pipeline, id, { options });
+  const ports = outputsOf({ ...node, options });
+  const edges = pipeline.edges.filter(
+    ({ from, fromPort }) => from !== id || ports.includes(fromPort),
+  );
+
+  return updateNode({ ...pipeline, edges }, id, { options });
 }
 
 export function setTrigger(pipeline: Pipeline, id: string, type: string): Pipeline {

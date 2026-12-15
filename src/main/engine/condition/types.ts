@@ -6,3 +6,8 @@ export type {
   Port,
   Rule,
 } from '../../../shared/condition/index.ts';
+
+export interface Branch {
+  port: string;
+  operation: string;
+}

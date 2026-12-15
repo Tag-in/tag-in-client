@@ -1,3 +1,5 @@
+import type { Rule } from '../condition/index.ts';
+
 export interface PipelineNode {
   id: string;
   type: string;
@@ -32,7 +34,8 @@ export type InputKind =
   | 'extension'
   | 'minutes'
   | 'depth'
-  | 'toggle';
+  | 'toggle'
+  | 'cases';
 
 export interface OptionField {
   label: string;
@@ -44,8 +47,15 @@ export interface NodeType {
   label: string;
   trigger?: true;
   outputs: readonly string[];
+  outputsFrom?: (options: Record<string, unknown>) => string[];
   options: Record<string, OptionField>;
   problem?: (options: Record<string, unknown>) => string | undefined;
+}
+
+export interface SwitchCase {
+  id: string;
+  name: string;
+  rule: Rule;
 }
 
 export interface WatchScope {

@@ -1,15 +1,24 @@
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { TriangleAlert } from 'lucide-react';
 import { isRule } from '../../../shared/condition/index.ts';
-import { NODE_TYPES, type PipelineNode } from '../../../shared/pipeline/index.ts';
+import {
+  NODE_TYPES,
+  outputsOf,
+  portLabel,
+  type PipelineNode,
+} from '../../../shared/pipeline/index.ts';
 import { cn } from '@/lib/utils';
-import { NODE_DESCRIPTIONS, NODE_ICONS, PORT_LABELS } from './node-style.ts';
+import { NODE_DESCRIPTIONS, NODE_ICONS } from './node-style.ts';
 import { describeRule } from './rule-summary.ts';
 
 export type StepNode = Node<{ node: PipelineNode; name: string; hasProblem: boolean }, 'step'>;
 
 function detail({ options }: PipelineNode): string {
-  const { arguments: command, folder, template, rule } = options;
+  const { arguments: command, folder, template, rule, cases } = options;
+
+  if (Array.isArray(cases)) {
+    return `갈래 ${cases.length}개`;
+  }
 
   if (isRule(rule)) {
     return describeRule(rule);
@@ -28,7 +37,8 @@ function detail({ options }: PipelineNode): string {
 
 export function FlowNode({ data, selected }: NodeProps<StepNode>) {
   const { node, name, hasProblem } = data;
-  const { trigger, outputs } = NODE_TYPES[node.type];
+  const { trigger } = NODE_TYPES[node.type];
+  const outputs = outputsOf(node);
   const Icon = NODE_ICONS[node.type];
   const value = detail(node);
   const subtitle = value || NODE_DESCRIPTIONS[node.type];
@@ -66,7 +76,7 @@ export function FlowNode({ data, selected }: NodeProps<StepNode>) {
         <div className="border-t border-border py-1">
           {outputs.map((port) => (
             <div key={port} className="relative px-3 text-right text-xs text-muted-foreground">
-              {PORT_LABELS[port]}
+              {portLabel(node, port)}
               <Handle type="source" id={port} position={Position.Right} />
             </div>
           ))}

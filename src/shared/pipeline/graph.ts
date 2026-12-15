@@ -1,4 +1,4 @@
-import { NODE_TYPES } from './node-types.ts';
+import { NODE_TYPES, outputsOf } from './node-types.ts';
 import type { Pipeline, PipelineEdge, PipelineNode } from './types.ts';
 import { ensure } from './validation.ts';
 
@@ -23,7 +23,7 @@ function edgeProblem(
     return `선 '${from}' → '${to}': 없는 노드를 가리킵니다`;
   }
 
-  if (!NODE_TYPES[source.type].outputs.includes(fromPort)) {
+  if (!outputsOf(source).includes(fromPort)) {
     return `노드 '${from}': 없는 출력 '${fromPort}'`;
   }
 

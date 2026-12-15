@@ -3,6 +3,7 @@ import type { Rule } from '../../../shared/condition/index.ts';
 import type { ProgramSummary } from '../../../shared/ipc/index.ts';
 import {
   TIMEOUT_MINUTES,
+  type SwitchCase,
   WATCH_DEPTH_LIMIT,
   type OptionField as Field,
 } from '../../../shared/pipeline/index.ts';
@@ -11,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { CasesEditor } from './cases-editor.tsx';
 import { ArgumentsField, ProgramField } from './command-field.tsx';
 import { RuleEditor } from './rule-editor.tsx';
 import { VariableField } from './variable-field.tsx';
@@ -68,6 +70,10 @@ export function OptionField({ field, programs, value, onChange, run }: Props) {
         <RuleEditor rule={value as Rule} onChange={onChange} />
       </fieldset>
     );
+  }
+
+  if (input === 'cases') {
+    return <CasesEditor cases={value as SwitchCase[]} label={label} onChange={onChange} />;
   }
 
   if (input === 'program') {

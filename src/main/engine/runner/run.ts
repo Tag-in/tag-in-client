@@ -1,10 +1,4 @@
-import {
-  conditionOperation,
-  evaluate,
-  readFacts,
-  type Port,
-  type Rule,
-} from '../condition/index.ts';
+import { chooseBranch, isBranch, readFacts, type Branch } from '../condition/index.ts';
 import { keepsSource, watchScope } from '../../../shared/pipeline/index.ts';
 import {
   CANCELLED,
@@ -69,13 +63,12 @@ async function testCondition(
   path: string,
   watchFolder: string,
   allowedDirs: readonly string[],
-): Promise<Port> {
+): Promise<Branch> {
   await assertAllowed(path, allowedDirs);
 
   const facts = await readFacts(path, watchFolder);
-  const isMet = evaluate(node.options.rule as Rule, facts);
 
-  return isMet ? 'true' : 'false';
+  return chooseBranch(node, facts);
 }
 
 export async function runPipeline(
@@ -140,10 +133,11 @@ export async function runSteps(
 
       const from = currentPath;
 
-      if (node.type === 'condition') {
-        const port = await testCondition(node, from, watchScope(pipeline).folder, allowedDirs);
+      if (isBranch(node)) {
+        const { folder } = watchScope(pipeline);
+        const { port, operation } = await testCondition(node, from, folder, allowedDirs);
 
-        log.passStep(stepId, conditionOperation(port));
+        log.passStep(stepId, operation);
         node = nextNode(pipeline, node, port);
 
         continue;

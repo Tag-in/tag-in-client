@@ -1,11 +1,9 @@
-import type { Port } from './types.ts';
+const OPERATION = /^condition-(true|false|else|case-[0-9]+)(?::|$)/;
 
-const PORTS: readonly Port[] = ['true', 'false'];
-
-export function conditionOperation(port: Port): string {
-  return `condition-${port}`;
+export function conditionOperation(port: string, name?: string): string {
+  return name === undefined ? `condition-${port}` : `condition-${port}:${name}`;
 }
 
-export function conditionPort(operation: string): Port | undefined {
-  return PORTS.find((port) => conditionOperation(port) === operation);
+export function conditionPort(operation: string): string | undefined {
+  return OPERATION.exec(operation)?.[1];
 }
