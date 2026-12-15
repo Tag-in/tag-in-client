@@ -8,7 +8,7 @@ macOS 결과는 2026-12-15에 로컬에서 빌드한 DMG를 임시 데이터로 
 
 ## 준비
 
-- 설치 파일: GitHub 저장소의 Actions → `check` 실행 → 맨 아래 Artifacts의 `installer-Windows` 또는 `installer-macOS`. GitHub에 로그인해야 받을 수 있다.
+- 설치 파일: GitHub 저장소의 Actions → `v*` 태그로 실행된 `check` → 맨 아래 Artifacts의 `installer-Windows` 또는 `installer-macOS`. GitHub에 로그인해야 받을 수 있다.
 - 사용자 파일 대신 새로 만든 시험 폴더를 쓴다. 감시 폴더와 대상 폴더를 하나씩 둔다.
 - ffmpeg: macOS는 `brew install ffmpeg`, Windows는 `winget install Gyan.FFmpeg`.
 - 긴 동영상(취소 확인용): `ffmpeg -f lavfi -i testsrc=duration=600:size=1920x1080:rate=30 long.mp4`
@@ -62,7 +62,7 @@ macOS 결과는 2026-12-15에 로컬에서 빌드한 DMG를 임시 데이터로 
 | # | 방법 | 기대 결과 | macOS | Windows |
 | --- | --- | --- | --- | --- |
 | E1 | 휴지통이 없는 네트워크 드라이브·USB에서 휴지통 노드 | 영구 삭제하지 않고 실패한다 | | |
-| E2 | 푼 크기가 4GB를 넘는 ZIP 해제 | 이유와 함께 실패하고 남는 파일이 없다 | | |
+| E2 | 푼 크기가 4GiB를 넘는 ZIP 해제 | 이유와 함께 실패하고 남는 파일이 없다 | | |
 
 ## 발견한 문제
 
