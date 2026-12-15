@@ -54,7 +54,8 @@ test('도구 호출을 실행하고 결과를 돌려준 뒤 답을 기록한다'
   assert.deepEqual(users, ['2+3']);
   assert.deepEqual(results, [[{ id: 'call-1', content: '5', isError: false }]]);
   assert.deepEqual(entries, [
-    { kind: 'tool', label: '더하기', isError: false },
+    { kind: 'tool', id: 'call-1', label: '더하기', status: 'running' },
+    { kind: 'tool', id: 'call-1', label: '더하기', status: 'done' },
     { kind: 'assistant', text: '5입니다' },
   ]);
 });

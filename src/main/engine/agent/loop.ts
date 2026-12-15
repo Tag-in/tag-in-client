@@ -28,24 +28,17 @@ function toText(value: unknown): string {
   return `${text.slice(0, RESULT_LIMIT)}\n(결과가 길어 뒷부분을 잘랐습니다)`;
 }
 
-async function runCall(
-  tools: readonly AgentTool[],
-  call: ToolCall,
-): Promise<{ result: ToolResult; label: string }> {
-  const tool = tools.find((candidate) => candidate.name === call.name);
-
+async function runCall(tool: AgentTool | undefined, call: ToolCall): Promise<ToolResult> {
   if (tool === undefined) {
-    const result = { id: call.id, content: `없는 도구입니다: ${call.name}`, isError: true };
-
-    return { result, label: call.name };
+    return { id: call.id, content: `없는 도구입니다: ${call.name}`, isError: true };
   }
 
   try {
     const value = await tool.run(call.input);
 
-    return { result: { id: call.id, content: toText(value), isError: false }, label: tool.label };
+    return { id: call.id, content: toText(value), isError: false };
   } catch (error) {
-    return { result: { id: call.id, content: errorText(error), isError: true }, label: tool.label };
+    return { id: call.id, content: errorText(error), isError: true };
   }
 }
 
@@ -70,10 +63,16 @@ export async function runTurn(options: TurnOptions): Promise<void> {
     const results: ToolResult[] = [];
 
     for (const call of calls) {
-      const { result, label } = await runCall(tools, call);
+      const tool = tools.find((candidate) => candidate.name === call.name);
+      const label = tool?.label ?? call.name;
+
+      onEntry({ kind: 'tool', id: call.id, label, status: 'running' });
+
+      const result = await runCall(tool, call);
+      const status = result.isError ? 'error' : 'done';
 
       results.push(result);
-      onEntry({ kind: 'tool', label, isError: result.isError });
+      onEntry({ kind: 'tool', id: call.id, label, status });
     }
 
     conversation.addResults(results);

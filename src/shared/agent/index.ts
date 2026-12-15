@@ -7,4 +7,5 @@ export type {
   AgentState,
   ProviderId,
   ProviderInfo,
+  ToolStatus,
 } from './types.ts';

@@ -125,7 +125,16 @@ export async function registerAgent(dataDir: string, tools: readonly AgentTool[]
   }
 
   function add(entry: AgentEntry): void {
-    entries = [...entries, entry];
+    const isSameTool = (existing: AgentEntry) =>
+      entry.kind === 'tool' && existing.kind === 'tool' && existing.id === entry.id;
+    const index = entries.findIndex(isSameTool);
+
+    if (index === -1) {
+      entries = [...entries, entry];
+    } else {
+      entries = entries.map((existing, position) => (position === index ? entry : existing));
+    }
+
     broadcast();
   }
 

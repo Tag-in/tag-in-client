@@ -1,79 +1,146 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { AlertCircle, ArrowUp, Check, Loader2, MessageSquare, Wrench } from 'lucide-react';
+import {
+  ArrowUp,
+  Check,
+  ChevronRight,
+  CircleAlert,
+  Loader2,
+  Sparkles,
+  TriangleAlert,
+  Wrench,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
+import { Kbd } from '@/components/ui/kbd';
 import { errorMessage } from '@/lib/error';
 import { cn } from '@/lib/utils';
-import { providerOf, type AgentEntry, type AgentState } from '../../../shared/agent/index.ts';
+import type { AgentEntry, AgentState, ToolStatus } from '../../../shared/agent/index.ts';
 
 const SUGGESTIONS = [
   '다운로드 폴더를 파일 종류별로 정리하는 파이프라인 만들어 줘',
   '켜져 있는 파이프라인 알려 줘',
   '최근에 실패한 실행의 원인 알려 줘',
-  '어두운 테마로 바꿔 줘',
 ];
+
+type ToolEntry = Extract<AgentEntry, { kind: 'tool' }>;
+
+type Block = { kind: 'tools'; tools: ToolEntry[] } | Exclude<AgentEntry, { kind: 'tool' }>;
+
+const STATUS_LABEL: Record<ToolStatus, string> = {
+  running: '실행 중',
+  done: '완료',
+  error: '실패',
+};
+
+const STATUS_CLASS: Record<ToolStatus, string> = {
+  running: 'text-info',
+  done: 'text-success',
+  error: 'text-destructive',
+};
 
 interface Props {
   state: AgentState;
-  onConnect: () => void;
+  onOpenSettings: () => void;
 }
 
-function EntryView({ entry }: { entry: AgentEntry }) {
-  if (entry.kind === 'user') {
-    return (
-      <p className="ml-10 self-end rounded-2xl rounded-br-sm bg-primary px-3 py-2 whitespace-pre-wrap text-primary-foreground">
-        {entry.text}
-      </p>
-    );
+function toBlocks(entries: readonly AgentEntry[]): Block[] {
+  const blocks: Block[] = [];
+
+  for (const entry of entries) {
+    const last = blocks.at(-1);
+
+    if (entry.kind !== 'tool') {
+      blocks.push(entry);
+    } else if (last?.kind === 'tools') {
+      last.tools.push(entry);
+    } else {
+      blocks.push({ kind: 'tools', tools: [entry] });
+    }
   }
 
-  if (entry.kind === 'assistant') {
-    return (
-      <p className="mr-10 self-start rounded-2xl rounded-bl-sm bg-muted px-3 py-2 whitespace-pre-wrap">
-        {entry.text}
-      </p>
-    );
+  return blocks;
+}
+
+function StatusIcon({ status }: { status: ToolStatus }) {
+  if (status === 'running') {
+    return <Loader2 aria-hidden className="size-3.5 motion-safe:animate-spin" />;
   }
 
-  if (entry.kind === 'tool') {
-    const Icon = entry.isError ? AlertCircle : Check;
+  if (status === 'error') {
+    return <CircleAlert aria-hidden className="size-3.5" />;
+  }
 
-    return (
-      <p
-        className={cn(
-          'flex items-center gap-1.5 self-start px-1 text-xs',
-          entry.isError ? 'text-destructive' : 'text-muted-foreground',
-        )}
-      >
-        <Wrench aria-hidden className="size-3 shrink-0" />
-        {entry.label}
-        <Icon aria-hidden className="size-3 shrink-0" />
-        <span className="sr-only">{entry.isError ? '실패' : '완료'}</span>
-      </p>
-    );
+  return <Check aria-hidden className="size-3.5" />;
+}
+
+function ToolGroup({ tools, isLatest }: { tools: ToolEntry[]; isLatest: boolean }) {
+  const isRunning = tools.some((tool) => tool.status === 'running');
+  const failed = tools.filter((tool) => tool.status === 'error').length;
+  const [isOpen, setOpen] = useState(isLatest);
+  let summary = `도구 ${tools.length}개 사용`;
+  let summaryStatus: ToolStatus = 'done';
+
+  if (isRunning) {
+    summary = `도구 ${tools.length}개 사용 중`;
+    summaryStatus = 'running';
+  } else if (failed > 0) {
+    summary = `도구 ${tools.length}개 사용 · ${failed}개 실패`;
+    summaryStatus = 'error';
   }
 
   return (
-    <p
-      role="alert"
-      className="flex items-start gap-1.5 self-start rounded-lg bg-destructive/10 px-3 py-2 text-destructive"
-    >
-      <AlertCircle aria-hidden className="mt-0.5 size-4 shrink-0" />
-      <span className="whitespace-pre-wrap">{entry.text}</span>
-    </p>
+    <Collapsible className="rounded-lg border border-border" onOpenChange={setOpen} open={isOpen}>
+      <CollapsibleTrigger className="group flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
+        <span className={STATUS_CLASS[summaryStatus]}>
+          <StatusIcon status={summaryStatus} />
+        </span>
+        <span className="flex-1">{summary}</span>
+        <ChevronRight
+          aria-hidden
+          className="size-4 text-muted-foreground group-data-[state=open]:rotate-90 motion-safe:transition-transform"
+        />
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <ol className="flex flex-col gap-1 border-t border-border px-3 py-2">
+          {tools.map((tool) => (
+            <li className="flex items-center gap-2" key={tool.id}>
+              <Wrench aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 flex-1 truncate">{tool.label}</span>
+              <span className={cn('flex items-center gap-1 text-xs', STATUS_CLASS[tool.status])}>
+                <StatusIcon status={tool.status} />
+                {STATUS_LABEL[tool.status]}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 
-export function AgentChat({ state, onConnect }: Props) {
+export function AgentChat({ state, onOpenSettings }: Props) {
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string>();
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const { settings, entries, busy } = state;
-  const canSend = !busy;
+  const { entries, busy } = state;
+  const blocks = toBlocks(entries);
+  const lastUser = entries.findLast((entry) => entry.kind === 'user');
+  const isToolRunning = entries.some(
+    (entry) => entry.kind === 'tool' && entry.status === 'running',
+  );
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' });
-  }, [entries.length, busy]);
+  }, [entries, busy]);
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -82,7 +149,7 @@ export function AgentChat({ state, onConnect }: Props) {
   function send(text: string): void {
     const trimmed = text.trim();
 
-    if (trimmed === '' || !canSend) {
+    if (trimmed === '' || busy) {
       return;
     }
 
@@ -100,53 +167,101 @@ export function AgentChat({ state, onConnect }: Props) {
     send(draft);
   }
 
-  const providerLabel = providerOf(settings.provider).label;
+  function renderBlock(block: Block, index: number) {
+    const isLatest = index === blocks.length - 1;
+
+    if (block.kind === 'tools') {
+      return <ToolGroup isLatest={isLatest} key={block.tools[0].id} tools={block.tools} />;
+    }
+
+    if (block.kind === 'user') {
+      return (
+        <p
+          className="ml-8 self-end rounded-2xl rounded-br-sm bg-muted px-3 py-2 whitespace-pre-wrap"
+          key={index}
+        >
+          {block.text}
+        </p>
+      );
+    }
+
+    if (block.kind === 'assistant') {
+      return (
+        <div className="flex items-start gap-2.5" key={index}>
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-card">
+            <Sparkles aria-hidden className="size-3.5" />
+          </span>
+          <p className="min-w-0 pt-0.5 break-words whitespace-pre-wrap">{block.text}</p>
+        </div>
+      );
+    }
+
+    return (
+      <div
+        className="flex items-start gap-2.5 rounded-lg border border-destructive/40 px-3 py-2.5"
+        key={index}
+        role="alert"
+      >
+        <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-destructive" />
+        <div className="flex min-w-0 flex-col gap-2">
+          <p className="break-words whitespace-pre-wrap">{block.text}</p>
+          <div className="flex flex-wrap gap-2">
+            {lastUser !== undefined && isLatest && (
+              <Button
+                disabled={busy}
+                onClick={() => send(lastUser.text)}
+                size="sm"
+                variant="outline"
+              >
+                다시 보내기
+              </Button>
+            )}
+            <Button onClick={onOpenSettings} size="sm" variant="ghost">
+              AI 연결 설정
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
-        <div className="flex flex-col items-center gap-2 pb-2 text-center">
-          <span className="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
-            <MessageSquare aria-hidden className="size-5" />
-          </span>
-          <p className="text-base font-medium">무엇을 도와드릴까요?</p>
-          <p className="text-muted-foreground">
-            파이프라인 만들기와 고치기, 켜고 끄기, 실행 기록 확인, 화면 설정을 대신 해 드립니다.
-          </p>
-
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span aria-hidden className="size-2 rounded-full bg-success" />
-            {providerLabel} 사용 중
-            <Button className="h-auto px-1 py-0 text-xs" onClick={onConnect} variant="link">
-              바꾸기
-            </Button>
-          </p>
-        </div>
-
-        {entries.map((entry, index) => (
-          <EntryView entry={entry} key={index} />
-        ))}
-
-        {busy && (
-          <p role="status" className="flex items-center gap-1.5 px-1 text-xs text-muted-foreground">
-            <Loader2 aria-hidden className="size-3 motion-safe:animate-spin" />
-            작업 중
-          </p>
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
+        {entries.length === 0 && (
+          <Empty className="my-auto gap-4 p-2">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Sparkles aria-hidden />
+              </EmptyMedia>
+              <EmptyTitle>무엇을 도와드릴까요?</EmptyTitle>
+              <EmptyDescription>
+                파이프라인을 만들고 고치고, 켜고 끄고, 실행 기록을 확인해 드립니다. 파일을 바꾸는
+                일은 먼저 확인을 받습니다.
+              </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent className="max-w-none gap-2">
+              {SUGGESTIONS.map((suggestion) => (
+                <Button
+                  className="h-auto w-full justify-start py-2 text-left font-normal whitespace-normal"
+                  key={suggestion}
+                  onClick={() => send(suggestion)}
+                  variant="outline"
+                >
+                  {suggestion}
+                </Button>
+              ))}
+            </EmptyContent>
+          </Empty>
         )}
 
-        {entries.length === 0 && (
-          <div className="mt-auto flex flex-col items-end gap-2">
-            {SUGGESTIONS.map((suggestion) => (
-              <Button
-                className="h-auto rounded-full px-3 py-1.5 text-left whitespace-normal"
-                key={suggestion}
-                onClick={() => send(suggestion)}
-                variant="outline"
-              >
-                {suggestion}
-              </Button>
-            ))}
-          </div>
+        {blocks.map(renderBlock)}
+
+        {busy && !isToolRunning && (
+          <p role="status" className="flex items-center gap-2 text-muted-foreground">
+            <Loader2 aria-hidden className="size-4 motion-safe:animate-spin" />
+            생각하는 중
+          </p>
         )}
 
         <div ref={endRef} />
@@ -159,7 +274,7 @@ export function AgentChat({ state, onConnect }: Props) {
       )}
 
       <form
-        className="m-3 mt-0 flex items-end gap-2 rounded-xl border border-input px-3 py-2 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 dark:bg-input/30"
+        className="mx-3 mb-3 flex flex-col gap-1 rounded-xl border border-input px-3 pt-2 pb-2 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 dark:bg-input/30"
         onSubmit={(event) => {
           event.preventDefault();
           send(draft);
@@ -169,24 +284,29 @@ export function AgentChat({ state, onConnect }: Props) {
           AI에게 보낼 메시지
         </label>
         <textarea
-          className="max-h-32 min-h-9 flex-1 resize-none bg-transparent py-1.5 outline-none placeholder:text-muted-foreground disabled:opacity-50"
+          className="max-h-32 min-h-10 resize-none bg-transparent outline-none placeholder:text-muted-foreground"
           id="agent-message"
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={handleKey}
-          placeholder="메시지 입력"
+          placeholder="무엇을 할까요? 예: 사진 폴더를 날짜별로 정리해 줘"
           ref={inputRef}
-          rows={1}
+          rows={2}
           value={draft}
         />
-        <Button
-          aria-label="보내기"
-          className="rounded-full"
-          disabled={!canSend || draft.trim() === ''}
-          size="icon-sm"
-          type="submit"
-        >
-          <ArrowUp aria-hidden />
-        </Button>
+        <div className="flex items-center gap-2">
+          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+            <Kbd>Enter</Kbd> 보내기 · <Kbd>Shift</Kbd>+<Kbd>Enter</Kbd> 줄바꿈
+          </span>
+          <Button
+            aria-label="보내기"
+            className="ml-auto rounded-full"
+            disabled={busy || draft.trim() === ''}
+            size="icon-sm"
+            type="submit"
+          >
+            <ArrowUp aria-hidden />
+          </Button>
+        </div>
       </form>
     </div>
   );
