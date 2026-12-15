@@ -94,6 +94,20 @@ export async function confirmAddFolders(folders: readonly string[]): Promise<boo
   return response === 1;
 }
 
+export async function confirmAllowFolders(folders: readonly string[]): Promise<boolean> {
+  const list = folders.join('\n');
+  const { response } = await dialog.showMessageBox({
+    type: 'warning',
+    message: '이 폴더를 허용 목록에 추가할까요?',
+    detail: `허용하면 이 폴더 안의 파일을 파이프라인이 바꿀 수 있습니다.\n\n${list}`,
+    buttons: ['취소', '허용'],
+    defaultId: 0,
+    cancelId: 0,
+  });
+
+  return response === 1;
+}
+
 export async function confirmWatchFolder(folder: string): Promise<boolean> {
   const { response } = await dialog.showMessageBox({
     type: 'warning',

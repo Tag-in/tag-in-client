@@ -32,10 +32,18 @@ import { NODE_ICONS } from './editor/node-style.ts';
 import { useFileDrop } from './file-drop.ts';
 import { StatusBadge } from './history/status-badge.tsx';
 import { STATUSES } from './history/status.ts';
-import { isBlocked, isManual, PIPELINE_STATES, pipelineState } from './pipeline-status.ts';
+import {
+  hasAction,
+  isBlocked,
+  isManual,
+  PIPELINE_STATES,
+  pipelineState,
+  setupProblems,
+} from './pipeline-status.ts';
 
 interface Props {
   pipeline: PipelineSummary;
+  sharedWith: string[];
   run: (command: () => Promise<void>) => void;
   onEdit: (id: string) => void;
   onShowHistory: (id: string) => void;
@@ -72,7 +80,7 @@ function NodeFlow({ nodeTypes }: { nodeTypes: string[] }) {
   );
 }
 
-function CardMenu({ pipeline, run, onEdit }: Omit<Props, 'onShowHistory'>) {
+function CardMenu({ pipeline, run, onEdit }: Omit<Props, 'onShowHistory' | 'sharedWith'>) {
   const { id, name, watchFolder } = pipeline;
   const blocked = isBlocked(pipeline);
 
@@ -134,11 +142,11 @@ function CardMenu({ pipeline, run, onEdit }: Omit<Props, 'onShowHistory'>) {
   );
 }
 
-export function PipelineCard({ pipeline, run, onEdit, onShowHistory }: Props) {
-  const { id, name, watchFolder, enabled, missingFolders, deniedFolders } = pipeline;
+export function PipelineCard({ pipeline, sharedWith, run, onEdit, onShowHistory }: Props) {
+  const { id, name, watchFolder, enabled, missingFolders, unallowedFolders } = pipeline;
   const { commandState, nodeTypes, activity } = pipeline;
   const { isDropTarget, handlers } = useFileDrop(pipeline, run);
-  const hasMissingFolder = missingFolders.length > deniedFolders.length;
+  const problems = setupProblems(pipeline);
   const otherMissing = missingFolders.filter((folder) => folder !== watchFolder);
   const lastRun = activity?.lastRun;
 
@@ -183,22 +191,39 @@ export function PipelineCard({ pipeline, run, onEdit, onShowHistory }: Props) {
           {otherMissing.map((folder) => (
             <PathText key={folder} path={folder} />
           ))}
-          {deniedFolders.length > 0 && (
-            <p className="text-xs text-warning">
-              폴더를 읽을 권한이 없습니다. 설정에서 해결 방법을 확인해 주세요.
+          {problems.map((problem) => (
+            <p key={problem} className="text-xs text-warning">
+              {problem}
             </p>
-          )}
-          {hasMissingFolder && (
-            <p className="text-xs text-warning">
-              폴더가 없거나 허용 폴더가 아닙니다. 설정에서 확인해 주세요.
-            </p>
-          )}
+          ))}
           {commandState === 'program' && (
             <p className="text-xs text-warning">
               명령 노드의 프로그램이 등록되어 있지 않습니다. 편집에서 골라 주세요.
             </p>
           )}
+          {!hasAction(pipeline) && (
+            <p className="text-xs text-warning">
+              파일을 바꾸는 노드가 없어 켜도 아무 일도 하지 않습니다.
+            </p>
+          )}
+          {sharedWith.length > 0 && (
+            <p className="text-xs text-warning">
+              같은 폴더를 다른 파이프라인도 감시합니다: {sharedWith.join(', ')}
+            </p>
+          )}
         </div>
+
+        {unallowedFolders.length > 0 && (
+          <div className="flex justify-end">
+            <Button
+              onClick={() => run(() => window.tagIn.allowPipelineFolders(id))}
+              size="sm"
+              variant="outline"
+            >
+              폴더 허용…
+            </Button>
+          </div>
+        )}
 
         {commandState === 'approval' && (
           <div className="flex items-center justify-between gap-2">

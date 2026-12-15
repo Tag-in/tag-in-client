@@ -2,6 +2,7 @@ import { CircleCheck, CircleX, FileWarning, TriangleAlert, type LucideIcon } fro
 import type { RunItem, Snapshot } from '../../../shared/ipc/index.ts';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { setupProblems } from '../pipeline-status.ts';
 import type { View } from '../shell/views.ts';
 
 interface Props {
@@ -26,10 +27,7 @@ function itemsOf({ snapshot, failed, nameOf, onOpen }: Props): Item[] {
     .map((pipeline) => ({
       key: `setup-${pipeline.id}`,
       title: `${pipeline.name}: 설정 필요`,
-      detail:
-        pipeline.deniedFolders.length > 0
-          ? `읽을 권한 없음: ${pipeline.deniedFolders.join(', ')}`
-          : pipeline.missingFolders.join(', '),
+      detail: setupProblems(pipeline).join(' '),
       Icon: TriangleAlert,
       color: 'text-warning',
       open: () => onOpen('settings'),

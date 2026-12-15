@@ -77,6 +77,7 @@ export interface PipelineSummary {
   nodeTypes: string[];
   missingFolders: string[];
   deniedFolders: string[];
+  unallowedFolders: string[];
   commandState?: 'program' | 'approval';
   activity?: Activity;
 }
@@ -191,6 +192,7 @@ export interface TagInApi {
   removePipeline(id: string): Promise<void>;
   setPipelineEnabled(id: string, enabled: boolean): Promise<void>;
   approvePipeline(id: string): Promise<void>;
+  allowPipelineFolders(id: string): Promise<void>;
   readJson(target: JsonTarget): Promise<string>;
   saveJson(target: JsonTarget, base: string, text: string): Promise<boolean>;
   openDataFolder(): Promise<void>;

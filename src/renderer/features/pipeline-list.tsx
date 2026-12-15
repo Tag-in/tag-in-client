@@ -17,7 +17,7 @@ import { CreatePipeline } from './create-pipeline.tsx';
 import { JsonDialog } from './json/json-dialog.tsx';
 import { PipelineCard } from './pipeline-card.tsx';
 import { lastRunTimes, sortByRecent, type PipelineSort } from './pipeline-sort.ts';
-import { PIPELINE_STATES, pipelineState } from './pipeline-status.ts';
+import { PIPELINE_STATES, pipelineState, sharedWatchers } from './pipeline-status.ts';
 
 interface Props {
   snapshot: Snapshot;
@@ -169,6 +169,7 @@ export function PipelineList({ snapshot, run, onEdit, onShowHistory }: Props) {
               onShowHistory={onShowHistory}
               pipeline={pipeline}
               run={run}
+              sharedWith={sharedWatchers(pipeline, pipelines)}
             />
           </li>
         ))}

@@ -52,6 +52,7 @@ test('목록, 켜짐 상태, 허용 폴더가 다시 열어도 남는다', async
       nodeTypes: ['watch'],
       missingFolders: [],
       deniedFolders: [],
+      unallowedFolders: [],
     },
   ]);
 });
@@ -329,4 +330,23 @@ test('깨진 화면 설정 파일은 기본값으로 열고 덮어쓰지 않는�
   assert.match(snapshot.preferencesError ?? '', /preferences\.json/);
   await assert.rejects(library.changePreferences({ theme: 'dark' }), /화면 설정 파일/);
   assert.equal(await readFile(path, 'utf8'), '{ "schemaVersion": 1, "theme": "purple" }');
+});
+
+test('설정 필요 원인을 허용 안 됨과 폴더 없음으로 나눈다', async (context) => {
+  const { root, inbox, open } = await prepare(context);
+  const library = await open();
+  const gone = join(root, 'gone');
+
+  await mkdir(gone);
+  await library.create('허용 안 됨', inbox);
+  await library.create('없는 폴더', gone);
+  await rmdir(gone);
+
+  const { pipelines } = await library.snapshot();
+  const unallowed = pipelines.find(({ name }) => name === '허용 안 됨');
+  const missing = pipelines.find(({ name }) => name === '없는 폴더');
+
+  assert.deepEqual(unallowed?.unallowedFolders, [inbox]);
+  assert.deepEqual(missing?.unallowedFolders, []);
+  assert.deepEqual(missing?.missingFolders, [gone]);
 });
