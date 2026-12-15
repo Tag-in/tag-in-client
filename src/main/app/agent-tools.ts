@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { basename } from 'node:path';
 import { z } from 'zod';
+import { comparatorsOf, FIELDS } from '../../shared/condition/index.ts';
 import {
   START_VIEWS,
   THEME_MODES,
@@ -12,11 +14,13 @@ import {
   PIPELINE_EXAMPLES,
   type Pipeline,
 } from '../../shared/pipeline/index.ts';
+import { KINDS } from '../../shared/template/index.ts';
 import { defineTool, type AgentTool } from '../engine/agent/index.ts';
 import { runGate } from '../engine/gate/index.ts';
 import type { Library } from '../engine/library/index.ts';
 import { assertAllowed } from '../engine/path-check/index.ts';
 import { parsePipeline } from '../engine/pipeline/index.ts';
+import { listSources, previewPipeline } from '../engine/preview/index.ts';
 import { currentRuntime } from '../engine/runtime/index.ts';
 import { chooseFolder, chooseRunTargets } from './dialogs.ts';
 import { runManually } from './manual-run.ts';
@@ -56,6 +60,37 @@ const DESIGN = z.object({
 
 const NODE_SPACING = 260;
 
+const PREVIEW_FILES = 5;
+
+const CONDITION_RULE = {
+  format:
+    "{ op: 'match', field, cmp, value } 하나, 또는 { op: 'and' | 'or', rules: [...] }, { op: 'not', rule }",
+  notes: [
+    'extension 값은 점 없이 소문자입니다 (예: "jpg")',
+    'kind 값은 kinds 중 하나입니다',
+    'name의 wildcard는 *와 ?를 씁니다 (예: "*영수증*")',
+    '확장자·종류·이름 조건은 regex 대신 extension, kind, wildcard를 쓰세요',
+    'size는 바이트, withinDays는 일 수, before·after는 YYYY-MM-DD입니다',
+  ],
+  examples: [
+    {
+      meaning: '확장자가 jpg 또는 png',
+      rule: {
+        op: 'or',
+        rules: [
+          { op: 'match', field: 'extension', cmp: 'is', value: 'jpg' },
+          { op: 'match', field: 'extension', cmp: 'is', value: 'png' },
+        ],
+      },
+    },
+    { meaning: '이미지 파일', rule: { op: 'match', field: 'kind', cmp: 'is', value: '이미지' } },
+    {
+      meaning: '이름에 영수증이 든 파일',
+      rule: { op: 'match', field: 'name', cmp: 'wildcard', value: '*영수증*' },
+    },
+  ],
+};
+
 type Design = z.infer<typeof DESIGN>;
 
 function toPipeline(design: Design, id: string): Pipeline {
@@ -80,7 +115,9 @@ function describeNodeTypes() {
     pipeline: example.pipeline,
   }));
 
-  return { types, examples };
+  const fields = FIELDS.map((field) => ({ field, comparators: comparatorsOf(field) }));
+
+  return { types, examples, conditionRule: { ...CONDITION_RULE, fields, kinds: KINDS } };
 }
 
 export function createAgentTools(deps: AgentToolDeps): AgentTool[] {
@@ -116,6 +153,28 @@ export function createAgentTools(deps: AgentToolDeps): AgentTool[] {
     }
 
     return findings.map((finding) => finding.message);
+  }
+
+  async function previewCurrent(pipeline: Pipeline) {
+    const { allowedFolders } = await library.active();
+    const sources = await listSources(pipeline, allowedFolders);
+    const shown = sources.slice(0, PREVIEW_FILES);
+    const files = await previewPipeline(pipeline, shown, allowedFolders);
+    const results = files.map((file) => {
+      const steps = file.steps.map((step) => `${step.operation} → ${step.to}`);
+
+      return {
+        file: basename(file.source),
+        result: steps.length > 0 ? steps.join(' / ') : '변경 없음',
+        error: file.error,
+      };
+    });
+
+    return {
+      note: '감시 폴더에 지금 있는 파일로 계산한 예상 결과입니다. 의도와 다르면 update_pipeline으로 고치세요.',
+      total: sources.length,
+      files: results,
+    };
   }
 
   async function saveChecked(pipeline: Pipeline): Promise<void> {
@@ -168,9 +227,13 @@ export function createAgentTools(deps: AgentToolDeps): AgentTool[] {
           throw new Error('만든 파이프라인을 찾지 못했습니다');
         }
 
-        await saveChecked({ ...pipeline, id: created.id, name });
+        const saved = { ...pipeline, id: created.id, name };
 
-        return { id: created.id, name, enabled: false, warnings };
+        await saveChecked(saved);
+
+        const preview = await previewCurrent(saved);
+
+        return { id: created.id, name, enabled: false, warnings, preview };
       },
     }),
 
@@ -185,7 +248,9 @@ export function createAgentTools(deps: AgentToolDeps): AgentTool[] {
 
         await saveChecked(pipeline);
 
-        return { id, saved: true, warnings };
+        const preview = await previewCurrent(pipeline);
+
+        return { id, saved: true, warnings, preview };
       },
     }),
 
@@ -224,7 +289,8 @@ export function createAgentTools(deps: AgentToolDeps): AgentTool[] {
     defineTool({
       name: 'choose_folder',
       label: '폴더 선택 요청',
-      description: '사용자에게 폴더 선택 창을 띄워 폴더를 고르게 하고 경로를 받습니다.',
+      description:
+        '경로를 알 수 없을 때만 사용자에게 폴더 선택 창을 띄워 경로를 받습니다. 사용자가 말한 경로나 허용 폴더 안의 경로는 이 도구 없이 쓰세요.',
       input: z.object({ purpose: z.string().trim().min(1).max(60).describe('창 제목') }),
       run: async ({ purpose }) => {
         const folder = await chooseFolder(purpose);
