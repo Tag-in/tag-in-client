@@ -26,7 +26,10 @@ function itemsOf({ snapshot, failed, nameOf, onOpen }: Props): Item[] {
     .map((pipeline) => ({
       key: `setup-${pipeline.id}`,
       title: `${pipeline.name}: 설정 필요`,
-      detail: pipeline.missingFolders.join(', '),
+      detail:
+        pipeline.deniedFolders.length > 0
+          ? `읽을 권한 없음: ${pipeline.deniedFolders.join(', ')}`
+          : pipeline.missingFolders.join(', '),
       Icon: TriangleAlert,
       color: 'text-warning',
       open: () => onOpen('settings'),

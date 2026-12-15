@@ -11,6 +11,7 @@ function pipeline(id: string, startedAt?: string): PipelineSummary {
     enabled: false,
     nodeTypes: [],
     missingFolders: [],
+    deniedFolders: [],
   };
 
   if (startedAt === undefined) {

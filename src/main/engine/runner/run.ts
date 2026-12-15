@@ -14,7 +14,7 @@ import {
 import { assertAllowed, pathKey } from '../path-check/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
 import { describeFile, type RunLog } from '../run-log/index.ts';
-import type { Trash } from '../safe-fs/index.ts';
+import { explainFailure, type Trash } from '../safe-fs/index.ts';
 import { executeNode } from './action.ts';
 import { runCommandStep } from './command-step.ts';
 import { RunLimitError } from './run-limit-error.ts';
@@ -184,7 +184,7 @@ export async function runSteps(
       currentPath = to;
       node = nextNode(pipeline, node);
     } catch (error) {
-      const reason = (error as Error).message;
+      const reason = explainFailure(error as Error);
 
       log.failStep(stepId, reason);
       log.finishRun(runId, 'failed');

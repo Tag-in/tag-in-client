@@ -31,6 +31,10 @@ mac:
   category: public.app-category.productivity
   identity: '-'
   hardenedRuntime: false
+  extendInfo:
+    NSDesktopFolderUsageDescription: 데스크탑에 있는 허용 폴더의 파일을 처리합니다.
+    NSDocumentsFolderUsageDescription: 문서 폴더에 있는 허용 폴더의 파일을 처리합니다.
+    NSDownloadsFolderUsageDescription: 다운로드 폴더에 있는 허용 폴더의 파일을 처리합니다.
   target:
     - target: dmg
       arch: arm64

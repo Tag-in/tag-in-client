@@ -4,7 +4,7 @@ import { folderOptions } from '../../../shared/pipeline/index.ts';
 import type { AuthorizedProgram, CommandOptions } from '../actions/index.ts';
 import { parsePipeline, type Pipeline } from '../pipeline/index.ts';
 import { ApprovalError, approvalHash, inspectProgram, type Program } from '../program/index.ts';
-import { assertDirectory, writeAtomic } from '../safe-fs/index.ts';
+import { accessGuide, assertDirectory, writeAtomic } from '../safe-fs/index.ts';
 import { commandsOf } from './commands.ts';
 import { openJsonEditor } from './json-edit.ts';
 import { loadState } from './load.ts';
@@ -349,7 +349,13 @@ export async function openLibrary(options: LibraryOptions): Promise<Library> {
           return;
         }
 
-        const { missingFolders } = await summarize(entry, state);
+        const { missingFolders, deniedFolders } = await summarize(entry, state);
+
+        if (deniedFolders.length > 0) {
+          throw new Error(
+            `폴더를 읽을 권한이 없습니다: ${deniedFolders.join(', ')}. ${accessGuide()}`,
+          );
+        }
 
         if (missingFolders.length > 0) {
           throw new Error(`폴더가 없거나 허용 폴더가 아닙니다: ${missingFolders.join(', ')}`);

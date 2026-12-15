@@ -1,3 +1,4 @@
+export { accessGuide, explainFailure, isAccessDenied } from './access.ts';
 export { copyFile } from './copy.ts';
 export { assertDirectory, ensureDirectory, prepareDirectory } from './directory.ts';
 export { createFolder, fillFolder, removeCreated } from './folder.ts';

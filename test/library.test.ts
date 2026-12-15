@@ -50,6 +50,7 @@ test('목록, 켜짐 상태, 허용 폴더가 다시 열어도 남는다', async
       enabled: true,
       nodeTypes: ['watch'],
       missingFolders: [],
+      deniedFolders: [],
     },
   ]);
 });

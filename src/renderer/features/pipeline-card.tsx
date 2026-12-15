@@ -122,10 +122,10 @@ function CardMenu({ pipeline, run, onEdit }: Omit<Props, 'onShowHistory'>) {
 }
 
 export function PipelineCard({ pipeline, run, onEdit, onShowHistory }: Props) {
-  const { id, name, watchFolder, enabled, missingFolders, commandState, nodeTypes, activity } =
-    pipeline;
+  const { id, name, watchFolder, enabled, missingFolders, deniedFolders } = pipeline;
+  const { commandState, nodeTypes, activity } = pipeline;
   const { isDropTarget, handlers } = useFileDrop(pipeline, run);
-  const hasMissingFolder = missingFolders.length > 0;
+  const hasMissingFolder = missingFolders.length > deniedFolders.length;
   const otherMissing = missingFolders.filter((folder) => folder !== watchFolder);
   const lastRun = activity?.lastRun;
 
@@ -168,6 +168,11 @@ export function PipelineCard({ pipeline, run, onEdit, onShowHistory }: Props) {
           {otherMissing.map((folder) => (
             <PathText key={folder} path={folder} />
           ))}
+          {deniedFolders.length > 0 && (
+            <p className="text-xs text-warning">
+              폴더를 읽을 권한이 없습니다. 설정에서 해결 방법을 확인해 주세요.
+            </p>
+          )}
           {hasMissingFolder && (
             <p className="text-xs text-warning">
               폴더가 없거나 허용 폴더가 아닙니다. 설정에서 확인해 주세요.

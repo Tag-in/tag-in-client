@@ -14,7 +14,7 @@ import {
   runPipeline,
   type RunResult,
 } from '../runner/index.ts';
-import type { Trash } from '../safe-fs/index.ts';
+import { explainFailure, type Trash } from '../safe-fs/index.ts';
 import { startTrigger } from '../trigger/index.ts';
 import { undoRun } from '../undo/index.ts';
 import { reduce } from './reducer.ts';
@@ -97,7 +97,7 @@ export function createMonitor(options: MonitorOptions): Monitor {
   }
 
   function report(id: string, error: Error): void {
-    dispatch({ type: 'reported', id, message: error.message });
+    dispatch({ type: 'reported', id, message: explainFailure(error) });
   }
 
   async function pause(id: string): Promise<void> {
