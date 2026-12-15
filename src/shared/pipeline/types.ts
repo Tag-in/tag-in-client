@@ -37,7 +37,8 @@ export type InputKind =
   | 'toggle'
   | 'cases'
   | 'text'
-  | 'choice';
+  | 'choice'
+  | 'columns';
 
 export interface OptionField {
   label: string;

@@ -4,6 +4,7 @@ export {
   ELSE_PORT,
   outputsOf,
   portLabel,
+  RECORD_COLUMNS,
   folderOptions,
   keepsSource,
   NODE_TYPES,

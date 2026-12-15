@@ -22,6 +22,12 @@ export interface ConvertOptions extends TransferOptions {
   newline?: 'lf' | 'crlf';
 }
 
+export interface RecordOptions {
+  folder: string;
+  name: string;
+  columns: string[];
+}
+
 export interface ReplaceOptions {
   find?: string;
   replace?: string;

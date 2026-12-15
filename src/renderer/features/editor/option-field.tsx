@@ -2,6 +2,7 @@ import { FolderOpen } from 'lucide-react';
 import type { Rule } from '../../../shared/condition/index.ts';
 import type { ProgramSummary } from '../../../shared/ipc/index.ts';
 import {
+  RECORD_COLUMNS,
   TIMEOUT_MINUTES,
   type SwitchCase,
   WATCH_DEPTH_LIMIT,
@@ -74,6 +75,32 @@ export function OptionField({ field, programs, value, onChange, run }: Props) {
 
   if (input === 'cases') {
     return <CasesEditor cases={value as SwitchCase[]} label={label} onChange={onChange} />;
+  }
+
+  if (input === 'columns') {
+    const chosen = Array.isArray(value) ? (value as string[]) : [];
+
+    return (
+      <fieldset className="flex flex-col gap-2">
+        <legend>{label}</legend>
+        {Object.entries(RECORD_COLUMNS).map(([column, text]) => (
+          <label key={column} className="flex items-center justify-between gap-3">
+            <span>{text}</span>
+            <Switch
+              aria-label={text}
+              checked={chosen.includes(column)}
+              onCheckedChange={(checked) => {
+                const wanted = checked
+                  ? [...chosen, column]
+                  : chosen.filter((other) => other !== column);
+
+                onChange(Object.keys(RECORD_COLUMNS).filter((key) => wanted.includes(key)));
+              }}
+            />
+          </label>
+        ))}
+      </fieldset>
+    );
   }
 
   if (input === 'program') {

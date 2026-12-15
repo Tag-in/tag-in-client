@@ -123,6 +123,24 @@ const isChoice: Check = (value, field) => {
   return typeof value === 'string' && Object.hasOwn(field?.choices ?? {}, value);
 };
 
+export const RECORD_COLUMNS: Record<string, string> = {
+  name: '이름',
+  ext: '확장자',
+  kind: '종류',
+  size: '크기(바이트)',
+  modified: '수정일',
+  processed: '처리 시각',
+  path: '경로',
+};
+
+const isColumns: Check = (value) => {
+  if (!Array.isArray(value) || value.length === 0 || new Set(value).size !== value.length) {
+    return false;
+  }
+
+  return value.every((column) => Object.hasOwn(RECORD_COLUMNS, String(column)));
+};
+
 export const CASE_LIMIT = 10;
 
 export const ELSE_PORT = 'else';
@@ -167,6 +185,7 @@ export const OPTION_CHECKS: Record<InputKind, Check> = {
   cases: isCases,
   text: isShortText,
   choice: isChoice,
+  columns: isColumns,
 };
 
 const transfer: Record<string, OptionField> = {
@@ -278,6 +297,15 @@ export const NODE_TYPES: Record<string, NodeType> = {
     label: '알림',
     outputs: ['out'],
     options: { message: { label: '문구', input: 'outputName' } },
+  },
+  appendRecord: {
+    label: '목록에 기록',
+    outputs: ['out'],
+    options: {
+      folder: { label: '기록할 폴더', input: 'folder' },
+      name: { label: 'CSV 파일 이름', input: 'outputName' },
+      columns: { label: '기록할 열', input: 'columns' },
+    },
   },
   open: { label: '열기', outputs: ['out'], options: {} },
   command: {

@@ -110,7 +110,7 @@ export async function previewPipeline(
 
         steps.push({ operation: node.type, to });
 
-        if (!keepsSource(node)) {
+        if (!keepsSource(node) && node.type !== 'appendRecord') {
           current = to;
           isCopy = isCopy || node.type === 'copy';
           isZipped = isZipped || node.type === 'zip';

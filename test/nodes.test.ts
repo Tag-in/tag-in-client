@@ -332,3 +332,29 @@ test('열기 노드는 지금 파일 경로를 넘긴다', async () => {
 
   assert.deepEqual(shown, [source]);
 });
+
+test('목록에 기록은 CSV에 한 줄씩 덧붙이고, 수식처럼 보이는 값을 막고, 열이 다르면 쓰지 않는다', async () => {
+  const { root, input, output, log } = setup();
+  const recordOf = (columns: string[]) => {
+    const action = node('a', 'appendRecord', { folder: output, name: '목록', columns });
+
+    return pipelineOf(node('watch', 'watch', { folder: input }), action);
+  };
+  const pipeline = recordOf(['name', 'size']);
+
+  for (const name of ['=1+1.txt', 'a,b.txt']) {
+    writeFileSync(join(input, name), 'x');
+    await runPipeline(pipeline, join(input, name), [root], log);
+  }
+
+  const changed = await runPipeline(recordOf(['name']), join(input, 'a,b.txt'), [root], log);
+  const target = join(output, '목록.csv');
+
+  assert.equal(changed.status, 'failed');
+  assert.equal(
+    readFileSync(target, 'utf8'),
+    '\ufeff이름,크기(바이트)\r\n\'=1+1.txt,1\r\n"a,b.txt",1\r\n',
+  );
+
+  log.close();
+});
