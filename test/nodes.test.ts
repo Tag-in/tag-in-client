@@ -8,6 +8,7 @@ import { createMonitor } from '../src/main/engine/monitor/index.ts';
 import { parsePipeline } from '../src/main/engine/pipeline/index.ts';
 import { listSources } from '../src/main/engine/preview/index.ts';
 import { openRunLog } from '../src/main/engine/run-log/index.ts';
+import { retryRun, runPipeline } from '../src/main/engine/runner/index.ts';
 
 const base = mkdtempSync(join(tmpdir(), 'tag-in-nodes-'));
 
@@ -63,4 +64,32 @@ test('직접 실행 파이프라인은 감시하지 않지만 고른 파일은 �
   log.close();
 
   assert.ok(existsSync(join(output, 'a.txt')));
+});
+
+test('원본을 넘기는 복사는 뒤 단계가 원본을 처리하고, 실패하면 원본에서 다시 시작한다', async () => {
+  const { root, input, output, log } = setup();
+  const done = join(root, 'done');
+  const pipeline = pipelineOf(
+    node('watch', 'watch', { folder: input }),
+    node('c', 'copy', { folder: output, keepSource: true }),
+    node('m', 'move', { folder: done }),
+  );
+  const source = join(input, 'a.txt');
+
+  writeFileSync(source, 'a');
+
+  const failed = await runPipeline(pipeline, source, [root], log);
+
+  assert.equal(failed.status, 'failed');
+  mkdirSync(done);
+
+  const [{ id }] = log.listRuns(1);
+  const retried = await retryRun(id, pipeline, [root], log);
+
+  log.close();
+
+  assert.equal(retried.status, 'succeeded');
+  assert.ok(existsSync(join(output, 'a.txt')));
+  assert.ok(existsSync(join(done, 'a.txt')));
+  assert.equal(existsSync(source), false);
 });

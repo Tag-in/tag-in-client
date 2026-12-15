@@ -10,6 +10,7 @@ import { PathText } from '@/components/path-text';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import { ArgumentsField, ProgramField } from './command-field.tsx';
 import { RuleEditor } from './rule-editor.tsx';
 import { VariableField } from './variable-field.tsx';
@@ -92,6 +93,19 @@ export function OptionField({ field, programs, value, onChange, run }: Props) {
           대상 폴더, 숨김 폴더, 앱 묶음 안의 파일은 처리하지 않습니다
         </span>
       </div>
+    );
+  }
+
+  if (input === 'toggle') {
+    return (
+      <label className="flex items-center justify-between gap-3">
+        <span>{label}</span>
+        <Switch
+          aria-label={label}
+          checked={value === true}
+          onCheckedChange={(checked) => onChange(checked ? true : undefined)}
+        />
+      </label>
     );
   }
 

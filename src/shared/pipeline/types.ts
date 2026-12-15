@@ -31,7 +31,8 @@ export type InputKind =
   | 'outputName'
   | 'extension'
   | 'minutes'
-  | 'depth';
+  | 'depth'
+  | 'toggle';
 
 export interface OptionField {
   label: string;

@@ -5,7 +5,7 @@ import {
   type Port,
   type Rule,
 } from '../condition/index.ts';
-import { watchScope } from '../../../shared/pipeline/index.ts';
+import { keepsSource, watchScope } from '../../../shared/pipeline/index.ts';
 import {
   CANCELLED,
   refuseCommand,
@@ -183,7 +183,7 @@ export async function runSteps(
       const { size, modifiedAt } = result;
 
       log.finishStep(stepId, { to, size, modifiedAt });
-      currentPath = to;
+      currentPath = keepsSource(node) ? from : to;
       node = nextNode(pipeline, node);
     } catch (error) {
       const reason = explainFailure(error as Error);
