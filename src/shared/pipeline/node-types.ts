@@ -279,6 +279,7 @@ export const NODE_TYPES: Record<string, NodeType> = {
     outputs: ['out'],
     options: { message: { label: '문구', input: 'outputName' } },
   },
+  open: { label: '열기', outputs: ['out'], options: {} },
   command: {
     label: '명령',
     outputs: ['out'],

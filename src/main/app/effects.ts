@@ -1,4 +1,5 @@
-import { app, Notification } from 'electron';
+import { dirname } from 'node:path';
+import { app, Notification, shell } from 'electron';
 import { createBatcher, summarizeNotices, type Notice } from '../engine/notification/index.ts';
 import type { Effects } from '../engine/runner/index.ts';
 
@@ -16,7 +17,16 @@ export function createEffects(): Effects {
     new Notification({ title, body: message }).show();
   }, BATCH_DELAY_MS);
 
+  const reveal = createBatcher<string>((paths) => {
+    const perFolder = new Map(paths.map((path) => [dirname(path), path]));
+
+    for (const path of perFolder.values()) {
+      shell.showItemInFolder(path);
+    }
+  }, BATCH_DELAY_MS);
+
   return {
     notify: (title, message) => show({ title, message }),
+    reveal,
   };
 }
