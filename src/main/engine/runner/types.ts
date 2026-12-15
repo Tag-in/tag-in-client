@@ -1,4 +1,5 @@
 import type { RunStatus } from '../run-log/index.ts';
+import type { VariableStore } from '../variables/index.ts';
 
 export interface Effects {
   notify?: (title: string, message: string) => void;
@@ -19,6 +20,7 @@ export interface RunControl extends Effects {
   signal?: AbortSignal;
   onTrace?: (event: TraceEvent) => void;
   onStart?: (runId: number) => void;
+  variables?: VariableStore;
 }
 
 export interface RunResult {

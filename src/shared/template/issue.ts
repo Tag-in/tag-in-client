@@ -15,8 +15,10 @@ export interface TemplateScope {
 function typesFor(
   allowCounter: boolean,
   variables: Record<string, StaticType>,
+  declared: ReadonlySet<string>,
 ): Record<string, StaticType> {
-  const types: Record<string, StaticType> = { ...variables, ...VARIABLE_TYPES };
+  const extracted = Object.fromEntries([...declared].map((name) => [name, 'text' as const]));
+  const types: Record<string, StaticType> = { ...extracted, ...variables, ...VARIABLE_TYPES };
 
   if (!allowCounter) {
     delete types.counter;
@@ -26,7 +28,7 @@ function typesFor(
 }
 
 export function templateIssue(value: string, scope: TemplateScope): ExpressionError | undefined {
-  const types = typesFor(scope.allowCounter, scope.variables ?? {});
+  const types = typesFor(scope.allowCounter, scope.variables ?? {}, scope.declared);
 
   try {
     const parts = parseTemplate(value);
@@ -36,15 +38,7 @@ export function templateIssue(value: string, scope: TemplateScope): ExpressionEr
         continue;
       }
 
-      const { expression } = part;
-      const isExtracted =
-        expression.kind === 'variable' &&
-        scope.declared.has(expression.name) &&
-        !Object.hasOwn(types, expression.name);
-
-      if (!isExtracted) {
-        typeOfExpression(expression, types);
-      }
+      typeOfExpression(part.expression, types);
     }
   } catch (error) {
     if (error instanceof ExpressionError) {

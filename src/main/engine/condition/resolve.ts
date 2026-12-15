@@ -1,4 +1,5 @@
 import { NODE_TYPES, type PipelineNode } from '../../../shared/pipeline/index.ts';
+import { scopeVariables } from '../variables/index.ts';
 import { isVariable } from '../../../shared/template/index.ts';
 
 const PLACEHOLDER = /\$\$\{|\$\{([\p{L}\p{N}_]+)\}/gu;
@@ -12,6 +13,10 @@ function fill(text: string, extracted: Readonly<Record<string, string>>): string
     }
 
     const value = extracted[name];
+
+    if (value === undefined && Object.hasOwn(scopeVariables(), name)) {
+      return placeholder;
+    }
 
     if (value === undefined) {
       throw new Error(`값이 없습니다: \${${name}}`);

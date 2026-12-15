@@ -1,4 +1,5 @@
 import { ExpressionError, renderTemplate, type Value } from '../../../shared/expression/index.ts';
+import { scopeVariables } from '../variables/index.ts';
 import { TemplateError } from './error.ts';
 import type { TemplateValues } from './types.ts';
 
@@ -25,7 +26,10 @@ export function render(
   now = new Date(),
 ): string {
   try {
-    return renderTemplate(template, { variables: variablesOf(values), now });
+    return renderTemplate(template, {
+      variables: { ...scopeVariables(), ...variablesOf(values) },
+      now,
+    });
   } catch (error) {
     if (error instanceof ExpressionError) {
       throw new TemplateError(input, error);

@@ -71,6 +71,22 @@ export function initialValue(declaration: VariableDeclaration): Value {
   return toValue(declaration.initial);
 }
 
+export function persistedValue(declaration: VariableDeclaration, raw: unknown): Value | undefined {
+  try {
+    const value = toValue(raw);
+
+    if (!matchesKind(declaration.type, value)) {
+      return undefined;
+    }
+
+    checkValue(value);
+
+    return value;
+  } catch {
+    return undefined;
+  }
+}
+
 function declarationProblem(name: string, declaration: unknown): string | undefined {
   if (!NAME_PATTERN.test(name)) {
     return `변수 이름 '${name}'은 글자, 숫자, _만 쓸 수 있고 숫자로 시작할 수 없습니다`;

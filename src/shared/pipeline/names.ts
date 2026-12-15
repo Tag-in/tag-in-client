@@ -63,7 +63,7 @@ export function undeclaredName(
       const unknown = unknownName(value, input, declared, variables);
 
       if (unknown !== undefined) {
-        return `노드 '${node.id}': \${${unknown}}은 모르는 변수입니다. 값 추출 노드에서 만든 이름만 쓸 수 있습니다`;
+        return `노드 '${node.id}': \${${unknown}}은 모르는 변수입니다. 변수 선언이나 값 추출 노드에서 만든 이름만 쓸 수 있습니다`;
       }
     }
   }

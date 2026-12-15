@@ -8,7 +8,7 @@ const TEMPLATE_INPUTS = ['template', 'subfolder', 'outputName'];
 
 function describe(kind: string, message: string, name: string): string {
   if (kind === 'variable') {
-    return `\${${name}}은 모르는 변수입니다. 값 추출 노드에서 만든 이름은 \${이름}처럼 단독으로만 쓸 수 있습니다`;
+    return `\${${name}}은 모르는 변수입니다. 변수 선언이나 값 추출 노드에서 만든 이름만 쓸 수 있습니다`;
   }
 
   return message;

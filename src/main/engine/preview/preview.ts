@@ -12,6 +12,7 @@ import { keepsSource, watchScope } from '../../../shared/pipeline/index.ts';
 import { assertAllowed } from '../path-check/index.ts';
 import { firstNode, nextNode, type Pipeline, type PipelineNode } from '../pipeline/index.ts';
 import { explainFailure } from '../safe-fs/index.ts';
+import { initialVariables, withScope } from '../variables/index.ts';
 import { TemplateError } from '../template/index.ts';
 import { previewCommand, previewNode } from './step.ts';
 import type { FilePreview, PreviewStep } from './types.ts';
@@ -87,76 +88,88 @@ export async function previewPipeline(
     let isRedated = false;
     const extracted: Record<string, string> = {};
 
-    try {
-      await assertSource(source, files);
+    const scope = { variables: initialVariables(pipeline) };
 
-      while (node) {
-        if (isRedated && usesDate(node)) {
-          throw new Error('수정일을 바꾼 뒤 날짜를 쓰는 단계의 결과는 실행해야 알 수 있습니다');
-        }
+    await withScope(scope, async () => {
+      try {
+        await assertSource(source, files);
 
-        if (isBranch(node)) {
-          if (isZipped) {
-            throw new Error('압축 뒤의 조건 결과는 실행해야 알 수 있습니다');
+        while (node) {
+          if (isRedated && usesDate(node)) {
+            throw new Error('수정일을 바꾼 뒤 날짜를 쓰는 단계의 결과는 실행해야 알 수 있습니다');
           }
 
-          if (isConverted) {
-            throw new Error('파일을 변환한 뒤의 조건 결과는 실행해야 알 수 있습니다');
+          if (isBranch(node)) {
+            if (isZipped) {
+              throw new Error('압축 뒤의 조건 결과는 실행해야 알 수 있습니다');
+            }
+
+            if (isConverted) {
+              throw new Error('파일을 변환한 뒤의 조건 결과는 실행해야 알 수 있습니다');
+            }
+
+            if (isCommandOutput) {
+              throw new Error('명령 결과의 조건은 실행해야 알 수 있습니다');
+            }
+
+            const branch = await previewCondition(
+              node,
+              current,
+              source,
+              folder,
+              allowedDirs,
+              isCopy,
+            );
+            const { port, operation, values } = branch;
+
+            Object.assign(extracted, values);
+            Object.assign(scope.variables, values);
+
+            steps.push({ operation, to: current });
+            node = nextNode(pipeline, node, port);
+
+            continue;
           }
 
-          if (isCommandOutput) {
-            throw new Error('명령 결과의 조건은 실행해야 알 수 있습니다');
+          const resolved = resolveNode(node, extracted);
+
+          if (node.type === 'command') {
+            const step = await previewCommand(resolved, current, source, allowedDirs, files);
+
+            isCommandOutput = isCommandOutput || step.to !== current;
+            current = step.to;
+            steps.push(step);
+            node = nextNode(pipeline, node);
+
+            continue;
           }
 
-          const branch = await previewCondition(node, current, source, folder, allowedDirs, isCopy);
-          const { port, operation, values } = branch;
+          const to = await previewNode(resolved, current, source, allowedDirs, files);
 
-          Object.assign(extracted, values);
+          isRedated = isRedated || node.type === 'setDate';
 
-          steps.push({ operation, to: current });
-          node = nextNode(pipeline, node, port);
+          steps.push({ operation: node.type, to });
 
-          continue;
-        }
+          if (!keepsSource(node) && node.type !== 'appendRecord') {
+            current = to;
+            isCopy = isCopy || node.type === 'copy';
+            isZipped = isZipped || node.type === 'zip';
+            isConverted =
+              isConverted ||
+              node.type === 'convertEncoding' ||
+              node.type === 'imageConvert' ||
+              node.type === 'imageResize' ||
+              node.type === 'stripMetadata';
+          }
 
-        const resolved = resolveNode(node, extracted);
-
-        if (node.type === 'command') {
-          const step = await previewCommand(resolved, current, source, allowedDirs, files);
-
-          isCommandOutput = isCommandOutput || step.to !== current;
-          current = step.to;
-          steps.push(step);
           node = nextNode(pipeline, node);
-
-          continue;
         }
-
-        const to = await previewNode(resolved, current, source, allowedDirs, files);
-
-        isRedated = isRedated || node.type === 'setDate';
-
-        steps.push({ operation: node.type, to });
-
-        if (!keepsSource(node) && node.type !== 'appendRecord') {
-          current = to;
-          isCopy = isCopy || node.type === 'copy';
-          isZipped = isZipped || node.type === 'zip';
-          isConverted =
-            isConverted ||
-            node.type === 'convertEncoding' ||
-            node.type === 'imageConvert' ||
-            node.type === 'imageResize' ||
-            node.type === 'stripMetadata';
-        }
-
-        node = nextNode(pipeline, node);
+      } catch (error) {
+        preview.error = explainFailure(error as Error);
+        preview.failedNodeId = node?.id;
+        preview.reachedLimit = error instanceof TemplateError && error.kind === 'limit';
       }
-    } catch (error) {
-      preview.error = explainFailure(error as Error);
-      preview.failedNodeId = node?.id;
-      preview.reachedLimit = error instanceof TemplateError && error.kind === 'limit';
-    }
+    });
 
     preview.collided = files.collisions > collisionsBefore;
 
