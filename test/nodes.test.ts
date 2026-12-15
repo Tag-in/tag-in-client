@@ -353,6 +353,33 @@ test('이미지 크기는 줄일 크기와 회전이 모두 없으면 저장하�
   }, /중 하나는 정해/);
 });
 
+test('사진 정보 지우기는 EXIF를 지운 새 파일을 만들고 원본은 둔다', async () => {
+  const { root, input, output, log } = setup();
+  const pipeline = pipelineOf(
+    node('watch', 'watch', { folder: input }),
+    node('s', 'stripMetadata', { folder: output }),
+  );
+  const source = join(input, 'a.jpg');
+  const background = { r: 0, g: 128, b: 0 };
+
+  await sharp({ create: { width: 30, height: 20, channels: 3, background } })
+    .withExif({ IFD0: { Copyright: 'secret' } })
+    .jpeg()
+    .toFile(source);
+
+  const result = await runPipeline(pipeline, source, [root], log);
+
+  log.close();
+
+  const original = await sharp(source).metadata();
+  const stripped = await sharp(join(output, 'a.jpg')).metadata();
+
+  assert.equal(result.status, 'succeeded');
+  assert.notEqual(original.exif, undefined);
+  assert.equal(stripped.exif, undefined);
+  assert.equal(stripped.width, 30);
+});
+
 test('이미지 변환은 이미지가 아닌 파일을 거절한다', async () => {
   const { root, input, output, log } = setup();
   const action = node('i', 'imageConvert', { folder: output, format: 'jpeg' });

@@ -367,6 +367,7 @@ export const NODE_TYPES: Record<string, NodeType> = {
     },
     problem: imageResizeProblem,
   },
+  stripMetadata: { label: '사진 정보 지우기', outputs: ['out'], options: transfer },
   unzip: { label: '해제', outputs: [], options: transfer },
   trash: { label: '휴지통', outputs: [], options: {} },
   notify: {

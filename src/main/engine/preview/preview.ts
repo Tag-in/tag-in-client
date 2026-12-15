@@ -139,7 +139,8 @@ export async function previewPipeline(
             isConverted ||
             node.type === 'convertEncoding' ||
             node.type === 'imageConvert' ||
-            node.type === 'imageResize';
+            node.type === 'imageResize' ||
+            node.type === 'stripMetadata';
         }
 
         node = nextNode(pipeline, node);

@@ -5,6 +5,7 @@ export { executeConvert, readConverted } from './encoding.ts';
 export {
   executeImageConvert,
   executeImageResize,
+  executeStripMetadata,
   openImage,
   openResizable,
   planImage,

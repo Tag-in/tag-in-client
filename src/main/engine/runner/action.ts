@@ -4,6 +4,7 @@ import {
   executeFixExtension,
   executeImageConvert,
   executeImageResize,
+  executeStripMetadata,
   executeMove,
   executeRename,
   executeReplaceName,
@@ -56,6 +57,15 @@ export async function executeNode(
     return executeImageResize(
       source,
       options as unknown as ImageResizeOptions,
+      allowedDirs,
+      onPlace,
+    );
+  }
+
+  if (type === 'stripMetadata') {
+    return executeStripMetadata(
+      source,
+      options as unknown as TransferOptions,
       allowedDirs,
       onPlace,
     );

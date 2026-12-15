@@ -73,7 +73,7 @@ export async function renderImage(source: string, options: ImageConvertOptions):
 }
 
 async function placeImage(
-  operation: 'imageConvert' | 'imageResize',
+  operation: 'imageConvert' | 'imageResize' | 'stripMetadata',
   source: string,
   target: string,
   options: TransferOptions,
@@ -140,15 +140,33 @@ export async function renderResized(source: string, options: ImageResizeOptions)
           withoutEnlargement: true,
         });
 
+  return encodeKeepingFormat(fitted, format);
+}
+
+function encodeKeepingFormat(image: Sharp, format: string | undefined): Promise<Buffer> {
   if (format === 'png') {
-    return fitted.png().toBuffer();
+    return image.png().toBuffer();
   }
 
   if (format === 'webp') {
-    return fitted.webp({ quality: IMAGE_QUALITIES.high }).toBuffer();
+    return image.webp({ quality: IMAGE_QUALITIES.high }).toBuffer();
   }
 
-  return fitted.jpeg({ quality: IMAGE_QUALITIES.high }).toBuffer();
+  return image.jpeg({ quality: IMAGE_QUALITIES.high }).toBuffer();
+}
+
+export async function executeStripMetadata(
+  source: string,
+  options: TransferOptions,
+  allowedDirs: readonly string[],
+  onPlace?: OnPlace,
+): Promise<ActionResult> {
+  const image = await openResizable(source);
+  const { format } = await image.metadata();
+  const target = await planTransfer(source, options);
+  const rendered = await encodeKeepingFormat(image.rotate(), format);
+
+  return placeImage('stripMetadata', source, target, options, rendered, allowedDirs, onPlace);
 }
 
 export async function executeImageResize(

@@ -6,6 +6,7 @@ export interface ActionResult {
     | 'convertEncoding'
     | 'imageConvert'
     | 'imageResize'
+    | 'stripMetadata'
     | 'move'
     | 'copy'
     | 'zip'
