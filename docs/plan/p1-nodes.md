@@ -29,7 +29,7 @@ P1 요구사항을 구현하면서 노드를 다양하게 늘리는 계획이다
 | 내용 | 인코딩 변환 (`convertEncoding`) | CP949 텍스트를 UTF-8로, 줄 바꿈 통일 | 2 |
 | 내용 | 값 추출 (`extract`) | 이름·내용에서 값을 뽑아 뒤 노드의 변수로 사용 | 3 |
 | 내용 | 이미지 변환 (`imageConvert`) | 개발했다. 형식 변환(JPG, PNG, WebP), 품질 (AC-5) | 4 |
-| 내용 | 이미지 크기 (`imageResize`) | 긴 변 기준 축소, 회전 (AC-5) | 4 |
+| 내용 | 이미지 크기 (`imageResize`) | 개발했다. 긴 변 기준 축소, 회전 (AC-5) | 4 |
 | 내용 | 사진 정보 지우기 (`stripMetadata`) | 위치 정보 등 EXIF 제거 | 4 |
 | 알림·기록 | 알림 (`notify`) | OS 알림, 여러 파일은 묶어서 한 번 (AC-6) | 2 |
 | 알림·기록 | 목록에 기록 (`appendRecord`) | CSV 파일에 이름, 크기, 날짜, 추출한 값을 한 줄 추가 | 2 |
@@ -117,7 +117,8 @@ folder == "업무" || folder.startsWith("업무/")
 - `imageConvert`는 개발했다. macOS 패키징에서 `sharp`가 동작하는 것을 확인했다. Windows는 실기기·CI 확인이 필요하다(#122와 함께).
 - 미리 빌드된 `sharp`는 HEIC를 읽지 못한다. 이번 차수에서는 지원하지 않는다.
 - 품질은 숫자 대신 높음·보통·낮음 세 단계로 둔다.
-- `imageResize`, `stripMetadata`는 이어서 개발한다.
+- `imageResize`는 개발했다. 긴 변은 정해 둔 일곱 가지 크기 중에서 고르고, 형식은 그대로 둔다.
+- `stripMetadata`는 이어서 개발한다.
 
 ## 5차: 예약, 공유, 예시
 

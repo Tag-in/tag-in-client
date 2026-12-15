@@ -6,7 +6,7 @@
 
 1.0.0 기능을 모두 만들었다. 노드 편집기로 파이프라인을 만들어 켜면 폴더를 감시해 처리하고, 실행 기록 화면에서 취소·재시도·되돌리기를 한다. 파일을 골라 수동으로 실행할 수도 있다. 창을 닫아도 트레이(macOS는 메뉴 막대)에 남아 감시하고, 설정에서 로그인할 때 자동으로 시작하게 할 수 있다.
 
-지원하는 노드는 감시(`watch`), 직접 실행(`manual`), 조건(`condition`), 여러 갈래(`switch`), 중복 확인(`duplicate`), 값 추출(`extract`), 이름 바꾸기(`replaceName`), 확장자 바로잡기(`fixExtension`), 수정일 바꾸기(`setDate`), 인코딩 변환(`convertEncoding`), 이미지 변환(`imageConvert`), 알림(`notify`), 열기(`open`), 목록에 기록(`appendRecord`), 이름 변경(`rename`), 이동(`move`), 복사(`copy`), 압축(`zip`), 해제(`unzip`), 휴지통(`trash`), 명령(`command`)이다.
+지원하는 노드는 감시(`watch`), 직접 실행(`manual`), 조건(`condition`), 여러 갈래(`switch`), 중복 확인(`duplicate`), 값 추출(`extract`), 이름 바꾸기(`replaceName`), 확장자 바로잡기(`fixExtension`), 수정일 바꾸기(`setDate`), 인코딩 변환(`convertEncoding`), 이미지 변환(`imageConvert`), 이미지 크기(`imageResize`), 알림(`notify`), 열기(`open`), 목록에 기록(`appendRecord`), 이름 변경(`rename`), 이동(`move`), 복사(`copy`), 압축(`zip`), 해제(`unzip`), 휴지통(`trash`), 명령(`command`)이다.
 
 macOS는 설치 파일로 [실기 점검](docs/plan/stage-5-checklist.md)을 했다. Windows는 자동 테스트만 통과했고 실제 PC에서는 아직 확인하지 않았다.
 

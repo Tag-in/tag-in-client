@@ -7,6 +7,7 @@ const KEEPS_SOURCE = new Set([
   'command',
   'convertEncoding',
   'imageConvert',
+  'imageResize',
   'copy',
   'zip',
   'unzip',

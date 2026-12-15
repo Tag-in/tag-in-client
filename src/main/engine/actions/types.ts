@@ -5,6 +5,7 @@ export interface ActionResult {
     | 'fixExtension'
     | 'convertEncoding'
     | 'imageConvert'
+    | 'imageResize'
     | 'move'
     | 'copy'
     | 'zip'
@@ -26,6 +27,11 @@ export interface ConvertOptions extends TransferOptions {
 export interface ImageConvertOptions extends TransferOptions {
   format: 'jpeg' | 'png' | 'webp';
   quality?: 'high' | 'normal' | 'low';
+}
+
+export interface ImageResizeOptions extends TransferOptions {
+  longSide?: string;
+  rotate?: string;
 }
 
 export interface RecordOptions {

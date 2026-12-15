@@ -315,6 +315,44 @@ test('이미지 변환은 새 형식의 파일을 만들고 원본을 둔다', a
   assert.equal(existsSync(join(output, 'a.webp')), false);
 });
 
+test('이미지 크기는 긴 변을 줄이고 돌려서 새 파일로 저장한다', async () => {
+  const { root, input, output, log } = setup();
+  const options = { folder: output, longSide: '1280', rotate: '90' };
+  const pipeline = pipelineOf(
+    node('watch', 'watch', { folder: input }),
+    node('r', 'imageResize', options),
+  );
+  const source = join(input, 'a.png');
+  const background = { r: 0, g: 0, b: 255 };
+
+  await sharp({ create: { width: 2560, height: 1280, channels: 3, background } })
+    .png()
+    .toFile(source);
+
+  const result = await runPipeline(pipeline, source, [root], log);
+  const [{ id }] = log.listRuns(1);
+  const resized = await sharp(join(output, 'a.png')).metadata();
+
+  assert.equal(result.status, 'succeeded');
+  assert.equal(resized.width, 640);
+  assert.equal(resized.height, 1280);
+  assert.equal((await sharp(source).metadata()).width, 2560);
+
+  await undoRun(id, [root], log, async (path) => rmSync(path));
+  log.close();
+
+  assert.equal(existsSync(join(output, 'a.png')), false);
+});
+
+test('이미지 크기는 줄일 크기와 회전이 모두 없으면 저장하지 않는다', () => {
+  assert.throws(() => {
+    pipelineOf(
+      node('watch', 'watch', { folder: '/in' }),
+      node('r', 'imageResize', { folder: '/out' }),
+    );
+  }, /중 하나는 정해/);
+});
+
 test('이미지 변환은 이미지가 아닌 파일을 거절한다', async () => {
   const { root, input, output, log } = setup();
   const action = node('i', 'imageConvert', { folder: output, format: 'jpeg' });
