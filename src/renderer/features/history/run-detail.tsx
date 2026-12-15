@@ -16,7 +16,8 @@ import { RunReport, type Report } from './run-report.tsx';
 import { RunResult } from './run-result.tsx';
 import { RunSteps } from './run-steps.tsx';
 import { StatusBadge } from './status-badge.tsx';
-import { canRetry, canUndo, STATUSES } from './status.ts';
+import { splitPath } from './file-path.ts';
+import { canRetry, canUndo, statusOf } from './status.ts';
 
 interface Props {
   runId: number;
@@ -62,11 +63,13 @@ export function RunDetail(props: Props) {
         onCloseAutoFocus={returnFocus}
       >
         <DialogHeader>
-          <DialogTitle>실행 {runId}</DialogTitle>
+          <DialogTitle className="pr-8 leading-snug break-all">
+            {item === undefined ? `실행 ${runId}` : splitPath(item.sourcePath).name}
+          </DialogTitle>
           <DialogDescription>
             {item === undefined
               ? '불러오는 중'
-              : `${names.get(item.pipelineId) ?? '삭제된 파이프라인'} · ${new Date(item.startedAt).toLocaleString('ko-KR')}`}
+              : `${names.get(item.pipelineId) ?? '삭제된 파이프라인'} · ${new Date(item.startedAt).toLocaleString('ko-KR')} · 실행 ${runId}`}
           </DialogDescription>
         </DialogHeader>
 
@@ -83,7 +86,7 @@ export function RunDetail(props: Props) {
         {item !== undefined && (
           <div className="flex min-w-0 flex-col gap-3">
             <div>
-              <StatusBadge status={STATUSES[item.status]} />
+              <StatusBadge status={statusOf(item)} />
               {item.isPartlyUndone && <p className="text-xs text-warning">일부 되돌림</p>}
             </div>
             <div className="flex flex-col gap-1">
@@ -95,7 +98,7 @@ export function RunDetail(props: Props) {
           </div>
         )}
 
-        {item !== undefined && item.status !== 'undone' && (
+        {item !== undefined && (item.status === 'running' || canRetry(item) || canUndo(item)) && (
           <DialogFooter>
             {item.status === 'running' && (
               <CancelButton

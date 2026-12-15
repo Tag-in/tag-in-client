@@ -31,7 +31,7 @@ export function RunResult({ runId, path, run }: Props) {
   }
 
   return (
-    <div className="mb-3 flex flex-col gap-1 border-b border-border pb-3">
+    <div className="mb-1 flex flex-col gap-2 border-b border-border pb-4">
       <span className="text-xs text-muted-foreground">결과 위치</span>
       <PathText path={path} />
       <div className="flex flex-wrap gap-2">

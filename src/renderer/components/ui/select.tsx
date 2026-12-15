@@ -23,7 +23,7 @@ interface Props {
 function SelectItem({ value, label, disabled }: SelectOption) {
   return (
     <SelectPrimitive.Item
-      className="relative flex w-full cursor-default items-center gap-2 rounded-md py-1 pr-8 pl-2 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
+      className="relative flex w-full cursor-default items-center gap-2 rounded-md py-1.5 pr-8 pl-1.5 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
       disabled={disabled}
       value={value === '' ? NONE : value}
     >
@@ -57,7 +57,7 @@ export function Select({ value, options, onValueChange, className, ...props }: P
 
       <SelectPrimitive.Portal>
         <SelectPrimitive.Content
-          className="relative z-50 max-h-(--radix-select-content-available-height) min-w-[8rem] overflow-x-hidden overflow-y-auto rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 data-[side=bottom]:translate-y-1 data-[side=top]:-translate-y-1"
+          className="relative z-50 max-h-(--radix-select-content-available-height) min-w-[8rem] overflow-x-hidden overflow-y-auto rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 motion-safe:data-open:animate-in motion-safe:data-open:fade-in-0 motion-safe:data-open:zoom-in-95 data-[side=bottom]:translate-y-1 data-[side=top]:-translate-y-1"
           position="popper"
         >
           <SelectPrimitive.ScrollUpButton className="flex cursor-default items-center justify-center py-1">
