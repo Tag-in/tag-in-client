@@ -25,6 +25,7 @@ export async function createWindow(options: WindowOptions = {}): Promise<Browser
     ...size,
     minWidth: 800,
     minHeight: 560,
+    autoHideMenuBar: true,
     show,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#0a0a0a' : '#ffffff',
     webPreferences: {
