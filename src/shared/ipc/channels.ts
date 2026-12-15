@@ -20,6 +20,8 @@ export const PIPELINE_READ_CHANNEL = 'pipelines:read';
 
 export const PIPELINE_SAVE_CHANNEL = 'pipelines:save';
 
+export const PIPELINE_CHECK_CHANNEL = 'pipelines:check';
+
 export const PIPELINE_PREVIEW_CHANNEL = 'pipelines:preview';
 
 export const PIPELINE_PREVIEW_FILE_CHANNEL = 'pipelines:preview-file';

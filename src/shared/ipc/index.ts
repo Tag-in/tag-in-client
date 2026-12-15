@@ -4,6 +4,8 @@ export type {
   Activity,
   AppInfo,
   FilePreview,
+  GateFinding,
+  GateResult,
   JsonTarget,
   LoginItem,
   Preferences,

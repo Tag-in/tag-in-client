@@ -8,6 +8,13 @@ export interface RuntimeSettings {
   zipEntryLimit: number;
   zipSizeLimitGb: number;
   previewLimit: number;
+  gateFailBlock: number;
+  gateFailWarn: number;
+  gateTrashBlock: number;
+  gateTrashWarn: number;
+  gateUnchangedWarn: number;
+  gateCollisionWarn: number;
+  gateSeconds: number;
 }
 
 export type RuntimeNumberKey = {

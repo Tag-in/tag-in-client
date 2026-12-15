@@ -29,6 +29,13 @@ test('기본 설정은 지금까지 고정돼 있던 값과 같다', () => {
     zipEntryLimit: 10_000,
     zipSizeLimitGb: 4,
     previewLimit: 100,
+    gateFailBlock: 90,
+    gateFailWarn: 30,
+    gateTrashBlock: 90,
+    gateTrashWarn: 50,
+    gateUnchangedWarn: 80,
+    gateCollisionWarn: 30,
+    gateSeconds: 5,
   });
 });
 

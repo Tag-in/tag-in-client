@@ -21,6 +21,8 @@ export class VirtualFiles {
 
   private readonly vacated = new Set<string>();
 
+  collisions = 0;
+
   async isGone(path: string): Promise<boolean> {
     const key = await pathKey(path);
 
@@ -35,6 +37,10 @@ export class VirtualFiles {
       const key = await pathKey(path);
 
       if (key === movingKey || !(await this.isTaken(path, key))) {
+        if (number > 0) {
+          this.collisions += 1;
+        }
+
         return path;
       }
     }

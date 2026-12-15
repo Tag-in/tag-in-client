@@ -31,6 +31,13 @@ export const RUNTIME = z.strictObject({
   zipEntryLimit: numberOf('zipEntryLimit'),
   zipSizeLimitGb: numberOf('zipSizeLimitGb'),
   previewLimit: numberOf('previewLimit'),
+  gateFailBlock: numberOf('gateFailBlock'),
+  gateFailWarn: numberOf('gateFailWarn'),
+  gateTrashBlock: numberOf('gateTrashBlock'),
+  gateTrashWarn: numberOf('gateTrashWarn'),
+  gateUnchangedWarn: numberOf('gateUnchangedWarn'),
+  gateCollisionWarn: numberOf('gateCollisionWarn'),
+  gateSeconds: numberOf('gateSeconds'),
 });
 
 export const STORED_RUNTIME = RUNTIME.partial();
