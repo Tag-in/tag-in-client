@@ -49,6 +49,7 @@ export const FILE_ACTION_TYPES: Record<string, NodeType> = {
         optional: true,
         choices: { trim: '겹친 공백 정리', underscore: '_로 바꾸기', hyphen: '-로 바꾸기' },
       },
+      rules: { label: '추가 규칙', input: 'nameRules', optional: true },
     },
     problem: replaceNameProblem,
   },

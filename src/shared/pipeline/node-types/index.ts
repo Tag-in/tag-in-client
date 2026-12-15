@@ -11,6 +11,15 @@ export {
 } from './checks.ts';
 export { ELSE_PORT } from './branches.ts';
 export {
+  LETTER_CASE_MODES,
+  NAME_CUT_LIMIT,
+  NAME_RULE_KINDS,
+  NAME_RULE_LIMIT,
+  nameRulesProblem,
+  SPACE_MODES,
+  type NameRule,
+} from './name-rules.ts';
+export {
   isRetryOptions,
   isWaitSeconds,
   RETRY_LIMIT,

@@ -1,3 +1,5 @@
+import type { NameRule } from '../../../shared/pipeline/index.ts';
+
 export interface ActionResult {
   operation:
     | 'rename'
@@ -66,6 +68,7 @@ export interface ReplaceOptions {
   regex?: boolean;
   letterCase?: 'lower' | 'upper';
   spaces?: 'trim' | 'underscore' | 'hyphen';
+  rules?: NameRule[];
 }
 
 export interface CommandOptions {
