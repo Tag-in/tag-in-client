@@ -82,6 +82,7 @@ const PREFERENCES = z
     theme: z.enum(THEME_MODES),
     startView: z.enum(START_VIEWS),
     rememberWindowSize: z.boolean(),
+    introSeen: z.boolean(),
     dashboard: DASHBOARD,
     execution: RUNTIME.partial(),
   })

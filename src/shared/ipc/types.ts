@@ -45,6 +45,7 @@ export interface Preferences {
   theme: ThemeMode;
   startView: StartView;
   rememberWindowSize: boolean;
+  introSeen: boolean;
   dashboard: DashboardCard[];
   execution: RuntimeSettings;
 }
