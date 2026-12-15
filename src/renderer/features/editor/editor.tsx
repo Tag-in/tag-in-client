@@ -17,6 +17,7 @@ import { AddNodeDialog } from './add-node-dialog.tsx';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { IS_MAC } from '@/lib/platform';
 import { JsonDialog } from '../json/json-dialog.tsx';
 import { Canvas } from './canvas.tsx';
 import { addNode, duplicateNode } from './draft.ts';
@@ -32,8 +33,6 @@ import { problemsOf } from './problems.ts';
 import { commandOf, shortcutLabels } from './shortcuts.ts';
 
 const NARROW_WIDTH = 900;
-
-const IS_MAC = navigator.userAgent.includes('Mac');
 
 const SHORTCUTS = shortcutLabels(IS_MAC);
 

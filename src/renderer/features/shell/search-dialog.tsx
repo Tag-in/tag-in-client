@@ -10,6 +10,8 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
+import { IS_MAC } from '@/lib/platform';
+import { searchKeys } from './shortcut-list.ts';
 import { VIEWS, type View } from './views.ts';
 
 interface Props {
@@ -18,7 +20,7 @@ interface Props {
   onEdit: (id: string) => void;
 }
 
-const SHORTCUT = navigator.userAgent.includes('Mac') ? '⌘J' : 'Ctrl J';
+const SHORTCUT = searchKeys(IS_MAC);
 
 export function SearchDialog({ pipelines, onOpenView, onEdit }: Props) {
   const [isOpen, setOpen] = useState(false);

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pause } from 'lucide-react';
+import { Keyboard, Pause } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
@@ -12,6 +12,7 @@ import { PipelineList } from './features/pipeline-list.tsx';
 import { Settings } from './features/settings.tsx';
 import { AppSidebar } from './features/shell/app-sidebar.tsx';
 import { SearchDialog } from './features/shell/search-dialog.tsx';
+import { ShortcutDialog, useHelpHotkey } from './features/shell/shortcut-dialog.tsx';
 import type { View } from './features/shell/views.ts';
 import { refresh, useSnapshot } from './store.ts';
 
@@ -21,7 +22,12 @@ export function App() {
   const [error, setError] = useState<string>();
   const [editing, setEditing] = useState<string>();
   const [historyPipelineId, setHistoryPipelineId] = useState<string>();
+  const [isHelpOpen, setHelpOpen] = useState(false);
   const isDirty = useRef(false);
+
+  const toggleHelp = useCallback(() => setHelpOpen((current) => !current), []);
+
+  useHelpHotkey(toggleHelp);
 
   if (view === undefined && snapshot !== undefined) {
     setView(snapshot.preferences.startView);
@@ -103,15 +109,26 @@ export function App() {
             <Separator className="mx-1 h-4 self-center!" orientation="vertical" />
             <SearchDialog onEdit={edit} onOpenView={open} pipelines={snapshot?.pipelines ?? []} />
           </div>
-          <Button
-            aria-label={`${themeButton.label}, 눌러서 바꾸기`}
-            onClick={() => run(() => window.tagIn.changePreferences({ theme: nextTheme.mode }))}
-            size="icon-sm"
-            title={themeButton.label}
-            variant="ghost"
-          >
-            <themeButton.Icon aria-hidden />
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button
+              aria-label="단축키 안내"
+              onClick={() => setHelpOpen(true)}
+              size="icon-sm"
+              title="단축키 안내"
+              variant="ghost"
+            >
+              <Keyboard aria-hidden />
+            </Button>
+            <Button
+              aria-label={`${themeButton.label}, 눌러서 바꾸기`}
+              onClick={() => run(() => window.tagIn.changePreferences({ theme: nextTheme.mode }))}
+              size="icon-sm"
+              title={themeButton.label}
+              variant="ghost"
+            >
+              <themeButton.Icon aria-hidden />
+            </Button>
+          </div>
         </header>
 
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -194,6 +211,8 @@ export function App() {
           )}
         </div>
       </SidebarInset>
+
+      <ShortcutDialog onOpenChange={setHelpOpen} open={isHelpOpen} />
     </SidebarProvider>
   );
 }

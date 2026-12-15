@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, Keyboard } from 'lucide-react';
 import type { AppInfo } from '../../shared/ipc/index.ts';
 import { Button } from '@/components/ui/button';
 import { SettingsCard } from './settings-card.tsx';
+import { ShortcutDialog } from './shell/shortcut-dialog.tsx';
 
 interface Props {
   run: (command: () => Promise<void>) => void;
@@ -20,6 +21,7 @@ function versionRows(info: AppInfo): [string, string][] {
 export function InfoSettings({ run }: Props) {
   const [info, setInfo] = useState<AppInfo>();
   const [isCopied, setCopied] = useState(false);
+  const [isHelpOpen, setHelpOpen] = useState(false);
 
   useEffect(() => {
     run(async () => setInfo(await window.tagIn.appInfo()));
@@ -45,10 +47,16 @@ export function InfoSettings({ run }: Props) {
   return (
     <SettingsCard
       action={
-        <Button onClick={copy} variant="outline">
-          <CopyIcon aria-hidden className="size-4" />
-          {isCopied ? '복사했습니다' : '버전 복사'}
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={() => setHelpOpen(true)} variant="outline">
+            <Keyboard aria-hidden className="size-4" />
+            단축키 안내
+          </Button>
+          <Button onClick={copy} variant="outline">
+            <CopyIcon aria-hidden className="size-4" />
+            {isCopied ? '복사했습니다' : '버전 복사'}
+          </Button>
+        </div>
       }
       description="문제를 알릴 때 버전 정보를 함께 보내 주세요."
       title="정보"
@@ -61,6 +69,7 @@ export function InfoSettings({ run }: Props) {
           </div>
         ))}
       </dl>
+      <ShortcutDialog onOpenChange={setHelpOpen} open={isHelpOpen} />
     </SettingsCard>
   );
 }
