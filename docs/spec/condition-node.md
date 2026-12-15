@@ -52,7 +52,7 @@ ext in ["jpg", "png"] && age(modified) < 7 && !name.startsWith("임시")
 
 | 항목 | 내용 |
 | --- | --- |
-| 값 | `name`(전체 이름), `stem`(확장자를 뺀 이름), `ext`, `kind`, `folder`(감시 폴더 안의 하위 폴더 경로, `/`로 구분. 최상위이거나 감시 폴더 밖이면 빈 문자열), `size`(바이트), `created`, `modified` |
+| 값 | `name`(전체 이름), `stem`(확장자를 뺀 이름), `ext`, `kind`, `folder`(감시 폴더 안의 하위 폴더 경로, `/`로 구분. 최상위이거나 감시 폴더 밖이면 빈 문자열), `size`(바이트), `created`, `modified`, `content`(파일 안의 글. 아래 내용 검색) |
 | 연산 | `&&`, `\|\|`, `!`, `()`, `==`, `!=`, `>`, `>=`, `<`, `<=`, `in [ ]` |
 | 글자 | `contains`, `startsWith`, `endsWith`, `matches /정규식/`. `name contains "a"`와 `name.contains("a")`는 같다 |
 | 함수 | `age(created)`, `age(modified)`: 지난 일수(소수 포함) |
@@ -87,8 +87,11 @@ ext in ["jpg", "png"] && age(modified) < 7 && !name.startsWith("임시")
 - 대소문자는 구분하지 않는다. 정규식에도 `i` 플래그가 붙고, 바꾸는 옵션은 없다.
 
 **내용 검색 (CD-4, P1)**
-- 아직 만들지 않았다. 계획은 아래와 같다.
-- 텍스트는 스트림으로 읽고, PDF는 `pdfjs-dist`로 텍스트를 추출한다. 별도 프로세스에서 실행하고 크기 상한을 둔다.
+- 조건식의 `content`로 파일 안의 글을 본다. 예: `content contains "합계"`, `ext == "pdf" && content matches /청구서/`. 식에서 `content`를 쓸 때만 파일을 읽는다. 상자 방식 규칙에는 없다.
+- 앞쪽 1MB까지만 읽는다. 텍스트는 UTF-16(BOM 있음), UTF-8, CP949 순서로 읽는다. 앞 8KB 안에 0바이트가 있는 파일은 글이 아닌 것으로 보고 빈 글로 다룬다.
+- PDF(확장자 `pdf`이고 `%PDF-`로 시작)는 `pdfjs-dist`로 앞 50쪽의 글을 뽑는다. 앱과 같은 실행 파일을 `ELECTRON_RUN_AS_NODE`로 별도 프로세스에 띄워 읽고, 20초를 넘기면 끝낸다. 파일은 읽기만 한다.
+- 읽지 못한 파일(암호가 걸린 PDF, 깨진 파일, 시간 초과)은 빈 글로 다룬다. `content contains`는 거짓이 되고 `!(content contains ...)`는 참이 된다. 실행은 실패하지 않으며, 읽지 못한 이유는 기록하지 않는다.
+- 스캔한 이미지 PDF의 글자는 읽지 않는다(OCR 제외).
 
 **중복 확인 (`duplicate`, CD-5, P1)**
 - 같은 내용의 파일이 비교할 폴더에 있는지로 나눈다. 출력은 `duplicate`(중복), `new`(새 파일)이고, 실행 기록에는 `condition-duplicate`, `condition-new`로 남는다.

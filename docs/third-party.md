@@ -57,3 +57,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## pdfjs-dist
+
+조건식의 `content`가 PDF 안의 글을 읽을 때 쓴다(`src/main/engine/content`). [pdf.js](https://github.com/mozilla/pdf.js)는 Apache License 2.0이고, 라이선스 전문은 설치본에 묶이는 `node_modules/pdfjs-dist/LICENSE`에 있다.

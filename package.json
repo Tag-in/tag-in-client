@@ -52,6 +52,7 @@
   },
   "dependencies": {
     "chokidar": "^5.0.0",
+    "pdfjs-dist": "^6.5.438",
     "trash": "^10.1.1",
     "yauzl": "^3.4.0",
     "yazl": "^3.3.1",

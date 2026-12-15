@@ -1,7 +1,10 @@
 import { lstat } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, relative, sep } from 'node:path';
+import { readContent } from '../content/index.ts';
+import { usesContent } from '../../../shared/condition/index.ts';
+import type { PipelineNode, SwitchCase } from '../../../shared/pipeline/index.ts';
 import { kindOf } from '../template/index.ts';
-import type { FileFacts } from './types.ts';
+import type { FileFacts, Rule } from './types.ts';
 
 function folderOf(watchFolder: string, path: string): string {
   if (watchFolder === '') {
@@ -37,4 +40,33 @@ export async function readFacts(
     createdAt: birthtime,
     modifiedAt: mtime,
   };
+}
+
+function rulesOf({ type, options }: PipelineNode): Rule[] {
+  if (type === 'condition') {
+    return [options.rule as Rule];
+  }
+
+  if (type === 'switch') {
+    return (options.cases as SwitchCase[]).map(({ rule }) => rule);
+  }
+
+  return [];
+}
+
+export async function readFactsFor(
+  node: PipelineNode,
+  path: string,
+  watchFolder: string,
+  statPath = path,
+): Promise<FileFacts> {
+  const facts = await readFacts(path, watchFolder, statPath);
+
+  if (!rulesOf(node).some(usesContent)) {
+    return facts;
+  }
+
+  const content = await readContent(statPath, facts.extension);
+
+  return { ...facts, content };
 }

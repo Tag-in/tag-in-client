@@ -3,6 +3,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   statSync,
@@ -423,4 +424,59 @@ test('중복 확인은 같은 내용의 파일이 있으면 중복으로, 아니
       edges: [{ from: 'd', fromPort: 'true', to: 'x' }],
     });
   }, /없는 출력/);
+});
+
+function pdfWith(text: string): Buffer {
+  const stream = `BT /F1 12 Tf 20 100 Td (${text}) Tj ET`;
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ];
+  const body = objects.map((object, index) => `${index + 1} 0 obj\n${object}\nendobj\n`).join('');
+
+  return Buffer.from(`%PDF-1.4\n${body}trailer\n<< /Root 1 0 R /Size 6 >>\n%%EOF\n`, 'latin1');
+}
+
+test('내용 검색은 텍스트와 PDF 안의 글을 읽고, 읽지 못하는 파일은 맞지 않는 것으로 본다', async () => {
+  const { root, input, output, log } = setup();
+  const found = join(root, 'found');
+  const expression = { op: 'expression', source: 'content contains "합계"' };
+  const pdfExpression = { op: 'expression', source: 'content contains "invoice total"' };
+  const either = { op: 'or', rules: [expression, pdfExpression] };
+  const nodes = [
+    node('watch', 'watch', { folder: input }),
+    node('c', 'condition', { rule: either }),
+    node('y', 'move', { folder: found }),
+    node('n', 'move', { folder: output }),
+  ];
+  const edges = [
+    { from: 'watch', fromPort: 'out', to: 'c' },
+    { from: 'c', fromPort: 'true', to: 'y' },
+    { from: 'c', fromPort: 'false', to: 'n' },
+  ];
+  const pipeline = parsePipeline({ schemaVersion: 1, id: 'p', name: 'test', nodes, edges });
+
+  mkdirSync(found);
+
+  const files: [string, string | Buffer][] = [
+    ['utf8.txt', '월 합계: 1000'],
+    ['korean.txt', Buffer.from([0xc7, 0xd5, 0xb0, 0xe8, 0x20, 0xc7, 0xd5, 0xb0, 0xe8])],
+    ['bill.pdf', pdfWith('Invoice Total 30')],
+    ['other.txt', '아무 말'],
+    ['broken.pdf', 'not a pdf 합계'],
+    ['binary.bin', Buffer.from([0, 1, 2, 0xed, 0x95, 0xa9])],
+  ];
+
+  for (const [name, content] of files) {
+    writeFileSync(join(input, name), content);
+    await runPipeline(pipeline, join(input, name), [root], log);
+  }
+
+  log.close();
+
+  assert.deepEqual(readdirSync(found).sort(), ['bill.pdf', 'broken.pdf', 'korean.txt', 'utf8.txt']);
+  assert.deepEqual(readdirSync(output).sort(), ['binary.bin', 'other.txt']);
 });
