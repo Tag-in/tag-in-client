@@ -44,6 +44,7 @@ interface Pipeline {
 | `setDate` | `basis` | 수정일 바꾸기 |
 | `imageConvert` | `folder`, `format`(`jpeg`·`png`·`webp`), `quality`(선택: `high`·`normal`·`low`) | 새 형식의 새 파일. 원본은 둔다 |
 | `imageResize` | `folder`, `longSide`(선택), `rotate`(선택). 하나는 필요 | 크기를 줄이거나 돌린 새 파일. 원본은 둔다 |
+| `stripMetadata` | `folder` | 사진 정보를 지운 새 파일. 원본은 둔다 |
 | `convertEncoding` | `folder`, `encoding`, `newline`(선택) | UTF-8 새 파일. 원본을 다음 단계로 넘긴다 |
 | `notify` | `message` | OS 알림 |
 | `open` | 없음 | Finder·탐색기에서 보여 주기 |

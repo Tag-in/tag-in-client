@@ -56,7 +56,13 @@ async function planCandidate(
     return (number) => numberedPath(target, number);
   }
 
-  if (type === 'move' || type === 'copy' || type === 'convertEncoding' || type === 'imageResize') {
+  if (
+    type === 'move' ||
+    type === 'copy' ||
+    type === 'convertEncoding' ||
+    type === 'imageResize' ||
+    type === 'stripMetadata'
+  ) {
     const transfer = options as unknown as TransferOptions;
     const target = await planTransfer(current, transfer, original);
 
@@ -150,6 +156,7 @@ export async function previewNode(
     'convertEncoding',
     'imageConvert',
     'imageResize',
+    'stripMetadata',
     'copy',
     'zip',
     'unzip',
@@ -171,7 +178,7 @@ export async function previewNode(
     await openImage(original);
   }
 
-  if (node.type === 'imageResize') {
+  if (node.type === 'imageResize' || node.type === 'stripMetadata') {
     await openResizable(original);
   }
 
