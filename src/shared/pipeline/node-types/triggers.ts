@@ -14,6 +14,21 @@ export const TRIGGER_TYPES: Record<string, NodeType> = {
     outputs: ['out'],
     options: {
       folder: { label: '감시 폴더', input: 'folder' },
+      patterns: { label: '파일 이름 패턴', input: 'patterns', optional: true },
+      caseSensitive: { label: '대소문자 구분', input: 'toggle', optional: true },
+      stableMs: {
+        label: '완료 판단 시간(ms)',
+        input: 'integer',
+        range: [500, 60000],
+        optional: true,
+      },
+      event: {
+        label: '감시 이벤트',
+        input: 'choice',
+        optional: true,
+        emptyLabel: '기본값 (실시간 추가, 재확인 시 변경 포함)',
+        choices: { add: '추가만', change: '변경만', both: '추가와 변경' },
+      },
       depth: { label: '하위 폴더', input: 'depth', optional: true },
     },
   },

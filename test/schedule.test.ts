@@ -301,3 +301,37 @@ test('끄면 예약 기록을 지워 다시 켠 때 처음처럼 시작한다', 
 
   log.close();
 });
+
+test('cron 예약은 DB를 다시 열어도 밀린 시각을 한 번만 처리한다', async () => {
+  const { root, input, output } = folders();
+  const pipeline = scheduled(input, output, { repeat: 'cron', cron: '0 9 * * 1-5' });
+  const database = join(root, 'log.db');
+  const log = openRunLog(database);
+  const clock = clockAt('2026-12-14T08:00:00');
+  const first = await startTrigger(pipeline, [root], log, assert.fail, assert.fail, clock);
+
+  await first.close();
+  log.close();
+
+  const path = join(input, 'late.txt');
+
+  writeFileSync(path, 'late');
+  clock.set('2026-12-16T10:00:00');
+
+  const reopened = openRunLog(database);
+  const found: string[] = [];
+  const second = await startTrigger(
+    pipeline,
+    [root],
+    reopened,
+    (file) => found.push(file),
+    assert.fail,
+    clock,
+  );
+
+  await second.rescan();
+  await second.close();
+  reopened.close();
+
+  assert.deepEqual(found, [path]);
+});

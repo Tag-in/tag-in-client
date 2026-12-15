@@ -21,6 +21,7 @@ import { PathText } from '@/components/path-text';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { CasesEditor } from './cases-editor.tsx';
 import { ArgumentsField, ProgramField } from './command-field.tsx';
@@ -432,6 +433,29 @@ export function OptionField(props: Props) {
         />
         <span className="text-xs text-muted-foreground">
           1초부터 {SCHEDULE_SECONDS_LIMIT}초까지 정할 수 있습니다
+        </span>
+      </label>
+    );
+  }
+
+  if (input === 'patterns') {
+    const patterns = Array.isArray(value) ? value.join('\n') : '';
+
+    return (
+      <label className="flex flex-col gap-1">
+        {label}
+        <Textarea
+          value={patterns}
+          placeholder={'*.pdf\n!초안*'}
+          onChange={(event) => {
+            const lines = event.target.value;
+
+            onChange(lines === '' ? undefined : lines.split('\n'));
+          }}
+        />
+        <span className="text-xs text-muted-foreground">
+          한 줄에 하나씩 입력합니다. *는 0글자 이상, ?는 한 글자, !는 제외입니다. 비우면 모두
+          감시합니다.
         </span>
       </label>
     );

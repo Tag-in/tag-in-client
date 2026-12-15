@@ -7,7 +7,7 @@ import type { Stats } from 'node:fs';
 const ARM_DELAY_MS = 500;
 
 export interface Listener {
-  onAdd(path: string, stats?: Stats): void;
+  onFile(event: 'add' | 'change', path: string, stats?: Stats): void;
   onError(error: Error): void;
 }
 
@@ -45,11 +45,14 @@ function open(location: string, depth: number): SharedWatch {
   });
   const listeners = new Set<Listener>();
 
-  watcher.on('add', (path, stats) => {
-    for (const listener of listeners) {
-      listener.onAdd(path, stats);
-    }
-  });
+  for (const event of ['add', 'change'] as const) {
+    watcher.on(event, (path, stats) => {
+      for (const listener of listeners) {
+        listener.onFile(event, path, stats);
+      }
+    });
+  }
+
   watcher.on('error', (error) => {
     for (const listener of listeners) {
       listener.onError(error as Error);

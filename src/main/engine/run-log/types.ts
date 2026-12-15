@@ -75,6 +75,7 @@ export interface RunLog {
   queuedItems(pipelineId: string): QueuedItem[];
   dropQueued(pipelineId: string, path: string, seen?: SeenFile): void;
   startRun(pipelineId: string, sourcePath: string, source?: SeenFile): number;
+  hasSeenPath(pipelineId: string, key: string): boolean;
   hasSeen(pipelineId: string, file: SeenFile): boolean;
   hasOutputPath(pipelineId: string, key: string): boolean;
   watchedFolder(pipelineId: string): string | undefined;

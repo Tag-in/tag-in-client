@@ -114,6 +114,7 @@ export function openRunLog(databasePath: string): RunLog {
   const rememberFile = db.prepare(
     'INSERT OR REPLACE INTO files (pipeline_id, path_key, size, modified_at) VALUES (?, ?, ?, ?)',
   );
+  const findPath = db.prepare('SELECT 1 FROM files WHERE pipeline_id = ? AND path_key = ?');
   const findFile = db.prepare(
     'SELECT 1 FROM files WHERE pipeline_id = ? AND path_key = ? AND size = ? AND modified_at = ?',
   );
@@ -202,6 +203,10 @@ export function openRunLog(databasePath: string): RunLog {
 
         return Number(lastInsertRowid);
       });
+    },
+
+    hasSeenPath(pipelineId: string, key: string): boolean {
+      return findPath.get(pipelineId, key) !== undefined;
     },
 
     hasSeen(pipelineId: string, { key, size, modifiedAt }: SeenFile): boolean {

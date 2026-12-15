@@ -23,6 +23,7 @@ const INPUT_HELP: Record<InputKind, string> = {
   extension: '점 없는 확장자',
   minutes: '분, 정수 1~1440',
   integer: '정수',
+  patterns: '파일 이름 패턴 배열. *와 ? 사용, !로 시작하면 제외. 예: ["*.pdf", "!초안*"]',
   depth: '하위 폴더 깊이 0~5',
   time: 'HH:MM',
   interval: '분, 정수 1~1440',
