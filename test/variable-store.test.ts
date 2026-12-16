@@ -52,20 +52,23 @@ function build(template: string, variables: object, middle: object[] = [], port 
   return { pipeline, source, root };
 }
 
-test('선언한 변수의 초기값을 식에서 쓴다', async () => {
+test('선언한 변수의 초기값을 식에서 쓴다', async (context) => {
   const declared = {
     prefix: { type: 'text', initial: 'A' },
     bonus: { type: 'number', initial: 4 },
   };
   const { pipeline, source, root } = build('${prefix}${bonus + 1}_${name}', declared);
   const log = openRunLog(join(root, 'log.db'));
+
+  context.after(() => log.close());
+
   const result = await runPipeline(pipeline, source, [root], log);
 
   assert.equal(result.status, 'succeeded', result.error);
   assert.ok(existsSync(join(root, 'in', 'A5_보고서_회사.txt')));
 });
 
-test('추출 노드가 만든 이름을 식 안에서 쓴다', async () => {
+test('추출 노드가 만든 이름을 식 안에서 쓴다', async (context) => {
   const extract = {
     id: 'extract',
     type: 'extract',
@@ -74,13 +77,16 @@ test('추출 노드가 만든 이름을 식 안에서 쓴다', async () => {
   };
   const { pipeline, source, root } = build('${upper(회사)}_${len(회사)}', {}, [extract], 'found');
   const log = openRunLog(join(root, 'log.db'));
+
+  context.after(() => log.close());
+
   const result = await runPipeline(pipeline, source, [root], log);
 
   assert.equal(result.status, 'succeeded', result.error);
   assert.ok(existsSync(join(root, 'in', '회사_2.txt')));
 });
 
-test('지속 변수는 파일에 저장하고 다시 읽는다', async () => {
+test('지속 변수는 파일에 저장하고 다시 읽는다', async (context) => {
   const declared = { total: { type: 'number', initial: 1, persistent: true } };
   const { pipeline, source, root } = build('${total}_${name}', declared);
   const directory = join(root, 'variables');
@@ -98,6 +104,9 @@ test('지속 변수는 파일에 저장하고 다시 읽는다', async () => {
   assert.equal((await store.load(pipeline)).values.total, 7);
 
   const log = openRunLog(join(root, 'log.db'));
+
+  context.after(() => log.close());
+
   const result = await runPipeline(pipeline, source, [root], log, undefined, undefined, {
     variables: store,
   });
@@ -172,7 +181,7 @@ function withSet(operations: object[], template: string, variables: object): Cas
   return { pipeline, source, root };
 }
 
-test('set 노드가 변수를 대입하고 더하고 초기값으로 되돌린다', async () => {
+test('set 노드가 변수를 대입하고 더하고 초기값으로 되돌린다', async (context) => {
   const declared = {
     count: { type: 'number', initial: 1 },
     tags: { type: 'list', initial: [] },
@@ -192,13 +201,16 @@ test('set 노드가 변수를 대입하고 더하고 초기값으로 되돌린�
     declared,
   );
   const log = openRunLog(join(root, 'log.db'));
+
+  context.after(() => log.close());
+
   const result = await runPipeline(pipeline, source, [root], log);
 
   assert.equal(result.status, 'succeeded', result.error);
   assert.ok(existsSync(join(root, 'in', '15_a+b_x.txt')));
 });
 
-test('set 노드의 타입이 선언과 다르면 실행이 실패한다', async () => {
+test('set 노드의 타입이 선언과 다르면 실행이 실패한다', async (context) => {
   const declared = { count: { type: 'number', initial: 1 } };
   const { pipeline, source, root } = withSet(
     [{ name: 'count', operation: 'assign', value: '"글자"' }],
@@ -206,6 +218,9 @@ test('set 노드의 타입이 선언과 다르면 실행이 실패한다', async
     declared,
   );
   const log = openRunLog(join(root, 'log.db'));
+
+  context.after(() => log.close());
+
   const result = await runPipeline(pipeline, source, [root], log);
 
   assert.equal(result.status, 'failed');

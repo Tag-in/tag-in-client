@@ -375,6 +375,7 @@ test('공유 감시자는 이름 필터와 이벤트를 따로 적용하고 연�
   const added = join(input, 'note2.pdf');
   const both: string[] = [];
   const changes: string[] = [];
+  const ignoredAdds: string[] = [];
   const errors: Error[] = [];
   const scope = {
     depth: 0,
@@ -400,6 +401,9 @@ test('공유 감시자는 이름 필터와 이벤트를 따로 적용하고 연�
     (path) => changes.push(path),
     (error) => errors.push(error),
     { ...scope, event: 'change', caseSensitive: true },
+    async (path) => {
+      ignoredAdds.push(path);
+    },
   );
   context.after(() => second.close());
 
@@ -413,7 +417,8 @@ test('공유 감시자는 이름 필터와 이벤트를 따로 적용하고 연�
   await delay(350);
   assert.equal(both.includes(added), false);
 
-  await until(() => both.length >= 2);
+  await until(() => both.length >= 2 && ignoredAdds.length >= 1);
+  assert.deepEqual(ignoredAdds, [added]);
   assert.deepEqual(both.toSorted(), [existing, added]);
   assert.deepEqual(changes, []);
 

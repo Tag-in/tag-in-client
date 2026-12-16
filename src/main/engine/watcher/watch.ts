@@ -60,8 +60,14 @@ export async function watchFolder(
     }
   }
 
+  let ready = false;
+
   const subscription = subscribe(location, scope.depth, {
     onFile(event, path, stats): void {
+      if (!ready && selected === 'change' && event === 'change') {
+        return;
+      }
+
       if (event === 'change' && (selected === 'add' || pending.has(path))) {
         return;
       }
@@ -82,6 +88,7 @@ export async function watchFolder(
 
   try {
     await subscription.ready;
+    ready = true;
   } catch (error) {
     await subscription.leave();
 
