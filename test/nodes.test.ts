@@ -229,6 +229,8 @@ test('이름 바꾸기 규칙으로 이름이 모두 잘려 나가면 그 파일
   const action = node('r', 'replaceName', { rules: [{ kind: 'cutEnd', count: 50 }] });
   const run = await runOne([action], 'short.txt', 'x');
 
+  run.log.close();
+
   assert.equal(run.result.status, 'failed');
   assert.ok(existsSync(run.source));
 });
@@ -347,17 +349,21 @@ test('이미지 변환은 새 형식의 파일을 만들고 원본을 둔다', a
 
   const result = await runPipeline(pipeline, source, [root], log);
   const [{ id }] = log.listRuns(1);
-  const converted = await sharp(join(output, 'a.webp')).metadata();
+  const convertedPath = join(output, 'a.webp');
+  const convertedBytes = readFileSync(convertedPath);
+  const converted = await sharp(convertedBytes).metadata();
 
   assert.equal(result.status, 'succeeded');
   assert.equal(converted.format, 'webp');
   assert.equal(converted.width, 40);
   assert.equal(existsSync(source), true);
 
-  await undoRun(id, [root], log, async (path) => rmSync(path));
+  const undo = await undoRun(id, [root], log, async (path) => rmSync(path));
+
   log.close();
 
-  assert.equal(existsSync(join(output, 'a.webp')), false);
+  assert.equal(undo.error, undefined);
+  assert.equal(existsSync(convertedPath), false);
 });
 
 test('이미지 크기는 긴 변을 줄이고 돌려서 새 파일로 저장한다', async () => {
@@ -701,7 +707,7 @@ test('중복 확인은 같은 내용의 파일이 있으면 중복으로, 아니
 });
 
 test('중복 확인은 폴더를 여러 개 보고, 이름과 크기 기준도 고를 수 있다', async () => {
-  const { root } = setup();
+  const root = mkdtempSync(join(base, 'case-'));
   const first = join(root, 'first');
   const second = join(root, 'second');
   const outside = join(tmpdir(), 'outside-folder');

@@ -250,6 +250,7 @@ test('변경만 감시하면 재시작 때 새 파일과 제외 패턴을 건너
   const found: string[] = [];
   const changed = join(input, 'old.txt');
   const excluded = join(input, 'skip.txt');
+  const added = join(input, 'new.txt');
 
   writeFileSync(changed, 'old');
   writeFileSync(excluded, 'old');
@@ -259,14 +260,21 @@ test('변경만 감시하면 재시작 때 새 파일과 제외 패턴을 건너
   await first.close();
   writeFileSync(changed, 'edited');
   writeFileSync(excluded, 'edited');
-  writeFileSync(join(input, 'new.txt'), 'new');
+  writeFileSync(added, 'new');
 
   const second = await startTrigger(pipeline, [root], log, (path) => found.push(path), assert.fail);
 
-  await second.rescan();
-  await delay(1600);
-  await second.close();
-  log.close();
+  try {
+    await second.rescan();
+    await delay(1600);
+    assert.deepEqual(found, [changed]);
 
-  assert.deepEqual(found, [changed]);
+    writeFileSync(added, 'edited after restart');
+    await delay(1600);
+  } finally {
+    await second.close();
+    log.close();
+  }
+
+  assert.deepEqual(found, [changed, added]);
 });
