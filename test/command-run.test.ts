@@ -333,7 +333,9 @@ test(
     await waitFor(() => monitor.queued().length === 0);
     await delay(LATE_MS);
 
-    assert.equal(log.stepsOf(1)[0].error, CANCELLED);
+    const cancelled = log.listRuns(10).find(({ sourcePath }) => sourcePath === source);
+
+    assert.equal(log.stepsOf(cancelled!.id)[0].error, CANCELLED);
     assert.deepEqual(readdirSync(output), ['b.out']);
     assert.equal(monitor.activity('p').problem, undefined);
     assert.ok(!existsSync(marker));
