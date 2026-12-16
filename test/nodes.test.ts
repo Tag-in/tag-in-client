@@ -31,7 +31,11 @@ import { retryRun, runPipeline } from '../src/main/engine/runner/index.ts';
 
 const base = mkdtempSync(join(tmpdir(), 'tag-in-nodes-'));
 
-after(() => rmSync(base, { recursive: true, force: true }));
+after(() => {
+  sharp.cache(false);
+
+  rmSync(base, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+});
 
 function node(id: string, type: string, options: object = {}) {
   return { id, type, options, position: { x: 0, y: 0 } };
