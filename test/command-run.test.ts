@@ -37,6 +37,8 @@ const NODE: CommandHost = {
 };
 
 const unlink = async (path: string) => unlinkSync(path);
+const STARTUP_MS = 5_000;
+const LATE_MS = 10_000;
 
 function node(id: string, type: string, options: object) {
   return { id, type, options, position: { x: 0, y: 0 } };
@@ -148,12 +150,12 @@ test('실패하면 결과를 남기지 않고 출력 로그를 남기며, 재시
 
 test('시간 초과와 중단은 자식의 자식까지 끝낸다', async () => {
   const marker = join(mkdtempSync(join(base, 'tree-')), 'late');
-  const late = `setTimeout(() => require('node:fs').writeFileSync(process.argv[1], ''), 1500)`;
+  const late = `setTimeout(() => require('node:fs').writeFileSync(process.argv[1], ''), ${LATE_MS})`;
   const parent = `require('node:child_process').spawn(process.execPath, ['-e', ${JSON.stringify(late)}, process.argv[1]], { stdio: 'inherit' }); setInterval(() => {}, 1000)`;
   const request = { program: process.execPath, args: ['-e', parent, marker], cwd: base };
   const controller = new AbortController();
 
-  const timedOut = await runProcess({ ...request, env: process.env, timeoutMs: 500 });
+  const timedOut = await runProcess({ ...request, env: process.env, timeoutMs: STARTUP_MS });
   const pending = runProcess({
     ...request,
     env: process.env,
@@ -161,12 +163,12 @@ test('시간 초과와 중단은 자식의 자식까지 끝낸다', async () => 
     signal: controller.signal,
   });
 
-  await delay(500);
+  await delay(STARTUP_MS);
   controller.abort();
 
   const aborted = await pending;
 
-  await delay(2000);
+  await delay(LATE_MS);
 
   assert.equal(timedOut.interruption, 'timeout');
   assert.equal(aborted.interruption, 'aborted');
@@ -289,7 +291,7 @@ async function waitFor(isDone: () => boolean): Promise<void> {
 }
 
 function hangingCommand(marker: string): string {
-  const late = `setTimeout(() => require('node:fs').writeFileSync(process.argv[1], ''), 1500)`;
+  const late = `setTimeout(() => require('node:fs').writeFileSync(process.argv[1], ''), ${LATE_MS})`;
   const script = `
     const fs = require('node:fs');
     const [input, output] = process.argv.slice(2);
@@ -312,7 +314,7 @@ function hangingCommand(marker: string): string {
 
 test(
   '처리 중인 파일을 취소하면 자식의 자식까지 끝내고 다음 파일을 처리한다',
-  { timeout: 20_000 },
+  { timeout: 60_000 },
   async () => {
     const { root, input, output, source, log, allowed, pipelineOf } = setup();
     const next = join(input, 'b.txt');
@@ -329,7 +331,7 @@ test(
 
     await monitor.cancel(running.id);
     await waitFor(() => monitor.queued().length === 0);
-    await delay(2000);
+    await delay(LATE_MS);
 
     assert.equal(log.stepsOf(1)[0].error, CANCELLED);
     assert.deepEqual(readdirSync(output), ['b.out']);

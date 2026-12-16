@@ -41,6 +41,7 @@ async function runFor(
   log: RunLog,
   pipelines: Pipeline[],
   act: () => void,
+  expectedRuns: number,
 ): Promise<number> {
   const errors: Error[] = [];
   let count = 0;
@@ -63,6 +64,13 @@ async function runFor(
   );
 
   act();
+
+  const deadline = Date.now() + 60_000;
+
+  while (count < expectedRuns && Date.now() < deadline) {
+    await delay(100);
+  }
+
   await delay(8000);
 
   for (const watcher of watchers) {
@@ -82,10 +90,16 @@ async function assertRunsOnce(type: string, options: (watched: string) => object
   const pipeline = pipelineOf('p', first, type, options(first));
   const log = openRunLog(database);
 
-  const live = await runFor(root, log, [pipeline], () => {
-    writeFileSync(join(first, 'a.txt'), 'data');
-  });
-  const restarted = await runFor(root, log, [pipeline], () => {});
+  const live = await runFor(
+    root,
+    log,
+    [pipeline],
+    () => {
+      writeFileSync(join(first, 'a.txt'), 'data');
+    },
+    1,
+  );
+  const restarted = await runFor(root, log, [pipeline], () => {}, 0);
 
   log.close();
 
@@ -113,9 +127,15 @@ test('두 파이프라인이 주고받아도 반복되지 않는다', async () =
   const backward = pipelineOf('backward', second, 'copy', { folder: first });
   const log = openRunLog(database);
 
-  const count = await runFor(root, log, [forward, backward], () => {
-    writeFileSync(join(first, 'a.txt'), 'data');
-  });
+  const count = await runFor(
+    root,
+    log,
+    [forward, backward],
+    () => {
+      writeFileSync(join(first, 'a.txt'), 'data');
+    },
+    2,
+  );
 
   log.close();
 

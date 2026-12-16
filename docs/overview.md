@@ -73,12 +73,13 @@ v1.0의 목표는 **작동하는 프로그램 하나**를 완성하는 것이다
 | 4 | 명령 노드 | command-node | 완료 |
 | 5 | 트레이, 설치 파일, Windows·macOS 실기 테스트 | app-shell | 완료 (Windows 실기 점검은 남음) |
 | 6 | 변수·식, 반복·함수, 새 노드, 디버거 | pipeline, condition-node, action-node | 계획 |
+| 7 | AI 대화창 보완 | agent | 계획 |
 
 Electron 보안 설정(SC-8 ~ SC-10)은 창을 처음 만들 때부터 적용했다. 나중에 켜면 렌더러 코드를 고쳐야 하기 때문이다.
 
 자동 테스트는 1단계부터 Windows와 macOS에서 모두 실행한다. 한 OS에서만 통과한 기능은 완료로 보지 않는다. → [앱 기반](spec/app-shell.md)
 
-1단계의 기능 분할과 결정은 [1단계 계획](plan/stage-1.md)에 있다. 2단계는 [2단계 계획](plan/stage-2.md), 3단계는 [3단계 계획](plan/stage-3.md), 4단계는 [4단계 계획](plan/stage-4.md), 5단계는 [5단계 계획](plan/stage-5.md), 6단계는 [6단계 계획](plan/stage-6.md)에 있다. 화면의 문제와 빠진 기능은 [UI 개선 계획](plan/ui-improvements.md)에 정리했다. 대시보드와 화면 전면 개편은 [GUI 완성 계획](plan/gui-complete.md)에 있다. 설치 파일 점검 결과는 [5단계 실기 점검표](plan/stage-5-checklist.md)에 있다.
+1단계의 기능 분할과 결정은 [1단계 계획](plan/stage-1.md)에 있다. 2단계는 [2단계 계획](plan/stage-2.md), 3단계는 [3단계 계획](plan/stage-3.md), 4단계는 [4단계 계획](plan/stage-4.md), 5단계는 [5단계 계획](plan/stage-5.md), 6단계는 [6단계 계획](plan/stage-6.md)에 있다. 7단계는 [7단계 계획](plan/stage-7.md)에 있다. 화면의 문제와 빠진 기능은 [UI 개선 계획](plan/ui-improvements.md)에 정리했다. 대시보드와 화면 전면 개편은 [GUI 완성 계획](plan/gui-complete.md)에 있다. 설치 파일 점검 결과는 [5단계 실기 점검표](plan/stage-5-checklist.md)에 있다.
 
 ### 1.0.0 이후 남은 것
 
