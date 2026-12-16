@@ -16,8 +16,8 @@ macOS는 설치 파일로 [실기 점검](docs/plan/stage-5-checklist.md)을 했
 
 | OS | 지원 | 파일 |
 | --- | --- | --- |
-| macOS | 13(Ventura) 이상, Apple Silicon | `Tag-in-1.1.0-arm64.dmg` |
-| Windows | 10 이상, x64 | `Tag-in.Setup.1.1.0.exe` |
+| macOS | 13(Ventura) 이상, Apple Silicon | `Tag-in-1.1.1-arm64.dmg` |
+| Windows | 10 이상, x64 | `Tag-in.Setup.1.1.1.exe` |
 
 설치 파일에는 정식 코드 서명이 없어 처음 실행할 때 OS가 경고한다.
 
